@@ -223,9 +223,27 @@
     line-height:1.5;
     background:#f5f9ff;
     cursor:text;
-    position:relative;
     white-space:normal;
     word-wrap:break-word;
+    position:sticky;
+    left:0;
+    z-index:3;
+    box-shadow:2px 0 4px rgba(0,0,0,0.08);
+  }
+  th:first-child{
+    position:sticky;
+    left:0;
+    z-index:4;
+    box-shadow:2px 0 4px rgba(0,0,0,0.08);
+  }
+  @media (max-width:600px){
+    .habit-col{
+      width:140px;
+      min-width:140px;
+      max-width:140px;
+      padding:10px 22px 10px 10px;
+      font-size:12px;
+    }
   }
   .habit-col .habit-text{
     outline:none;
