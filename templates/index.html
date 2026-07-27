@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>
+  (function(){
+    var saved = localStorage.getItem('habitTrackerTheme');
+    if(saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)){
+      document.documentElement.setAttribute('data-theme','dark');
+    }
+  })();
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1d5fbf">
@@ -27,11 +35,33 @@
     --grid-red:#fbe6e6;
     --up:#1f7a3d;
     --down:#b02a2a;
+    --body-bg:linear-gradient(160deg,#0a1c33 0%,#12294a 45%,#0a1c33 100%);
+    --card-bg:#f8fafd;
+    --input-bg:#ffffff;
   }
+  html[data-theme="dark"]{
+    --paper:#161c26;
+    --ink:#e7edf6;
+    --rule:#2a3444;
+    --rule-dark:#8a99b0;
+    --accent:#4d8fe6;
+    --accent2:#6ba6f2;
+    --weekend-bg:#2a5a9e;
+    --weekend-text:#ffffff;
+    --grid-green:#173324;
+    --grid-red:#3a1e1e;
+    --up:#4caf72;
+    --down:#e07272;
+    --body-bg:linear-gradient(160deg,#05070d 0%,#0a0e18 45%,#05070d 100%);
+    --card-bg:#1d2531;
+    --input-bg:#20293580;
+  }
+  body{ transition:background .25s ease; }
+  .sheet, .chart-card, .friend-card, .compare-card, .note-card, .stat-card, .gate-card{ transition:background .25s ease, color .25s ease; }
   *{box-sizing:border-box;}
   body{
     margin:0;
-    background:linear-gradient(160deg,#0a1c33 0%,#12294a 45%,#0a1c33 100%);
+    background:var(--body-bg);
     font-family:'Inter', ui-sans-serif, system-ui, sans-serif;
     color:var(--ink);
     padding:24px;
@@ -125,6 +155,42 @@
   }
   button.secondary:hover{border-color:var(--accent); background:#f5f9ff;}
 
+  .theme-toggle{
+    background:var(--card-bg);color:var(--ink);border:1.5px solid var(--rule);
+    box-shadow:none;padding:6px 10px;font-size:15px;line-height:1;border-radius:8px;
+    flex-shrink:0;
+  }
+  .theme-toggle:hover{transform:none;border-color:var(--accent);}
+
+  th .dt-icon{display:block;margin:2px auto 0;font-size:10px;cursor:pointer;opacity:.55;line-height:1;}
+  th .dt-icon:hover{opacity:1;}
+  th.has-dt .dt-icon{opacity:.95;}
+  th.has-dt .dt-icon::after{content:'';display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--accent2);margin-left:2px;vertical-align:top;}
+
+  .dt-modal{position:fixed;inset:0;background:rgba(5,10,20,0.55);z-index:6000;display:flex;align-items:center;justify-content:center;padding:16px;}
+  .dt-modal-card{background:var(--paper);border-radius:16px;padding:24px;width:420px;max-width:100%;max-height:80vh;display:flex;flex-direction:column;box-shadow:0 25px 60px rgba(0,0,0,.4);}
+  .dt-modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:14px;}
+  .dt-modal-list{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:10px;padding-right:2px;}
+  .dt-row{display:flex;align-items:center;gap:10px;}
+  .dt-row .dt-habit-name{width:120px;flex-shrink:0;font-size:12.5px;font-weight:600;color:var(--ink);font-family:'Inter',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .dt-row input{flex:1;font-family:'Inter',sans-serif;font-size:12.5px;border:1.5px solid var(--rule);border-radius:8px;padding:8px 10px;background:var(--input-bg);color:var(--ink);}
+  .dt-modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;}
+
+  @media (max-width: 640px){
+    body{padding:10px;}
+    .sheet{padding:18px 16px 24px;border-radius:14px;}
+    .letterhead{flex-direction:column;align-items:flex-start;gap:6px;}
+    .quote{text-align:left;font-size:11px;}
+    h1{font-size:21px;}
+    .meta{margin:10px 0 14px;}
+    .controls{width:100%;}
+    .controls button{flex:1 1 auto;font-size:11.5px;padding:9px 8px;}
+    .tab-bar{flex-wrap:wrap;gap:6px;}
+    .tab-btn{flex:1 1 calc(50% - 6px);font-size:11.5px;padding:8px 6px;text-align:center;}
+    .insights-grid{grid-template-columns:1fr;}
+    .fc-bar-row{grid-template-columns:80px 1fr 40px;}
+  }
+
   table{border-collapse:separate;border-spacing:0;width:max-content;table-layout:fixed;font-family:'JetBrains Mono', monospace;border-radius:10px;overflow:hidden;}
   th,td{
     border:1px solid var(--rule);
@@ -175,7 +241,7 @@
     font-weight:400;
   }
   .habit-col .habit-text:focus{
-    background:#fff;
+    background:var(--paper);
     box-shadow:inset 0 0 0 1px var(--accent);
     border-radius:4px;
   }
@@ -255,11 +321,11 @@
     100%{ opacity:0; transform:translateX(-50%) translateY(-6px); }
   }
 
-  .chart-wrap{margin-top:30px;border-top:none;padding-top:14px;background:#f8fafd;border-radius:14px;padding:20px 22px;}
+  .chart-wrap{margin-top:30px;border-top:none;padding-top:14px;background:var(--card-bg);border-radius:14px;padding:20px 22px;}
 
   .insights-grid{display:grid;grid-template-columns:280px 1fr;gap:16px;margin-top:20px;align-items:stretch;}
   @media (max-width: 760px){ .insights-grid{grid-template-columns:1fr;} }
-  .chart-card{background:#f8fafd;border-radius:14px;padding:20px 22px;opacity:0;transform:translateY(10px);animation:cardIn .45s ease-out forwards;}
+  .chart-card{background:var(--card-bg);border-radius:14px;padding:20px 22px;opacity:0;transform:translateY(10px);animation:cardIn .45s ease-out forwards;}
   .chart-card.trend-card{animation-delay:.05s;}
   .chart-card.fc-card{margin-top:16px;animation-delay:.1s;}
   .donut-card{display:flex;flex-direction:column;align-items:center;text-align:center;}
@@ -322,17 +388,17 @@
   .tab-btn:hover{color:var(--ink);}
 
   .notes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-top:16px;}
-  .note-card{border:none;background:#f8fafd;padding:18px;border-radius:14px;box-shadow:0 4px 14px rgba(29,95,191,0.07);font-family:'Inter',sans-serif;}
+  .note-card{border:none;background:var(--card-bg);padding:18px;border-radius:14px;box-shadow:0 4px 14px rgba(29,95,191,0.07);font-family:'Inter',sans-serif;}
   .note-card .nc-name{font-size:14px;font-weight:700;margin-bottom:10px;color:var(--ink);}
   .note-card .nc-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:11.5px;color:var(--rule-dark);flex-wrap:wrap;}
   .note-card .nc-row input[type=number]{
-    width:60px;font-family:'JetBrains Mono',monospace;font-size:12px;border:1.5px solid var(--rule);border-radius:6px;padding:4px 6px;background:#fff;
+    width:60px;font-family:'JetBrains Mono',monospace;font-size:12px;border:1.5px solid var(--rule);border-radius:6px;padding:4px 6px;background:var(--input-bg);color:var(--ink);
   }
   .note-card .nc-progress{height:7px;background:#dbe6f5;margin-bottom:12px;position:relative;border-radius:4px;overflow:hidden;}
   .note-card .nc-progress span{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:4px;}
   .note-card textarea{
     width:100%;min-height:70px;font-family:'Inter',sans-serif;font-size:12.5px;border:1.5px solid var(--rule);border-radius:8px;
-    padding:8px;resize:vertical;background:#fff;color:var(--ink);
+    padding:8px;resize:vertical;background:var(--input-bg);color:var(--ink);
   }
   .note-card .nc-remaining{font-weight:700;color:var(--accent);}
   svg{width:100%;height:280px;display:block;}
@@ -359,8 +425,8 @@
   footer{margin-top:16px;font-size:10px;color:var(--rule-dark);text-align:right;font-family:'Inter',sans-serif;}
   ::selection{background:var(--accent);color:var(--paper);}
 
-  .gate{position:fixed;inset:0;background:linear-gradient(160deg,#0a1c33 0%,#12294a 45%,#0a1c33 100%);display:flex;align-items:center;justify-content:center;z-index:5000;}
-  .gate-card{background:var(--paper);border-radius:18px;padding:32px 36px;width:340px;box-shadow:0 25px 60px rgba(0,0,0,.45);}
+  .gate{position:fixed;inset:0;background:var(--body-bg);display:flex;align-items:center;justify-content:center;z-index:5000;padding:16px;}
+  .gate-card{background:var(--paper);border-radius:18px;padding:32px 36px;width:340px;max-width:100%;box-shadow:0 25px 60px rgba(0,0,0,.45);}
   .gate-card h2{font-family:'Inter',sans-serif;margin:0 0 16px;color:var(--ink);font-size:20px;}
   .gate-names{display:flex;flex-direction:column;gap:8px;margin-bottom:16px;max-height:260px;overflow-y:auto;}
   .gate-name-btn{width:100%;text-align:left;background:#f5f9ff;color:var(--ink);border:1.5px solid var(--rule);box-shadow:none;font-weight:600;}
@@ -370,7 +436,45 @@
   .gate-empty{font-size:12px;color:var(--rule-dark);margin-bottom:10px;}
 
   .friends-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin-top:16px;}
-  .friend-card{border:none;background:#f8fafd;padding:18px;border-radius:14px;box-shadow:0 4px 14px rgba(29,95,191,0.07);font-family:'Inter',sans-serif;}
+  .friend-card{border:none;background:var(--card-bg);padding:18px;border-radius:14px;box-shadow:0 4px 14px rgba(29,95,191,0.07);font-family:'Inter',sans-serif;}
+  .f-extra{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+  .f-chip{font-size:10.5px;font-weight:600;background:var(--paper);border:1px solid var(--rule);border-radius:20px;padding:3px 9px;color:var(--ink);}
+
+  .reminder-card{
+    background:var(--card-bg);border-radius:14px;padding:18px 20px;margin-bottom:22px;
+    display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;
+  }
+  .reminder-controls{display:flex;align-items:center;gap:14px;flex-shrink:0;}
+  .reminder-controls input[type="time"]{
+    font-family:'JetBrains Mono',monospace;border:1.5px solid var(--rule);border-radius:8px;
+    padding:7px 10px;font-size:13px;background:var(--input-bg);color:var(--ink);
+  }
+  @media (max-width: 640px){ .reminder-card{flex-direction:column;align-items:flex-start;} }
+
+  .tests-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px;flex-wrap:wrap;}
+  .tests-filter-row{display:flex;align-items:center;gap:16px;margin:20px 0 12px;flex-wrap:wrap;}
+  .tests-filter-row select{
+    font-family:'Inter',sans-serif;font-size:12.5px;border:1.5px solid var(--rule);border-radius:8px;
+    padding:7px 10px;background:var(--input-bg);color:var(--ink);
+  }
+  .tests-list{display:flex;flex-direction:column;gap:10px;}
+  .test-entry{background:var(--card-bg);border-radius:12px;padding:14px 16px;font-family:'Inter',sans-serif;}
+  .test-entry-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+  .test-subject-badge{
+    display:inline-block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;
+    background:var(--accent);color:#fff;border-radius:6px;padding:3px 8px;margin-bottom:5px;
+  }
+  .test-entry-date{font-size:10.5px;color:var(--rule-dark);font-family:'JetBrains Mono',monospace;}
+  .test-entry-topic{font-size:12.5px;color:var(--ink);margin-top:3px;}
+  .test-entry-score{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:16px;color:var(--ink);white-space:nowrap;}
+  .test-entry-score .pct{font-size:11px;color:var(--rule-dark);font-weight:500;margin-left:4px;}
+  .test-mistake{
+    margin-top:8px;background:var(--grid-red);border-left:3px solid var(--down);border-radius:0 8px 8px 0;
+    padding:8px 10px;font-size:12px;color:var(--ink);
+  }
+  .test-mistake b{color:var(--down);}
+  .test-entry-del{background:none;box-shadow:none;color:var(--rule-dark);font-size:14px;padding:2px 6px;flex-shrink:0;}
+  .test-entry-del:hover{color:var(--down);transform:none;}
   .friend-card .f-name{font-size:14px;font-weight:700;color:var(--ink);margin-bottom:10px;}
   .friend-card .f-pct{font-size:26px;font-weight:800;color:var(--accent);}
   .friend-card .f-bar{height:8px;background:#dbe6f5;margin-top:10px;border-radius:4px;overflow:hidden;position:relative;}
@@ -391,11 +495,31 @@
   </div>
 </div>
 
+<div id="dtModal" class="dt-modal" style="display:none;">
+  <div class="dt-modal-card">
+    <div class="dt-modal-head">
+      <div>
+        <div class="chart-title" id="dtModalTitle" style="margin-bottom:2px;">Daily Targets</div>
+        <div class="chart-sub">A specific goal for each habit, just for this day.</div>
+      </div>
+      <button class="secondary" id="dtCopyBtn" type="button">↻ Same as yesterday</button>
+    </div>
+    <div id="dtModalList" class="dt-modal-list"></div>
+    <div class="dt-modal-actions">
+      <button class="secondary" id="dtCancelBtn" type="button">Cancel</button>
+      <button id="dtSaveBtn" type="button">Save</button>
+    </div>
+  </div>
+</div>
+
 <div class="sheet" id="appSheet" style="display:none;">
 
   <div class="letterhead">
     <h1>Daily Habit Tracker</h1>
-    <div class="quote">"Success is the product of daily habits" — James Clear</div>
+    <div style="display:flex;align-items:flex-end;gap:12px;">
+      <div class="quote">"Success is the product of daily habits" — James Clear</div>
+      <button id="themeToggle" class="theme-toggle" title="Toggle dark mode" aria-label="Toggle dark mode">☀️</button>
+    </div>
   </div>
 
   <div class="meta">
@@ -406,6 +530,7 @@
       <button class="secondary" id="addHabitBtn">+ Add Habit</button>
       <button class="secondary" id="exportBtn">Export Data</button>
       <button class="secondary" id="importBtn">Import Data</button>
+      <button class="secondary" id="exportPdfBtn">Export PDF</button>
       <input type="file" id="importFile" accept="application/json" style="display:none;">
     </div>
   </div>
@@ -415,6 +540,7 @@
     <button class="tab-btn" id="tabInsights">Insights</button>
     <button class="tab-btn" id="tabNotes">Targets &amp; Notes</button>
     <button class="tab-btn" id="tabFriends">Friends</button>
+    <button class="tab-btn" id="tabTests">Tests</button>
   </div>
 
   <div id="trackerView">
@@ -470,6 +596,20 @@
   </div>
 
   <div id="notesView" style="display:none;">
+    <div class="reminder-card">
+      <div>
+        <div class="chart-title" style="margin-bottom:2px;">Daily Reminder</div>
+        <div class="chart-sub" style="margin-bottom:0;">Nudges you to log today's habits — only while this app is open in a tab or in the background on your phone. It can't wake a fully closed app; that needs a push server, which is a bigger build if you want it later.</div>
+      </div>
+      <div class="reminder-controls">
+        <input type="time" id="reminderTime" value="20:00">
+        <label class="toggle-wrap" style="margin:0;">
+          <input type="checkbox" id="reminderToggle">
+          Enable
+        </label>
+      </div>
+    </div>
+
     <div class="chart-title" style="margin-bottom:2px;">Targets &amp; Notes</div>
     <div class="chart-sub">Set a target count per habit and jot freeform notes — separate from the daily grid so it stays uncluttered.</div>
     <div id="notesGrid" class="notes-grid"></div>
@@ -481,9 +621,82 @@
     <div id="friendsGrid" class="friends-grid"></div>
   </div>
 
-  <footer>Perfect Day = full score &nbsp;|&nbsp; Zero Day = 0 &nbsp;|&nbsp; Data stored locally in this browser</footer>
+  <div id="testsView" style="display:none;">
+    <div class="tests-head">
+      <div>
+        <div class="chart-title" style="margin-bottom:2px;">Tests</div>
+        <div class="chart-sub">Log every test by subject — come revision time, jump straight to what you got wrong.</div>
+      </div>
+      <button id="addTestBtn">+ Add Test</button>
+    </div>
+
+    <div class="stat-row" id="testStatRow"></div>
+
+    <div class="insights-grid">
+      <div class="chart-card donut-card">
+        <div class="chart-title">Tests by Subject</div>
+        <div class="chart-sub">Share of tests taken</div>
+        <div class="donut-wrap">
+          <div id="testsPie" class="donut-ring"></div>
+        </div>
+        <div class="donut-legend" id="testsPieLegend" style="flex-wrap:wrap;justify-content:center;"></div>
+      </div>
+
+      <div class="chart-card trend-card">
+        <div class="chart-title">Score Trend</div>
+        <div class="chart-sub">% scored on each test, in order taken</div>
+        <svg id="testsTrendChart" viewBox="0 0 1000 300" preserveAspectRatio="none"></svg>
+      </div>
+    </div>
+
+    <div class="chart-card fc-card">
+      <div class="chart-title">Subject Averages</div>
+      <div class="chart-sub">Average % by subject — highest first</div>
+      <div id="testsSubjectBars" class="fc-bars"></div>
+    </div>
+
+    <div class="tests-filter-row">
+      <select id="testFilterSubject"><option value="">All subjects</option></select>
+      <label class="toggle-wrap" style="margin:0;">
+        <input type="checkbox" id="testFilterMistakes">
+        Only show mistakes noted
+      </label>
+    </div>
+
+    <div id="testsList" class="tests-list"></div>
+  </div>
+
+  <div id="testModal" class="dt-modal" style="display:none;">
+    <div class="dt-modal-card">
+      <div class="dt-modal-head">
+        <div class="chart-title" style="margin-bottom:2px;">Add Test</div>
+      </div>
+      <div class="dt-modal-list">
+        <div class="dt-row"><div class="dt-habit-name">Subject</div>
+          <input type="text" id="testSubject" list="testSubjectList" placeholder="e.g. Physics">
+          <datalist id="testSubjectList"></datalist>
+        </div>
+        <div class="dt-row"><div class="dt-habit-name">Marks got</div><input type="number" id="testMarks" placeholder="70"></div>
+        <div class="dt-row"><div class="dt-habit-name">Total marks</div><input type="number" id="testTotal" placeholder="100"></div>
+        <div class="dt-row"><div class="dt-habit-name">Date</div><input type="date" id="testDate"></div>
+        <div class="dt-row"><div class="dt-habit-name">Topic</div><input type="text" id="testTopic" placeholder="e.g. Ch.5 — Optics"></div>
+        <div class="dt-row" style="align-items:flex-start;">
+          <div class="dt-habit-name" style="margin-top:8px;">Mistake</div>
+          <textarea id="testMistake" rows="3" placeholder="What went wrong, so you can catch it before the next test" style="flex:1;font-family:'Inter',sans-serif;font-size:12.5px;border:1.5px solid var(--rule);border-radius:8px;padding:8px 10px;background:var(--input-bg);color:var(--ink);resize:vertical;"></textarea>
+        </div>
+      </div>
+      <div class="dt-modal-actions">
+        <button class="secondary" id="testCancelBtn" type="button">Cancel</button>
+        <button id="testSaveBtn" type="button">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>Perfect Day = full score &nbsp;|&nbsp; Zero Day = 0 &nbsp;|&nbsp; Synced to your account on this app</footer>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script>
 const CURRENT_USER_KEY = 'habitTrackerCurrentUser';
 const DEFAULT_HABITS = [{name:'',target:null,notes:''},{name:'',target:null,notes:''},{name:'',target:null,notes:''},
@@ -500,9 +713,16 @@ function normalizeData(d){
   if(!d || typeof d !== 'object') d = {};
   if(!Array.isArray(d.habits) || d.habits.length===0) d.habits = DEFAULT_HABITS.slice();
   if(!d.months) d.months = {};
+  if(!d.dailyTargets) d.dailyTargets = {};
+  if(!Array.isArray(d.tests)) d.tests = [];
+  if(!Array.isArray(d.tests)) d.tests = [];
   d.habits = d.habits.map(h => {
-    if(typeof h === 'string') return {name:h, target:null, notes:''};
+    if(typeof h === 'string') h = {name:h, target:null, notes:''};
     if(h.notes === undefined) h.notes = '';
+    if(h.targetType === undefined) h.targetType = 'monthly';
+    if(h.weeklyTarget === undefined) h.weeklyTarget = null;
+    if(h.examDate === undefined) h.examDate = '';
+    if(h.examTarget === undefined) h.examTarget = null;
     return h;
   });
   return d;
@@ -627,23 +847,26 @@ function renderTable(){
   thead.appendChild(th0);
   for(let d=1; d<=nDays; d++){
     const th = document.createElement('th');
-    th.innerHTML = d + '<br>' + weekdayShort(curYear,curMonth,d);
+    th.innerHTML = d + '<br>' + weekdayShort(curYear,curMonth,d) + '<span class="dt-icon" data-day="'+d+'">🎯</span>';
     if(isWeekend(curYear,curMonth,d)) th.classList.add('weekend-col');
+    const dayTargets = (data.dailyTargets[key] || {})[d];
+    if(dayTargets && Object.values(dayTargets).some(v=>v && v.trim())) th.classList.add('has-dt');
     thead.appendChild(th);
   }
   table.appendChild(thead);
+  table.querySelectorAll('.dt-icon').forEach(el=>{
+    el.onclick = (e)=>{ e.stopPropagation(); openDailyTargetsModal(parseInt(el.dataset.day)); };
+  });
 
   data.habits.forEach((habit, hIdx)=>{
     const tr = document.createElement('tr');
     const tdh = document.createElement('td');
     tdh.className = 'habit-col';
-    const target = habit.target;
-    const done = habitDoneCount(hIdx);
-    const remaining = (target!==null && target!==undefined && !isNaN(target)) ? Math.max(0, target - done) : null;
+    const info = getHabitRemainingInfo(hIdx);
     tdh.innerHTML =
       '<span class="habit-text" contenteditable="true" data-idx="'+hIdx+'">'+(habit.name||'')+'</span>'+
       '<span class="rm" data-idx="'+hIdx+'">✕ remove</span>'+
-      (remaining!==null ? '<div class="habit-target-row"><span class="remaining-badge">'+remaining+' left</span></div>' : '');
+      (info ? '<div class="habit-target-row"><span class="remaining-badge">'+info.remaining+' left '+info.label+'</span></div>' : '');
     tr.appendChild(tdh);
     for(let d=1; d<=nDays; d++){
       const td = document.createElement('td');
@@ -652,6 +875,8 @@ function renderTable(){
       if(isToday(curYear,curMonth,d)) td.classList.add('today-col');
       const dayObj = monthData[d] || {};
       const state = dayObj[hIdx];
+      const dtText = ((data.dailyTargets[key] || {})[d] || {})[hIdx];
+      if(dtText) td.title = dtText;
       if(state==='done'){ td.classList.add('done'); td.textContent='✓'; }
       else if(state==='missed'){ td.classList.add('missed'); td.textContent='✕'; }
       td.onclick = ()=>{
@@ -710,6 +935,58 @@ function habitDoneCount(hIdx){
     });
   });
   return count;
+}
+
+function getDoneDatesForHabit(hIdx){
+  const result = [];
+  Object.keys(data.months).forEach(key=>{
+    const parts = key.split('-').map(Number);
+    const y = parts[0], m = parts[1];
+    const monthData = data.months[key];
+    Object.keys(monthData).forEach(dStr=>{
+      if(monthData[dStr][hIdx] === 'done') result.push(new Date(y, m-1, parseInt(dStr)));
+    });
+  });
+  return result;
+}
+
+function getWeekRange(refDate){
+  const day = refDate.getDay();
+  const start = new Date(refDate); start.setDate(refDate.getDate()-day); start.setHours(0,0,0,0);
+  const end = new Date(start); end.setDate(start.getDate()+6); end.setHours(23,59,59,999);
+  return [start, end];
+}
+
+function doneCountThisWeek(hIdx){
+  const [start, end] = getWeekRange(now);
+  return getDoneDatesForHabit(hIdx).filter(d => d>=start && d<=end).length;
+}
+
+function getHabitRemainingInfo(hIdx){
+  const h = data.habits[hIdx];
+  const type = h.targetType || 'monthly';
+  if(type === 'weekly'){
+    const t = h.weeklyTarget;
+    if(t===null || t===undefined || t==='' || isNaN(t)) return null;
+    const done = doneCountThisWeek(hIdx);
+    return {remaining: Math.max(0, t-done), done, target:t, label:'this week'};
+  }
+  if(type === 'exam'){
+    const t = h.examTarget;
+    if(t===null || t===undefined || t==='' || isNaN(t)) return null;
+    const done = habitDoneCount(hIdx);
+    let dayLabel = 'by exam';
+    if(h.examDate){
+      const ed = new Date(h.examDate+'T00:00:00');
+      const daysLeft = Math.ceil((ed - now)/86400000);
+      dayLabel = daysLeft > 0 ? daysLeft+'d to exam' : (daysLeft===0 ? 'exam today' : 'exam passed');
+    }
+    return {remaining: Math.max(0, t-done), done, target:t, label:dayLabel};
+  }
+  const t = h.target;
+  if(t===null || t===undefined || t==='' || isNaN(t)) return null;
+  const done = habitDoneCount(hIdx);
+  return {remaining: Math.max(0, t-done), done, target:t, label:'this month'};
 }
 
 function scoreForDay(y,m,d){
@@ -1063,6 +1340,73 @@ document.getElementById('addHabitBtn').onclick = ()=>{
 };
 document.getElementById('compareToggle').onchange = renderChart;
 
+function habitDoneCountForMonth(hIdx, y, m){
+  const monthData = data.months[monthKey(y,m)] || {};
+  let count = 0;
+  Object.values(monthData).forEach(dayObj=>{ if(dayObj[hIdx]==='done') count++; });
+  return count;
+}
+function habitMissedCountForMonth(hIdx, y, m){
+  const monthData = data.months[monthKey(y,m)] || {};
+  let count = 0;
+  Object.values(monthData).forEach(dayObj=>{ if(dayObj[hIdx]==='missed') count++; });
+  return count;
+}
+
+function exportMonthPDF(){
+  if(!window.jspdf){ alert('PDF library did not load — check your internet connection and try again.'); return; }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const monthName = new Date(curYear, curMonth, 1).toLocaleString('default',{month:'long'});
+
+  doc.setFontSize(18);
+  doc.text('Daily Habit Tracker', 14, 18);
+  doc.setFontSize(11);
+  doc.setTextColor(100);
+  doc.text(monthName+' '+curYear+'  ·  '+currentUser, 14, 25);
+
+  const rows = data.habits.map((h, hIdx)=>{
+    const name = h.name || ('Habit '+(hIdx+1));
+    const done = habitDoneCountForMonth(hIdx, curYear, curMonth);
+    const missed = habitMissedCountForMonth(hIdx, curYear, curMonth);
+    const logged = done + missed;
+    const pct = logged ? Math.round((done/logged)*100) : 0;
+    const type = h.targetType || 'monthly';
+    let targetLabel = '—';
+    if(type==='monthly' && h.target) targetLabel = h.target+'/mo';
+    else if(type==='weekly' && h.weeklyTarget) targetLabel = h.weeklyTarget+'/wk';
+    else if(type==='exam' && h.examTarget) targetLabel = h.examTarget+' by exam';
+    return [name, targetLabel, done, missed, pct+'%'];
+  }).filter(r => r[0]);
+
+  doc.autoTable({
+    startY: 32,
+    head: [['Habit','Target','Done','Missed','Completion']],
+    body: rows.length ? rows : [['No habits yet','—','—','—','—']],
+    headStyles: {fillColor:[29,95,191]},
+    styles: {fontSize:10, cellPadding:4},
+  });
+
+  let y = doc.lastAutoTable.finalY + 12;
+  const notesWithText = data.habits.filter(h=>h.notes && h.notes.trim());
+  if(notesWithText.length){
+    doc.setFontSize(13);
+    doc.setTextColor(20);
+    doc.text('Notes', 14, y);
+    y += 6;
+    doc.setFontSize(10);
+    doc.setTextColor(80);
+    notesWithText.forEach(h=>{
+      const lines = doc.splitTextToSize((h.name||'Habit')+': '+h.notes, 180);
+      doc.text(lines, 14, y);
+      y += lines.length*5 + 3;
+    });
+  }
+
+  doc.save('habit-tracker-'+monthName+'-'+curYear+'.pdf');
+}
+document.getElementById('exportPdfBtn').onclick = exportMonthPDF;
+
 document.getElementById('exportBtn').onclick = ()=>{
   const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
   const url = URL.createObjectURL(blob);
@@ -1129,28 +1473,78 @@ function renderNotesTab(){
   const grid = document.getElementById('notesGrid');
   grid.innerHTML = '';
   data.habits.forEach((habit, hIdx)=>{
-    const done = habitDoneCount(hIdx);
-    const target = habit.target;
-    const remaining = (target!==null && target!==undefined && !isNaN(target)) ? Math.max(0, target - done) : null;
-    const pct = (target && target>0) ? Math.min(100, (done/target)*100) : 0;
+    const type = habit.targetType || 'monthly';
+    const info = getHabitRemainingInfo(hIdx);
+    const pct = info ? Math.min(100, (info.done/info.target)*100) : 0;
+
+    let typeFields = '';
+    if(type === 'monthly'){
+      typeFields = '<span>Target:</span> <input type="number" min="0" class="nt-target" data-idx="'+hIdx+'" value="'+(habit.target!==null && habit.target!==undefined ? habit.target : '')+'" placeholder="e.g. 30 this month">';
+    } else if(type === 'weekly'){
+      typeFields = '<span>Target:</span> <input type="number" min="0" class="nt-weekly-target" data-idx="'+hIdx+'" value="'+(habit.weeklyTarget!==null && habit.weeklyTarget!==undefined ? habit.weeklyTarget : '')+'" placeholder="e.g. 3 per week">';
+    } else {
+      typeFields =
+        '<span>By:</span> <input type="date" class="nt-exam-date" data-idx="'+hIdx+'" value="'+(habit.examDate||'')+'"> '+
+        '<span>Target:</span> <input type="number" min="0" class="nt-exam-target" data-idx="'+hIdx+'" value="'+(habit.examTarget!==null && habit.examTarget!==undefined ? habit.examTarget : '')+'" placeholder="total needed">';
+    }
+
     const card = document.createElement('div');
     card.className = 'note-card';
     card.innerHTML =
       '<div class="nc-name">'+(habit.name || '(unnamed habit)')+'</div>'+
       '<div class="nc-row">'+
-        '<span>Target:</span> <input type="number" min="0" class="nt-target" data-idx="'+hIdx+'" value="'+(target!==null && target!==undefined ? target : '')+'" placeholder="e.g. 30">'+
-        '<span>'+(remaining!==null ? '<span class="nc-remaining">'+remaining+' left</span> of '+target+' &middot; '+done+' done' : done+' completed all-time')+'</span>'+
+        '<span>Type:</span> <select class="nt-type" data-idx="'+hIdx+'">'+
+          '<option value="monthly"'+(type==='monthly'?' selected':'')+'>Monthly</option>'+
+          '<option value="weekly"'+(type==='weekly'?' selected':'')+'>Weekly</option>'+
+          '<option value="exam"'+(type==='exam'?' selected':'')+'>Exam countdown</option>'+
+        '</select>'+
       '</div>'+
-      (target ? '<div class="nc-progress"><span style="width:'+pct+'%"></span></div>' : '')+
+      '<div class="nc-row">'+
+        typeFields+
+        '<span>'+(info ? '<span class="nc-remaining">'+info.remaining+' left</span> '+info.label+' &middot; '+info.done+' done' : habitDoneCount(hIdx)+' completed all-time')+'</span>'+
+      '</div>'+
+      (info ? '<div class="nc-progress"><span style="width:'+pct+'%"></span></div>' : '')+
       '<textarea class="nt-notes" data-idx="'+hIdx+'" placeholder="Notes — e.g. which lecture you\'re on, what\'s pending, reminders...">'+(habit.notes||'')+'</textarea>';
     grid.appendChild(card);
   });
 
+  grid.querySelectorAll('.nt-type').forEach(el=>{
+    el.addEventListener('change', ()=>{
+      data.habits[parseInt(el.dataset.idx)].targetType = el.value;
+      saveData();
+      renderNotesTab();
+    });
+  });
   grid.querySelectorAll('.nt-target').forEach(el=>{
     el.addEventListener('change', ()=>{
       const idx = parseInt(el.dataset.idx);
       const val = el.value.trim();
       data.habits[idx].target = val==='' ? null : Math.max(0, parseInt(val));
+      saveData();
+      renderNotesTab();
+    });
+  });
+  grid.querySelectorAll('.nt-weekly-target').forEach(el=>{
+    el.addEventListener('change', ()=>{
+      const idx = parseInt(el.dataset.idx);
+      const val = el.value.trim();
+      data.habits[idx].weeklyTarget = val==='' ? null : Math.max(0, parseInt(val));
+      saveData();
+      renderNotesTab();
+    });
+  });
+  grid.querySelectorAll('.nt-exam-date').forEach(el=>{
+    el.addEventListener('change', ()=>{
+      data.habits[parseInt(el.dataset.idx)].examDate = el.value;
+      saveData();
+      renderNotesTab();
+    });
+  });
+  grid.querySelectorAll('.nt-exam-target').forEach(el=>{
+    el.addEventListener('change', ()=>{
+      const idx = parseInt(el.dataset.idx);
+      const val = el.value.trim();
+      data.habits[idx].examTarget = val==='' ? null : Math.max(0, parseInt(val));
       saveData();
       renderNotesTab();
     });
@@ -1181,7 +1575,11 @@ async function renderFriends(){
       card.innerHTML = '<div class="f-name">'+f.name+'</div>'+
         '<div class="f-pct">'+f.percent+'%</div>'+
         '<div class="f-bar"><span style="width:'+f.percent+'%"></span></div>'+
-        '<div class="f-sub">of this month\'s targets achieved</div>';
+        '<div class="f-sub">of this month\'s targets achieved</div>'+
+        '<div class="f-extra">'+
+          '<span class="f-chip">🔥 '+f.streak+' day'+(f.streak!==1?'s':'')+'</span>'+
+          (f.test_avg!==null ? '<span class="f-chip">📝 '+f.test_avg+'% avg</span>' : '')+
+        '</div>';
       grid.appendChild(card);
     });
   }catch(e){
@@ -1189,11 +1587,274 @@ async function renderFriends(){
   }
 }
 
+const TEST_COLORS = ['#1d5fbf','#e07272','#4caf72','#e6a23c','#8e6bd8','#3ba7a7','#d6608f','#6b8e23'];
+function colorForSubject(subject, subjectsInOrder){
+  const idx = subjectsInOrder.indexOf(subject);
+  return TEST_COLORS[idx % TEST_COLORS.length];
+}
+function testPct(t){
+  const marks = parseFloat(t.marks), total = parseFloat(t.total);
+  if(!total) return 0;
+  return Math.round((marks/total)*100);
+}
+
+let editingTestId = null;
+
+function openTestModal(){
+  editingTestId = null;
+  document.getElementById('testSubject').value = '';
+  document.getElementById('testMarks').value = '';
+  document.getElementById('testTotal').value = '';
+  document.getElementById('testDate').value = new Date().toISOString().slice(0,10);
+  document.getElementById('testTopic').value = '';
+  document.getElementById('testMistake').value = '';
+
+  const subjects = [...new Set(data.tests.map(t=>t.subject))];
+  document.getElementById('testSubjectList').innerHTML = subjects.map(s=>'<option value="'+s+'">').join('');
+
+  document.getElementById('testModal').style.display = 'flex';
+}
+function closeTestModal(){ document.getElementById('testModal').style.display = 'none'; }
+
+function saveTestModal(){
+  const subject = document.getElementById('testSubject').value.trim();
+  const marks = parseFloat(document.getElementById('testMarks').value);
+  const total = parseFloat(document.getElementById('testTotal').value);
+  if(!subject || isNaN(marks) || isNaN(total) || total <= 0){
+    alert('Please fill in at least Subject, Marks got, and Total marks.');
+    return;
+  }
+  data.tests.push({
+    id: 't'+Date.now()+Math.floor(Math.random()*1000),
+    subject: subject,
+    marks: marks,
+    total: total,
+    date: document.getElementById('testDate').value || new Date().toISOString().slice(0,10),
+    topic: document.getElementById('testTopic').value.trim(),
+    mistake: document.getElementById('testMistake').value.trim()
+  });
+  saveData();
+  closeTestModal();
+  renderTestsTab();
+}
+
+function deleteTestEntry(id){
+  if(!confirm('Delete this test entry?')) return;
+  data.tests = data.tests.filter(t=>t.id !== id);
+  saveData();
+  renderTestsTab();
+}
+
+document.getElementById('addTestBtn').onclick = openTestModal;
+document.getElementById('testCancelBtn').onclick = closeTestModal;
+document.getElementById('testSaveBtn').onclick = saveTestModal;
+document.getElementById('testModal').addEventListener('click', (e)=>{ if(e.target.id==='testModal') closeTestModal(); });
+
+function renderTestsStats(){
+  const row = document.getElementById('testStatRow');
+  const tests = data.tests;
+  if(tests.length === 0){
+    row.innerHTML = '<div class="stat-card"><div class="sc-label">Total Tests</div><div class="sc-value">0</div><div class="sc-sub">add your first one above</div></div>';
+    return;
+  }
+  const pcts = tests.map(testPct);
+  const avg = Math.round(pcts.reduce((a,b)=>a+b,0)/pcts.length);
+  const bySubject = {};
+  tests.forEach(t=>{ (bySubject[t.subject] = bySubject[t.subject]||[]).push(testPct(t)); });
+  let bestSubject = '—', bestAvg = -1;
+  Object.keys(bySubject).forEach(s=>{
+    const a = bySubject[s].reduce((x,y)=>x+y,0)/bySubject[s].length;
+    if(a > bestAvg){ bestAvg = a; bestSubject = s; }
+  });
+  const mistakeCount = tests.filter(t=>t.mistake && t.mistake.trim()).length;
+
+  row.innerHTML =
+    '<div class="stat-card"><div class="sc-label">Total Tests</div><div class="sc-value">'+tests.length+'</div><div class="sc-sub">across '+Object.keys(bySubject).length+' subject'+(Object.keys(bySubject).length!==1?'s':'')+'</div></div>'+
+    '<div class="stat-card"><div class="sc-label">Overall Average</div><div class="sc-value">'+avg+'%</div><div class="sc-sub">across all tests</div></div>'+
+    '<div class="stat-card"><div class="sc-label">Best Subject</div><div class="sc-value" style="font-size:20px;">'+bestSubject+'</div><div class="sc-sub">'+Math.round(bestAvg)+'% average</div></div>'+
+    '<div class="stat-card"><div class="sc-label">Mistakes Logged</div><div class="sc-value">'+mistakeCount+'</div><div class="sc-sub">ready to revise</div></div>';
+}
+
+function renderTestsPie(){
+  const ring = document.getElementById('testsPie');
+  const legend = document.getElementById('testsPieLegend');
+  const tests = data.tests;
+  if(tests.length === 0){
+    ring.style.background = '#eef1f6';
+    legend.innerHTML = '<div style="font-size:11px;color:var(--rule-dark);">No tests yet</div>';
+    return;
+  }
+  const counts = {};
+  tests.forEach(t=>{ counts[t.subject] = (counts[t.subject]||0)+1; });
+  const subjects = Object.keys(counts);
+  let cursor = 0;
+  const stops = [];
+  subjects.forEach(s=>{
+    const frac = counts[s] / tests.length;
+    const start = cursor * 360;
+    cursor += frac;
+    const end = cursor * 360;
+    stops.push(colorForSubject(s, subjects)+' '+start+'deg '+end+'deg');
+  });
+  ring.style.background = 'conic-gradient('+stops.join(', ')+')';
+  legend.innerHTML = subjects.map(s=>
+    '<div class="dl-item"><span class="dl-swatch" style="background:'+colorForSubject(s,subjects)+'"></span>'+s+' ('+counts[s]+')</div>'
+  ).join('');
+}
+
+function renderTestsTrend(){
+  const svg = document.getElementById('testsTrendChart');
+  svg.innerHTML = '';
+  const tests = [...data.tests].sort((a,b)=> new Date(a.date) - new Date(b.date));
+  if(tests.length < 2){
+    const msg = document.createElementNS('http://www.w3.org/2000/svg','text');
+    msg.setAttribute('x','500'); msg.setAttribute('y','150'); msg.setAttribute('text-anchor','middle');
+    msg.setAttribute('fill','#9aa9bd'); msg.setAttribute('font-size','16');
+    msg.textContent = tests.length===0 ? 'No tests logged yet' : 'Add one more test to see a trend';
+    svg.appendChild(msg);
+    return;
+  }
+  const w = 1000, h = 300, pad = 30;
+  const stepX = (w - pad*2) / (tests.length - 1);
+  const pts = tests.map((t,i)=> ({
+    x: pad + i*stepX,
+    y: pad + (100 - testPct(t)) * ((h - pad*2)/100)
+  }));
+
+  for(let gy=0; gy<=100; gy+=25){
+    const y = pad + (100-gy)*((h-pad*2)/100);
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',pad); line.setAttribute('x2',w-pad); line.setAttribute('y1',y); line.setAttribute('y2',y);
+    line.setAttribute('stroke','#e4ecf7'); line.setAttribute('stroke-width','1');
+    svg.appendChild(line);
+  }
+
+  const pathD = pts.map((p,i)=> (i===0?'M':'L')+p.x+','+p.y).join(' ');
+  const areaD = pathD + ' L'+pts[pts.length-1].x+','+(h-pad)+' L'+pts[0].x+','+(h-pad)+' Z';
+
+  const defs = document.createElementNS('http://www.w3.org/2000/svg','defs');
+  const grad = document.createElementNS('http://www.w3.org/2000/svg','linearGradient');
+  grad.setAttribute('id','testsTrendGrad'); grad.setAttribute('x1','0'); grad.setAttribute('y1','0'); grad.setAttribute('x2','0'); grad.setAttribute('y2','1');
+  grad.innerHTML = '<stop offset="0%" stop-color="#1d5fbf" stop-opacity="0.28"/><stop offset="100%" stop-color="#1d5fbf" stop-opacity="0"/>';
+  defs.appendChild(grad);
+  svg.appendChild(defs);
+
+  const area = document.createElementNS('http://www.w3.org/2000/svg','path');
+  area.setAttribute('d', areaD); area.setAttribute('fill','url(#testsTrendGrad)');
+  svg.appendChild(area);
+
+  const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+  path.setAttribute('d', pathD); path.setAttribute('fill','none');
+  path.setAttribute('stroke','#1d5fbf'); path.setAttribute('stroke-width','3');
+  path.setAttribute('stroke-linecap','round'); path.setAttribute('stroke-linejoin','round');
+  const len = path.getTotalLength ? null : null;
+  svg.appendChild(path);
+  try{
+    const totalLen = path.getTotalLength();
+    path.style.strokeDasharray = totalLen;
+    path.style.strokeDashoffset = totalLen;
+    path.style.transition = 'stroke-dashoffset 1s cubic-bezier(.16,1,.3,1)';
+    requestAnimationFrame(()=>{ path.style.strokeDashoffset = 0; });
+  }catch(e){}
+
+  pts.forEach((p,i)=>{
+    const dot = document.createElementNS('http://www.w3.org/2000/svg','circle');
+    dot.setAttribute('cx',p.x); dot.setAttribute('cy',p.y); dot.setAttribute('r','4');
+    dot.setAttribute('fill','#1d5fbf'); dot.setAttribute('stroke','#fff'); dot.setAttribute('stroke-width','1.5');
+    svg.appendChild(dot);
+  });
+}
+
+function renderTestsSubjectBars(){
+  const wrap = document.getElementById('testsSubjectBars');
+  const tests = data.tests;
+  if(tests.length === 0){
+    wrap.innerHTML = '<div style="font-size:12px;color:var(--rule-dark);">No tests logged yet.</div>';
+    return;
+  }
+  const bySubject = {};
+  tests.forEach(t=>{ (bySubject[t.subject] = bySubject[t.subject]||[]).push(testPct(t)); });
+  const subjects = Object.keys(bySubject);
+  const list = subjects.map(s=>({
+    name: s,
+    avg: Math.round(bySubject[s].reduce((a,b)=>a+b,0)/bySubject[s].length)
+  })).sort((a,b)=> b.avg - a.avg);
+
+  wrap.innerHTML = '';
+  list.forEach((s,i)=>{
+    const row = document.createElement('div');
+    row.className = 'fc-bar-row';
+    row.innerHTML =
+      '<div class="fc-name">'+s.name+'</div>'+
+      '<div class="fc-bar-track"><div class="fc-bar-fill" style="width:0;background:'+colorForSubject(s.name,subjects)+'"></div></div>'+
+      '<div class="fc-val">'+s.avg+'%</div>';
+    wrap.appendChild(row);
+    requestAnimationFrame(()=> setTimeout(()=>{ row.querySelector('.fc-bar-fill').style.width = s.avg+'%'; }, i*70));
+  });
+}
+
+function renderTestsList(){
+  const list = document.getElementById('testsList');
+  const subjectFilter = document.getElementById('testFilterSubject').value;
+  const mistakesOnly = document.getElementById('testFilterMistakes').checked;
+
+  let tests = [...data.tests].sort((a,b)=> new Date(b.date) - new Date(a.date));
+  if(subjectFilter) tests = tests.filter(t=>t.subject === subjectFilter);
+  if(mistakesOnly) tests = tests.filter(t=>t.mistake && t.mistake.trim());
+
+  if(tests.length === 0){
+    list.innerHTML = '<div style="font-size:12.5px;color:var(--rule-dark);">No tests match this filter yet.</div>';
+    return;
+  }
+
+  list.innerHTML = tests.map(t=>{
+    const pct = testPct(t);
+    const dateStr = new Date(t.date).toLocaleDateString('default',{day:'numeric',month:'short',year:'numeric'});
+    return '<div class="test-entry">'+
+      '<div class="test-entry-top">'+
+        '<div>'+
+          '<span class="test-subject-badge">'+t.subject+'</span> <span class="test-entry-date">'+dateStr+'</span>'+
+          (t.topic ? '<div class="test-entry-topic">'+t.topic+'</div>' : '')+
+        '</div>'+
+        '<div style="display:flex;align-items:center;gap:8px;">'+
+          '<div class="test-entry-score">'+t.marks+'/'+t.total+'<span class="pct">'+pct+'%</span></div>'+
+          '<button class="test-entry-del" data-id="'+t.id+'" title="Delete">✕</button>'+
+        '</div>'+
+      '</div>'+
+      (t.mistake ? '<div class="test-mistake"><b>Mistake:</b> '+t.mistake+'</div>' : '')+
+    '</div>';
+  }).join('');
+
+  list.querySelectorAll('.test-entry-del').forEach(btn=>{
+    btn.onclick = ()=> deleteTestEntry(btn.dataset.id);
+  });
+}
+
+function populateTestSubjectFilter(){
+  const select = document.getElementById('testFilterSubject');
+  const current = select.value;
+  const subjects = [...new Set(data.tests.map(t=>t.subject))].sort();
+  select.innerHTML = '<option value="">All subjects</option>' + subjects.map(s=>'<option value="'+s+'">'+s+'</option>').join('');
+  select.value = subjects.includes(current) ? current : '';
+}
+
+function renderTestsTab(){
+  renderTestsStats();
+  renderTestsPie();
+  renderTestsTrend();
+  renderTestsSubjectBars();
+  populateTestSubjectFilter();
+  renderTestsList();
+}
+document.getElementById('testFilterSubject').onchange = renderTestsList;
+document.getElementById('testFilterMistakes').onchange = renderTestsList;
+
 const tabs = {
   tabTracker: 'trackerView',
   tabInsights: 'insightsView',
   tabNotes: 'notesView',
-  tabFriends: 'friendsView'
+  tabFriends: 'friendsView',
+  tabTests: 'testsView'
 };
 function activateTab(tabId){
   Object.keys(tabs).forEach(t=>{
@@ -1203,17 +1864,171 @@ function activateTab(tabId){
   if(tabId === 'tabInsights'){ renderStatRow(); renderDonut(); renderChart(); renderCompare(); renderFriendsCompare(); }
   if(tabId === 'tabNotes'){ renderNotesTab(); }
   if(tabId === 'tabFriends'){ renderFriends(); }
+  if(tabId === 'tabTests'){ renderTestsTab(); }
 }
 document.getElementById('tabTracker').onclick = ()=>activateTab('tabTracker');
 document.getElementById('tabInsights').onclick = ()=>activateTab('tabInsights');
 document.getElementById('tabNotes').onclick = ()=>activateTab('tabNotes');
 document.getElementById('tabFriends').onclick = ()=>activateTab('tabFriends');
+document.getElementById('tabTests').onclick = ()=>activateTab('tabTests');
 
 function initApp(){
   populateMonthSelect();
   autoFillMissedDays();
   render();
+  initReminder();
 }
+
+let dtOpenDay = null;
+
+function openDailyTargetsModal(day){
+  dtOpenDay = day;
+  const key = monthKey(curYear, curMonth);
+  const dayTargets = (data.dailyTargets[key] || {})[day] || {};
+  const monthName = new Date(curYear, curMonth, 1).toLocaleString('default',{month:'long'});
+  document.getElementById('dtModalTitle').textContent = 'Daily Targets — '+monthName+' '+day;
+
+  const list = document.getElementById('dtModalList');
+  list.innerHTML = '';
+  data.habits.forEach((h, hIdx)=>{
+    const row = document.createElement('div');
+    row.className = 'dt-row';
+    const label = h.name || ('Habit '+(hIdx+1));
+    row.innerHTML =
+      '<div class="dt-habit-name">'+label+'</div>'+
+      '<input type="text" data-idx="'+hIdx+'" placeholder="e.g. 20 pages, Ch.5 Q1-10" value="'+(dayTargets[hIdx] ? dayTargets[hIdx].replace(/"/g,'&quot;') : '')+'">';
+    list.appendChild(row);
+  });
+  document.getElementById('dtModal').style.display = 'flex';
+}
+
+function closeDailyTargetsModal(){
+  document.getElementById('dtModal').style.display = 'none';
+  dtOpenDay = null;
+}
+
+function saveDailyTargetsModal(){
+  const key = monthKey(curYear, curMonth);
+  if(!data.dailyTargets[key]) data.dailyTargets[key] = {};
+  const dayObj = {};
+  document.querySelectorAll('#dtModalList input').forEach(input=>{
+    const v = input.value.trim();
+    if(v) dayObj[input.dataset.idx] = v;
+  });
+  data.dailyTargets[key][dtOpenDay] = dayObj;
+  saveData();
+  closeDailyTargetsModal();
+}
+
+function copyYesterdayIntoModal(){
+  const key = monthKey(curYear, curMonth);
+  const prevDay = dtOpenDay - 1;
+  let prevKey = key, prevD = prevDay;
+  if(prevDay < 1){
+    // roll back into the previous month
+    let pm = curMonth - 1, py = curYear;
+    if(pm < 0){ pm = 11; py -= 1; }
+    prevKey = monthKey(py, pm);
+    prevD = daysInMonth(py, pm);
+  }
+  const prevTargets = (data.dailyTargets[prevKey] || {})[prevD] || {};
+  document.querySelectorAll('#dtModalList input').forEach(input=>{
+    input.value = prevTargets[input.dataset.idx] || '';
+  });
+}
+
+document.getElementById('dtCancelBtn').onclick = closeDailyTargetsModal;
+document.getElementById('dtSaveBtn').onclick = saveDailyTargetsModal;
+document.getElementById('dtCopyBtn').onclick = copyYesterdayIntoModal;
+document.getElementById('dtModal').addEventListener('click', (e)=>{
+  if(e.target.id === 'dtModal') closeDailyTargetsModal();
+});
+
+const REMINDER_TIME_KEY = 'habitTrackerReminderTime';
+const REMINDER_ENABLED_KEY = 'habitTrackerReminderEnabled';
+const REMINDER_LAST_FIRED_KEY = 'habitTrackerReminderLastFired';
+let reminderInterval = null;
+
+function todayFullyLogged(){
+  const key = monthKey(now.getFullYear(), now.getMonth());
+  const dayObj = (data.months[key] || {})[now.getDate()];
+  if(!dayObj || data.habits.length===0) return false;
+  return data.habits.every((h,i)=> dayObj[i]==='done' || dayObj[i]==='missed');
+}
+
+function checkReminder(){
+  const savedTime = localStorage.getItem(REMINDER_TIME_KEY) || '20:00';
+  const nowTime = new Date();
+  const current = String(nowTime.getHours()).padStart(2,'0')+':'+String(nowTime.getMinutes()).padStart(2,'0');
+  const todayStr = nowTime.toISOString().slice(0,10);
+  if(current === savedTime && localStorage.getItem(REMINDER_LAST_FIRED_KEY) !== todayStr){
+    if(!todayFullyLogged() && Notification.permission === 'granted'){
+      new Notification('Habit Tracker', {
+        body: "Don't forget to log today's habits!",
+        icon: '/static/icon-192.png'
+      });
+    }
+    localStorage.setItem(REMINDER_LAST_FIRED_KEY, todayStr);
+  }
+}
+
+function startReminderLoop(){
+  stopReminderLoop();
+  reminderInterval = setInterval(checkReminder, 30000);
+}
+function stopReminderLoop(){
+  if(reminderInterval){ clearInterval(reminderInterval); reminderInterval = null; }
+}
+
+function initReminder(){
+  const timeInput = document.getElementById('reminderTime');
+  const toggle = document.getElementById('reminderToggle');
+  timeInput.value = localStorage.getItem(REMINDER_TIME_KEY) || '20:00';
+  const enabled = localStorage.getItem(REMINDER_ENABLED_KEY) === 'true';
+  toggle.checked = enabled;
+  if(enabled) startReminderLoop();
+
+  timeInput.onchange = ()=> localStorage.setItem(REMINDER_TIME_KEY, timeInput.value);
+
+  toggle.onchange = async ()=>{
+    if(toggle.checked){
+      if(!('Notification' in window)){
+        alert('Notifications are not supported in this browser.');
+        toggle.checked = false;
+        return;
+      }
+      let perm = Notification.permission;
+      if(perm !== 'granted') perm = await Notification.requestPermission();
+      if(perm !== 'granted'){
+        toggle.checked = false;
+        return;
+      }
+      localStorage.setItem(REMINDER_ENABLED_KEY, 'true');
+      startReminderLoop();
+    } else {
+      localStorage.setItem(REMINDER_ENABLED_KEY, 'false');
+      stopReminderLoop();
+    }
+  };
+}
+
+const themeToggleBtn = document.getElementById('themeToggle');
+function applyThemeIcon(){
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  themeToggleBtn.textContent = isDark ? '🌙' : '☀️';
+}
+themeToggleBtn.onclick = ()=>{
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  if(isDark){
+    document.documentElement.removeAttribute('data-theme');
+    localStorage.setItem('habitTrackerTheme', 'light');
+  } else {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    localStorage.setItem('habitTrackerTheme', 'dark');
+  }
+  applyThemeIcon();
+};
+applyThemeIcon();
 
 if('serviceWorker' in navigator){
   window.addEventListener('load', ()=>{
