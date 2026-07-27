@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.onrender.habit_tracker_cd9o.twa",
+    "sha256_cert_fingerprints": ["6B:9E:E3:97:DE:7F:A8:A6:30:CB:A0:15:40:E4:A9:C4:E0:10:89:80:A0:8A:28:11:EC:D5:AD:FF:12:B6:AE:73"]
+  }
+}]
