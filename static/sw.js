@@ -1,4 +1,4 @@
-const CACHE_NAME = 'habit-tracker-shell-v1';
+const CACHE_NAME = 'habit-tracker-shell-v2';
 const SHELL_URLS = [
   '/',
   '/static/manifest.json',
