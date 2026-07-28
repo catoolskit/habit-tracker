@@ -570,6 +570,46 @@
       border-top:1px solid var(--rule);
     }
   }
+
+  /* ---- Countdown ---- */
+  .countdown-banner{
+    display:none;
+    margin:10px 0 2px;
+    padding:12px 16px;
+    border-radius:12px;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    color:#fff;
+    font-family:'Inter',sans-serif;
+    cursor:pointer;
+  }
+  .countdown-banner .cd-title{
+    font-size:12px;font-weight:600;letter-spacing:.4px;
+    text-transform:uppercase;opacity:.85;margin-bottom:4px;
+  }
+  .countdown-banner .cd-units{
+    display:flex;gap:14px;flex-wrap:wrap;align-items:baseline;
+  }
+  .countdown-banner .cd-unit b{font-size:20px;font-weight:800;}
+  .countdown-banner .cd-unit span{font-size:11px;opacity:.85;margin-left:3px;}
+  .countdown-banner.cd-over .cd-units{font-size:15px;font-weight:700;}
+  .cd-modal{
+    position:fixed;inset:0;background:rgba(15,15,35,.55);
+    display:flex;align-items:center;justify-content:center;z-index:60;
+  }
+  .cd-card{
+    background:var(--paper);border-radius:14px;padding:22px;
+    width:min(92vw,360px);font-family:'Inter',sans-serif;
+  }
+  .cd-card label{
+    display:block;font-size:12px;font-weight:600;color:var(--ink);
+    margin:12px 0 4px;
+  }
+  .cd-card input{
+    width:100%;box-sizing:border-box;padding:9px 10px;
+    border:1px solid var(--rule);border-radius:8px;
+    background:var(--paper);color:var(--ink);font-size:14px;
+  }
+  .cd-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;}
 </style>
 </head>
 <body>
@@ -581,6 +621,24 @@
     <div class="gate-add">
       <input type="text" id="gateNewName" placeholder="Add your name...">
       <button id="gateAddBtn">Join</button>
+    </div>
+  </div>
+</div>
+
+<div id="cdModal" class="cd-modal" style="display:none;">
+  <div class="cd-card">
+    <div class="chart-title" style="margin-bottom:2px;">Exam Countdown</div>
+    <div class="chart-sub">Shown at the top every time you open the app.</div>
+    <label for="cdName">What are you counting down to?</label>
+    <input type="text" id="cdName" placeholder="e.g. Board Exam" maxlength="40">
+    <label for="cdDate">Date</label>
+    <input type="date" id="cdDate">
+    <label for="cdTime">Time (optional)</label>
+    <input type="time" id="cdTime" value="09:00">
+    <div class="cd-actions">
+      <button class="secondary" id="cdRemoveBtn" type="button">Remove</button>
+      <button class="secondary" id="cdCancelBtn" type="button">Cancel</button>
+      <button id="cdSaveBtn" type="button">Save</button>
     </div>
   </div>
 </div>
@@ -621,9 +679,12 @@
       <button class="secondary" id="exportBtn">Export Data</button>
       <button class="secondary" id="importBtn">Import Data</button>
       <button class="secondary" id="exportPdfBtn">Export PDF</button>
+      <button class="secondary" id="countdownBtn">⏳ Countdown</button>
       <input type="file" id="importFile" accept="application/json" style="display:none;">
     </div>
   </div>
+
+  <div class="countdown-banner" id="countdownBanner" title="Tap to edit countdown"></div>
 
   <div class="tab-bar">
     <button class="tab-btn active" id="tabTracker">Tracker</button>
@@ -1589,6 +1650,7 @@ document.getElementById('importFile').onchange = (e)=>{
         });
         data = parsed;
         populateMonthSelect();
+        renderCountdown();
         saveData();
       } else { alert('Invalid file format.'); }
     }catch(err){ alert('Could not parse file.'); }
@@ -2067,10 +2129,103 @@ window.addEventListener('resize', ()=>{
   renderTable();
 });
 
+// ================= Exam Countdown =================
+let cdTimer = null;
+
+function renderCountdown(){
+  const el = document.getElementById('countdownBanner');
+  const cd = data.countdown;
+  clearInterval(cdTimer); cdTimer = null;
+  if(!cd || !cd.date){ el.style.display='none'; return; }
+  el.style.display='block';
+  const tick = ()=>{
+    const target = new Date(cd.date + 'T' + (cd.time || '00:00'));
+    const now = new Date();
+    let diff = target - now;
+    if(diff <= 0){
+      el.classList.add('cd-over');
+      el.innerHTML = '<div class="cd-title">'+escapeCd(cd.name||'Countdown')+'</div>'+
+        '<div class="cd-units">🎉 The day is here — all the best!</div>';
+      clearInterval(cdTimer); cdTimer = null;
+      return;
+    }
+    el.classList.remove('cd-over');
+    // calendar-accurate years/months, then days/hours/mins from the remainder
+    let y = target.getFullYear() - now.getFullYear();
+    let m = target.getMonth() - now.getMonth();
+    let anchorDt = new Date(now);
+    anchorDt.setFullYear(now.getFullYear()+y);
+    anchorDt.setMonth(now.getMonth()+m);
+    if(anchorDt > target){
+      m--;
+      anchorDt = new Date(now);
+      anchorDt.setFullYear(now.getFullYear()+y);
+      anchorDt.setMonth(now.getMonth()+m);
+    }
+    if(m < 0){ y--; m += 12; }
+    let rem = target - anchorDt;
+    const dDays = Math.floor(rem / 86400000);
+    rem -= dDays * 86400000;
+    const dHrs = Math.floor(rem / 3600000);
+    rem -= dHrs * 3600000;
+    const dMin = Math.floor(rem / 60000);
+    const units = [];
+    if(y > 0) units.push([y, y===1?'year':'years']);
+    if(y > 0 || m > 0) units.push([m, m===1?'month':'months']);
+    units.push([dDays, dDays===1?'day':'days']);
+    units.push([dHrs, dHrs===1?'hour':'hours']);
+    units.push([dMin, dMin===1?'min':'mins']);
+    el.innerHTML = '<div class="cd-title">⏳ '+escapeCd(cd.name||'Countdown')+' — '+
+      new Date(cd.date+'T00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+
+      '</div><div class="cd-units">'+
+      units.map(u=>'<span class="cd-unit"><b>'+u[0]+'</b><span>'+u[1]+'</span></span>').join('')+
+      '</div>';
+  };
+  tick();
+  cdTimer = setInterval(tick, 30000); // refresh every 30s so minutes stay current
+}
+
+function escapeCd(s){
+  return String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function openCdModal(){
+  const cd = data.countdown || {};
+  document.getElementById('cdName').value = cd.name || '';
+  document.getElementById('cdDate').value = cd.date || '';
+  document.getElementById('cdTime').value = cd.time || '09:00';
+  document.getElementById('cdModal').style.display = 'flex';
+}
+function closeCdModal(){ document.getElementById('cdModal').style.display = 'none'; }
+
+document.getElementById('countdownBtn').onclick = openCdModal;
+document.getElementById('countdownBanner').onclick = openCdModal;
+document.getElementById('cdCancelBtn').onclick = closeCdModal;
+document.getElementById('cdModal').addEventListener('click', (e)=>{ if(e.target.id==='cdModal') closeCdModal(); });
+document.getElementById('cdRemoveBtn').onclick = ()=>{
+  delete data.countdown;
+  closeCdModal();
+  renderCountdown();
+  saveData();
+};
+document.getElementById('cdSaveBtn').onclick = ()=>{
+  const date = document.getElementById('cdDate').value;
+  if(!date){ alert('Pick a date first.'); return; }
+  data.countdown = {
+    name: document.getElementById('cdName').value.trim(),
+    date: date,
+    time: document.getElementById('cdTime').value || '00:00'
+  };
+  closeCdModal();
+  renderCountdown();
+  saveData();
+};
+
 function initApp(){
   populateMonthSelect();
   autoFillMissedDays();
   render();
+  renderCountdown();
   initReminder();
 }
 
