@@ -454,12 +454,11 @@
   .gate{position:fixed;inset:0;background:var(--body-bg);display:flex;align-items:center;justify-content:center;z-index:5000;padding:16px;}
   .gate-card{background:var(--paper);border-radius:18px;padding:32px 36px;width:340px;max-width:100%;box-shadow:0 25px 60px rgba(0,0,0,.45);}
   .gate-card h2{font-family:'Inter',sans-serif;margin:0 0 16px;color:var(--ink);font-size:20px;}
-  .gate-names{display:flex;flex-direction:column;gap:8px;margin-bottom:16px;max-height:260px;overflow-y:auto;}
-  .gate-name-btn{width:100%;text-align:left;background:var(--card-bg);color:var(--ink);border:1.5px solid var(--rule);box-shadow:none;font-weight:600;}
-  .gate-name-btn:hover{border-color:var(--accent);background:var(--track-bg);}
-  .gate-add{display:flex;gap:8px;}
-  .gate-add input{flex:1;font-family:'Inter',sans-serif;border:1.5px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:13px;}
-  .gate-empty{font-size:12px;color:var(--rule-dark);margin-bottom:10px;}
+  .gate-add{display:flex;flex-direction:column;gap:10px;}
+  .gate-add input{width:100%;font-family:'Inter',sans-serif;border:1.5px solid var(--rule);border-radius:8px;padding:10px 12px;font-size:13px;background:var(--input-bg);color:var(--ink);}
+  .gate-empty{font-size:12px;color:var(--rule-dark);margin-bottom:12px;line-height:1.45;}
+  .gate-msg{font-size:12px;margin-top:10px;min-height:18px;color:var(--rule-dark);}
+  .gate-msg.error{color:var(--down);}
 
   .friends-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin-top:16px;}
   .friend-card{border:none;background:var(--card-bg);padding:18px;border-radius:14px;box-shadow:0 4px 14px rgba(29,95,191,0.07);font-family:'Inter',sans-serif;}
@@ -622,12 +621,13 @@
 <div id="nameGate" class="gate">
   <div class="gate-card">
     <h2>Who are you?</h2>
-    <div id="gateEmpty" class="gate-empty" style="display:none;">No one's joined yet — add your name to start.</div>
-    <div id="gateNames" class="gate-names"></div>
+    <div class="gate-empty">Enter your name and a 4–8 digit PIN. New names create an account. Existing names need the same PIN to open that tracker.</div>
     <div class="gate-add">
-      <input type="text" id="gateNewName" placeholder="Add your name...">
-      <button id="gateAddBtn">Join</button>
+      <input type="text" id="gateNewName" placeholder="Your name" maxlength="40" autocomplete="name">
+      <input type="password" id="gatePin" placeholder="4–8 digit PIN" maxlength="8" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password">
+      <button id="gateAddBtn">Join / Login</button>
     </div>
+    <div id="gateMsg" class="gate-msg"></div>
   </div>
 </div>
 
@@ -685,6 +685,7 @@
       <button class="secondary" id="exportBtn">Export Data</button>
       <button class="secondary" id="importBtn">Import Data</button>
       <button class="secondary" id="countdownBtn">⏳ Countdown</button>
+      <button class="secondary" id="logoutBtn">Logout</button>
       <input type="file" id="importFile" accept="application/json" style="display:none;">
     </div>
   </div>
@@ -871,6 +872,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script>
 const CURRENT_USER_KEY = 'habitTrackerCurrentUser';
+const AUTH_TOKEN_KEY = 'habitTrackerAuthToken';
 const DEFAULT_HABITS = [{name:'',target:null,notes:''},{name:'',target:null,notes:''},{name:'',target:null,notes:''},
   {name:'',target:null,notes:''},{name:'',target:null,notes:''},{name:'',target:null,notes:''},
   {name:'',target:null,notes:''},{name:'',target:null,notes:''},{name:'',target:null,notes:''}];
@@ -878,8 +880,23 @@ const TRACKER_START_YEAR = 2026;
 const TRACKER_START_MONTH = 6; // July = index 6
 
 let currentUser = localStorage.getItem(CURRENT_USER_KEY) || '';
+let authToken = localStorage.getItem(AUTH_TOKEN_KEY) || '';
 let data = { habits: DEFAULT_HABITS.slice(), months: {} };
 let saveTimer = null;
+
+function authHeaders(includeJson=true){
+  const headers = {};
+  if(includeJson) headers['Content-Type'] = 'application/json';
+  if(authToken) headers['Authorization'] = 'Bearer ' + authToken;
+  return headers;
+}
+
+function setGateMessage(msg, isError=false){
+  const el = document.getElementById('gateMsg');
+  if(!el) return;
+  el.textContent = msg || '';
+  el.classList.toggle('error', !!(msg && isError));
+}
 
 function normalizeData(d){
   if(!d || typeof d !== 'object') d = {};
@@ -900,8 +917,12 @@ function normalizeData(d){
   return d;
 }
 
-async function fetchUserData(user){
-  const res = await fetch('/api/data?user='+encodeURIComponent(user));
+async function fetchUserData(){
+  const res = await fetch('/api/data', { headers: authHeaders(false) });
+  if(res.status === 401){
+    await logout(false, 'Session expired. Please log in again.');
+    throw new Error('unauthorized');
+  }
   const d = await res.json();
   return normalizeData(d);
 }
@@ -916,44 +937,85 @@ function saveData(){
   // debounce so rapid taps don't fire a request per click
   clearTimeout(saveTimer);
   saveTimer = setTimeout(()=>{
-    fetch('/api/data?user='+encodeURIComponent(currentUser), {
+    fetch('/api/data', {
       method:'POST',
-      headers:{'Content-Type':'application/json'},
+      headers: authHeaders(true),
       body: JSON.stringify(data)
+    }).then(res=>{
+      if(res.status === 401) logout(false, 'Session expired. Please log in again.');
     }).catch(()=>{});
   }, 300);
 }
 
-async function loadGateNames(){
-  const res = await fetch('/api/users');
-  const names = await res.json();
-  const list = document.getElementById('gateNames');
-  const empty = document.getElementById('gateEmpty');
-  list.innerHTML = '';
-  empty.style.display = names.length ? 'none' : '';
-  names.forEach(n=>{
-    const btn = document.createElement('button');
-    btn.className = 'gate-name-btn';
-    btn.textContent = n;
-    btn.onclick = ()=> enterAs(n);
-    list.appendChild(btn);
-  });
+function showGate(message=''){
+  document.getElementById('appSheet').style.display = 'none';
+  document.getElementById('nameGate').style.display = 'flex';
+  const nameInput = document.getElementById('gateNewName');
+  const pinInput = document.getElementById('gatePin');
+  nameInput.value = '';
+  pinInput.value = '';
+  setGateMessage(message, false);
+  setTimeout(()=> nameInput.focus(), 0);
 }
 
-async function enterAs(name){
+async function logout(remote=true, message='Logged out successfully.'){
+  const tokenToRevoke = authToken;
+  currentUser = '';
+  authToken = '';
+  localStorage.removeItem(CURRENT_USER_KEY);
+  localStorage.removeItem(AUTH_TOKEN_KEY);
+  data = normalizeData({ habits: DEFAULT_HABITS.slice(), months: {} });
+  if(remote && tokenToRevoke){
+    try{
+      await fetch('/api/auth/logout', {
+        method:'POST',
+        headers:{'Authorization':'Bearer ' + tokenToRevoke}
+      });
+    }catch(_){ }
+  }
+  showGate(message);
+}
+
+async function enterAs(name, pin){
   name = name.trim();
-  if(!name) return;
-  await fetch('/api/users', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({name})});
-  currentUser = name;
-  localStorage.setItem(CURRENT_USER_KEY, name);
+  pin = pin.trim();
+  if(!name){
+    setGateMessage('Enter your name.', true);
+    return;
+  }
+  if(!/^\d{4,8}$/.test(pin)){
+    setGateMessage('PIN must be 4 to 8 digits.', true);
+    return;
+  }
+  setGateMessage('Checking...', false);
+  const res = await fetch('/api/auth/login', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({name, pin})
+  });
+  const out = await res.json();
+  if(!res.ok){
+    setGateMessage(out.error || 'Could not log in.', true);
+    return;
+  }
+  currentUser = out.name || name;
+  authToken = out.token || '';
+  localStorage.setItem(CURRENT_USER_KEY, currentUser);
+  localStorage.setItem(AUTH_TOKEN_KEY, authToken);
   document.getElementById('nameGate').style.display = 'none';
   document.getElementById('appSheet').style.display = '';
-  data = await fetchUserData(name);
+  setGateMessage('');
+  data = await fetchUserData();
   initApp();
 }
 
-document.getElementById('gateAddBtn').onclick = ()=> enterAs(document.getElementById('gateNewName').value);
-document.getElementById('gateNewName').addEventListener('keydown', e=>{ if(e.key==='Enter') enterAs(e.target.value); });
+document.getElementById('gateAddBtn').onclick = ()=> enterAs(
+  document.getElementById('gateNewName').value,
+  document.getElementById('gatePin').value
+);
+document.getElementById('gateNewName').addEventListener('keydown', e=>{ if(e.key==='Enter') enterAs(e.target.value, document.getElementById('gatePin').value); });
+document.getElementById('gatePin').addEventListener('keydown', e=>{ if(e.key==='Enter') enterAs(document.getElementById('gateNewName').value, e.target.value); });
+document.getElementById('logoutBtn').onclick = ()=> logout(true);
 
 function monthKey(y,m){ return y+'-'+String(m+1).padStart(2,'0'); }
 function daysInMonth(y,m){ return new Date(y, m+1, 0).getDate(); }
@@ -1320,7 +1382,7 @@ async function renderFriendsCompare(){
   if(!wrap) return;
   wrap.innerHTML = '<div style="font-size:12px;color:var(--rule-dark);">Loading...</div>';
   try{
-    const res = await fetch('/api/friends?me='+encodeURIComponent(currentUser));
+    const res = await fetch('/api/friends?me='+encodeURIComponent(currentUser), { headers: authHeaders(false) });
     const list = await res.json();
     if(list.length === 0){
       wrap.innerHTML = '<div style="font-size:12px;color:var(--rule-dark);">No friends have joined yet — share the app link so they can add their name.</div>';
@@ -1833,7 +1895,7 @@ async function renderFriends(){
   const grid = document.getElementById('friendsGrid');
   grid.innerHTML = '<div style="font-size:12px;color:var(--rule-dark);">Loading...</div>';
   try{
-    const res = await fetch('/api/friends?exclude='+encodeURIComponent(currentUser));
+    const res = await fetch('/api/friends?exclude='+encodeURIComponent(currentUser), { headers: authHeaders(false) });
     const friends = await res.json();
     grid.innerHTML = '';
     if(friends.length === 0){
@@ -2442,15 +2504,18 @@ if('serviceWorker' in navigator){
 
 // entry point: skip the gate if we already know who this browser belongs to
 (async function start(){
-  if(currentUser){
+  if(currentUser && authToken){
     document.getElementById('nameGate').style.display = 'none';
     document.getElementById('appSheet').style.display = '';
-    data = await fetchUserData(currentUser);
-    initApp();
+    try{
+      data = await fetchUserData();
+      initApp();
+    }catch(_){ }
   } else {
-    loadGateNames();
+    showGate();
   }
 })();
 </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v4513226cdae34746b4dedf0b4dfa099e1781791509496" integrity="sha512-ZE9pZaUXND66v380QUtch/5sE9tPFh2zg45pR2PB0CVkCtOREv2AJKkSidISWkysEuQ0EH8faUU5du78bx87UQ==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79"}' crossorigin="anonymous"></script>
 </body>
 </html>
