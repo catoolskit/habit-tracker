@@ -191,59 +191,6 @@
     .fc-bar-row{grid-template-columns:80px 1fr 40px;}
   }
 
-  @media (max-width:600px){
-    .tab-bar{display:none;}
-    body{padding-bottom:78px;}
-    .bottom-nav{
-      display:flex;
-      position:fixed;
-      left:0; right:0; bottom:0;
-      background:var(--paper);
-      border-top:1px solid var(--rule);
-      box-shadow:0 -4px 16px rgba(0,0,0,.12);
-      z-index:1000;
-      padding:6px 2px calc(6px + env(safe-area-inset-bottom));
-    }
-    .bottom-nav-btn{
-      flex:1 1 0;
-      display:flex;
-      flex-direction:column;
-      align-items:center;
-      gap:2px;
-      background:none;
-      border:none;
-      color:var(--rule-dark);
-      font-family:'Inter',sans-serif;
-      font-size:10px;
-      font-weight:600;
-      padding:6px 2px;
-      cursor:pointer;
-    }
-    .bottom-nav-btn .bn-icon{font-size:18px;line-height:1;}
-    .bottom-nav-btn.active{color:var(--accent);}
-    .week-nav{
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap:10px;
-      margin-bottom:10px;
-      font-family:'Inter',sans-serif;
-    }
-    .week-nav button{
-      background:var(--card-bg);
-      border:1px solid var(--rule);
-      color:var(--ink);
-      border-radius:8px;
-      padding:8px 14px;
-      font-size:14px;
-      font-weight:700;
-      cursor:pointer;
-    }
-    .week-nav .week-label{font-size:12.5px;font-weight:600;color:var(--rule-dark);}
-  }
-  .bottom-nav{display:none;}
-  .week-nav{display:none;}
-
   table{border-collapse:separate;border-spacing:0;width:max-content;table-layout:fixed;font-family:'JetBrains Mono', monospace;border-radius:10px;overflow:hidden;}
   th,td{
     border:1px solid var(--rule);
@@ -551,6 +498,76 @@
   .friend-card .f-bar{height:8px;background:#dbe6f5;margin-top:10px;border-radius:4px;overflow:hidden;position:relative;}
   .friend-card .f-bar span{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:4px;}
   .friend-card .f-sub{font-size:10.5px;color:var(--rule-dark);margin-top:6px;}
+
+  /* ===== Mobile nav & weekly grid (kept at end of stylesheet so it always
+     wins the cascade over earlier unconditional rules like .tab-bar) ===== */
+  .bottom-nav{display:none;}
+  .week-nav{display:none;}
+  @media (max-width:600px){
+    .tab-bar{display:none !important;}
+    body{padding-bottom:78px;}
+    .bottom-nav{
+      display:flex;
+      position:fixed;
+      left:0; right:0; bottom:0;
+      background:var(--paper);
+      border-top:1px solid var(--rule);
+      box-shadow:0 -4px 16px rgba(0,0,0,.12);
+      z-index:1000;
+      padding:6px 2px calc(6px + env(safe-area-inset-bottom));
+    }
+    .bottom-nav-btn{
+      flex:1 1 0;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:2px;
+      background:none;
+      border:none;
+      color:var(--rule-dark);
+      font-family:'Inter',sans-serif;
+      font-size:10px;
+      font-weight:600;
+      padding:6px 2px;
+      cursor:pointer;
+    }
+    .bottom-nav-btn .bn-icon{font-size:18px;line-height:1;}
+    .bottom-nav-btn.active{color:var(--accent);}
+    .week-nav{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom:10px;
+      font-family:'Inter',sans-serif;
+    }
+    .week-nav button{
+      background:var(--card-bg);
+      border:1px solid var(--rule);
+      color:var(--ink);
+      border-radius:8px;
+      padding:8px 14px;
+      font-size:14px;
+      font-weight:700;
+      cursor:pointer;
+    }
+    .week-nav .week-label{font-size:12.5px;font-weight:600;color:var(--rule-dark);}
+
+    /* Add Test / Daily Targets modal: stack label above field, keep
+       Save/Cancel reachable without losing scroll of the field list */
+    .dt-modal-card{width:92vw;max-height:85vh;padding:20px;}
+    .dt-row{flex-direction:column;align-items:stretch !important;gap:5px;}
+    .dt-row .dt-habit-name{width:100%;white-space:normal;}
+    .dt-modal-list{max-height:55vh;}
+    .dt-modal-actions{
+      position:sticky;
+      bottom:-20px;
+      background:var(--paper);
+      margin:0 -20px -20px;
+      padding:14px 20px calc(14px + env(safe-area-inset-bottom));
+      border-top:1px solid var(--rule);
+    }
+  }
 </style>
 </head>
 <body>
@@ -895,7 +912,8 @@ function populateMonthSelect(){
   });
   sel.onchange = ()=>{
     const [y,m] = sel.value.split('-').map(Number);
-    curYear = y; curMonth = m-1; weekOffset = 0;
+    curYear = y; curMonth = m-1;
+    weekOffset = (curYear === now.getFullYear() && curMonth === now.getMonth()) ? Math.floor((now.getDate()-1)/7) : 0;
     render();
   };
 }
@@ -910,6 +928,9 @@ function cycleState(state){
 }
 
 let weekOffset = 0;
+if(curYear === now.getFullYear() && curMonth === now.getMonth()){
+  weekOffset = Math.floor((now.getDate()-1)/7);
+}
 function isMobileView(){ return window.matchMedia('(max-width:600px)').matches; }
 function maxWeekOffset(nDays){ return Math.floor((nDays-1)/7); }
 
