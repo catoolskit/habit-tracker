@@ -1,31 +1,72 @@
 from flask import Flask, request, jsonify, render_template, send_from_directory
-import sqlite3
+import psycopg2
+import psycopg2.extras
 import os
 import json
 from datetime import datetime, timedelta
 
 app = Flask(__name__)
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data.db')
+
+# Supabase / Postgres connection string, e.g.
+# postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres
+DATABASE_URL = os.environ.get('DATABASE_URL', '')
 
 
 def get_db():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
+    """One short-lived connection per request. With Supabase's transaction
+    pooler (port 6543) this is the recommended pattern — no long-lived
+    pools, which suits Render's free tier where the process sleeps."""
+    if not DATABASE_URL:
+        raise RuntimeError('DATABASE_URL is not set')
+    conn = psycopg2.connect(DATABASE_URL, sslmode='require',
+                            cursor_factory=psycopg2.extras.RealDictCursor)
     return conn
+
+
+def query(sql, params=(), fetch=None, commit=False):
+    """Small helper so route code stays close to the original shape.
+    fetch: None | 'one' | 'all'."""
+    conn = get_db()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(sql, params)
+            out = None
+            if fetch == 'one':
+                out = cur.fetchone()
+            elif fetch == 'all':
+                out = cur.fetchall()
+        if commit:
+            conn.commit()
+        return out
+    finally:
+        conn.close()
 
 
 def init_db():
     conn = get_db()
-    conn.execute('CREATE TABLE IF NOT EXISTS users (name TEXT PRIMARY KEY)')
-    conn.execute('CREATE TABLE IF NOT EXISTS user_data (name TEXT PRIMARY KEY, data TEXT)')
-    conn.commit()
-    conn.close()
+    try:
+        with conn.cursor() as cur:
+            cur.execute('CREATE TABLE IF NOT EXISTS users (name TEXT PRIMARY KEY)')
+            cur.execute('CREATE TABLE IF NOT EXISTS user_data ('
+                        'name TEXT PRIMARY KEY, data JSONB)')
+        conn.commit()
+    finally:
+        conn.close()
 
 
-init_db()
+if DATABASE_URL:
+    init_db()
 
 
 ADMIN_KEY = os.environ.get('ADMIN_KEY', '')
+
+
+def load_json(value):
+    """user_data.data is JSONB, so psycopg2 hands back a dict already.
+    Older rows migrated from SQLite may still be plain text."""
+    if isinstance(value, (dict, list)):
+        return value
+    return json.loads(value)
 
 
 def is_admin_request(req):
@@ -47,22 +88,23 @@ def admin_page():
 def admin_list_users():
     if not is_admin_request(request):
         return jsonify({'error': 'unauthorized'}), 401
-    conn = get_db()
-    rows = conn.execute('SELECT name FROM users ORDER BY name COLLATE NOCASE').fetchall()
+    rows = query('SELECT u.name, d.data FROM users u '
+                 'LEFT JOIN user_data d ON d.name = u.name '
+                 'ORDER BY lower(u.name)', fetch='all')
     result = []
     for r in rows:
-        data_row = conn.execute('SELECT data FROM user_data WHERE name=?', (r['name'],)).fetchone()
         habit_count = 0
         logged_days = 0
-        if data_row:
+        if r['data'] is not None:
             try:
-                d = json.loads(data_row['data'])
-                habit_count = len([h for h in (d.get('habits') or []) if isinstance(h, dict) and h.get('name')])
+                d = load_json(r['data'])
+                habit_count = len([h for h in (d.get('habits') or [])
+                                   if isinstance(h, dict) and h.get('name')])
                 logged_days = sum(len(v) for v in (d.get('months') or {}).values())
             except (ValueError, TypeError):
                 pass
-        result.append({'name': r['name'], 'habit_count': habit_count, 'logged_days': logged_days})
-    conn.close()
+        result.append({'name': r['name'], 'habit_count': habit_count,
+                       'logged_days': logged_days})
     return jsonify(result)
 
 
@@ -71,10 +113,13 @@ def admin_delete_user(name):
     if not is_admin_request(request):
         return jsonify({'error': 'unauthorized'}), 401
     conn = get_db()
-    conn.execute('DELETE FROM users WHERE name=?', (name,))
-    conn.execute('DELETE FROM user_data WHERE name=?', (name,))
-    conn.commit()
-    conn.close()
+    try:
+        with conn.cursor() as cur:
+            cur.execute('DELETE FROM users WHERE name=%s', (name,))
+            cur.execute('DELETE FROM user_data WHERE name=%s', (name,))
+        conn.commit()
+    finally:
+        conn.close()
     return jsonify({'ok': True})
 
 
@@ -82,11 +127,9 @@ def admin_delete_user(name):
 def assetlinks():
     """Digital Asset Links file — proves to Android that this website and the
     APK are owned by the same person, so the app opens with NO address bar
-    instead of the Custom-Tab-style browser chrome.
-    Replace assetlinks.json in the static/ folder with the one PWABuilder
-    generates for your specific package — see the README notes for where
-    to find it."""
-    return send_from_directory(app.static_folder, 'assetlinks.json', mimetype='application/json')
+    instead of the Custom-Tab-style browser chrome."""
+    return send_from_directory(app.static_folder, 'assetlinks.json',
+                               mimetype='application/json')
 
 
 @app.route('/')
@@ -96,19 +139,16 @@ def index():
 
 @app.route('/api/users', methods=['GET', 'POST'])
 def users():
-    conn = get_db()
     if request.method == 'POST':
         payload = request.get_json(silent=True) or {}
         name = (payload.get('name') or '').strip()
         if not name:
-            conn.close()
             return jsonify({'error': 'name required'}), 400
         if len(name) > 40:
             name = name[:40]
-        conn.execute('INSERT OR IGNORE INTO users (name) VALUES (?)', (name,))
-        conn.commit()
-    rows = conn.execute('SELECT name FROM users ORDER BY name COLLATE NOCASE').fetchall()
-    conn.close()
+        query('INSERT INTO users (name) VALUES (%s) ON CONFLICT (name) DO NOTHING',
+              (name,), commit=True)
+    rows = query('SELECT name FROM users ORDER BY lower(name)', fetch='all')
     return jsonify([r['name'] for r in rows])
 
 
@@ -117,23 +157,26 @@ def user_data():
     name = (request.args.get('user') or '').strip()
     if not name:
         return jsonify({'error': 'user required'}), 400
-    conn = get_db()
     if request.method == 'POST':
         payload = request.get_json(silent=True) or {}
-        conn.execute(
-            'INSERT INTO user_data (name, data) VALUES (?, ?) '
-            'ON CONFLICT(name) DO UPDATE SET data=excluded.data',
-            (name, json.dumps(payload))
-        )
-        conn.execute('INSERT OR IGNORE INTO users (name) VALUES (?)', (name,))
-        conn.commit()
-        conn.close()
-        return jsonify({'ok': True})
-    row = conn.execute('SELECT data FROM user_data WHERE name=?', (name,)).fetchone()
-    conn.close()
-    if row:
+        conn = get_db()
         try:
-            return jsonify(json.loads(row['data']))
+            with conn.cursor() as cur:
+                cur.execute(
+                    'INSERT INTO user_data (name, data) VALUES (%s, %s) '
+                    'ON CONFLICT (name) DO UPDATE SET data = EXCLUDED.data',
+                    (name, json.dumps(payload))
+                )
+                cur.execute('INSERT INTO users (name) VALUES (%s) '
+                            'ON CONFLICT (name) DO NOTHING', (name,))
+            conn.commit()
+        finally:
+            conn.close()
+        return jsonify({'ok': True})
+    row = query('SELECT data FROM user_data WHERE name=%s', (name,), fetch='one')
+    if row and row['data'] is not None:
+        try:
+            return jsonify(load_json(row['data']))
         except (ValueError, TypeError):
             pass
     return jsonify({'habits': [], 'months': {}})
@@ -197,23 +240,20 @@ def compute_test_average(d):
 def friends():
     """Returns only aggregate stats per person — percent-of-target,
     current streak, and test average. Never exposes habit names, notes,
-    day-by-day logs, or test subjects/topics/mistakes.
-    - `exclude`: drop this name entirely (used by the Friends tab).
-    - `me`: keep this name in the list but flag it as `you` (used by the
-      You-vs-Friends comparison chart)."""
+    day-by-day logs, or test subjects/topics/mistakes."""
     exclude = (request.args.get('exclude') or '').strip()
     me = (request.args.get('me') or '').strip()
     key = current_month_key()
-    conn = get_db()
-    rows = conn.execute('SELECT name, data FROM user_data').fetchall()
-    conn.close()
+    rows = query('SELECT name, data FROM user_data', fetch='all')
 
     result = []
     for row in rows:
         if exclude and row['name'] == exclude:
             continue
+        if row['data'] is None:
+            continue
         try:
-            d = json.loads(row['data'])
+            d = load_json(row['data'])
         except (ValueError, TypeError):
             continue
         habits = d.get('habits') or []
@@ -246,3 +286,4 @@ def friends():
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
     app.run(host='0.0.0.0', port=port, debug=True)
+
