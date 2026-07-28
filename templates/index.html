@@ -1300,7 +1300,8 @@ function renderChart(){
     }
     svg.appendChild(svgEl('line',{x1:padL,y1:padT+plotH,x2:padL+plotW,y2:padT+plotH,class:'axis-line'}));
     svg.appendChild(svgEl('line',{x1:padL,y1:padT,x2:padL,y2:padT+plotH,class:'axis-line'}));
-    for(let d=1; d<=maxDays; d+=Math.ceil(maxDays/16)){
+    const xStepCmp = Math.max(1, Math.ceil(maxDays / Math.max(4, Math.floor(plotW/48))));
+    for(let d=1; d<=maxDays; d+=xStepCmp){
       const x = padL + (d-1)/(maxDays-1||1)*plotW;
       const t = svgEl('text',{x,y:padT+plotH+16,class:'axis-label','text-anchor':'middle'});
       t.textContent = d; svg.appendChild(t);
@@ -1349,7 +1350,8 @@ function renderChart(){
 
     const xFor = d => padL + (d-1)/(nDays-1||1)*plotW;
     const yFor = sc => padT + plotH - (sc/10)*plotH;
-    for(let d=1; d<=nDays; d+=Math.ceil(nDays/16)){
+    const xStep = Math.max(1, Math.ceil(nDays / Math.max(4, Math.floor(plotW/48))));
+    for(let d=1; d<=nDays; d+=xStep){
       const t = svgEl('text',{x:xFor(d),y:padT+plotH+16,class:'axis-label','text-anchor':'middle'});
       t.textContent = new Date(curYear,curMonth,d).getDate()+'/'+(curMonth+1);
       svg.appendChild(t);
