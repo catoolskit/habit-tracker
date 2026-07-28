@@ -191,6 +191,59 @@
     .fc-bar-row{grid-template-columns:80px 1fr 40px;}
   }
 
+  @media (max-width:600px){
+    .tab-bar{display:none;}
+    body{padding-bottom:78px;}
+    .bottom-nav{
+      display:flex;
+      position:fixed;
+      left:0; right:0; bottom:0;
+      background:var(--paper);
+      border-top:1px solid var(--rule);
+      box-shadow:0 -4px 16px rgba(0,0,0,.12);
+      z-index:1000;
+      padding:6px 2px calc(6px + env(safe-area-inset-bottom));
+    }
+    .bottom-nav-btn{
+      flex:1 1 0;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:2px;
+      background:none;
+      border:none;
+      color:var(--rule-dark);
+      font-family:'Inter',sans-serif;
+      font-size:10px;
+      font-weight:600;
+      padding:6px 2px;
+      cursor:pointer;
+    }
+    .bottom-nav-btn .bn-icon{font-size:18px;line-height:1;}
+    .bottom-nav-btn.active{color:var(--accent);}
+    .week-nav{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      margin-bottom:10px;
+      font-family:'Inter',sans-serif;
+    }
+    .week-nav button{
+      background:var(--card-bg);
+      border:1px solid var(--rule);
+      color:var(--ink);
+      border-radius:8px;
+      padding:8px 14px;
+      font-size:14px;
+      font-weight:700;
+      cursor:pointer;
+    }
+    .week-nav .week-label{font-size:12.5px;font-weight:600;color:var(--rule-dark);}
+  }
+  .bottom-nav{display:none;}
+  .week-nav{display:none;}
+
   table{border-collapse:separate;border-spacing:0;width:max-content;table-layout:fixed;font-family:'JetBrains Mono', monospace;border-radius:10px;overflow:hidden;}
   th,td{
     border:1px solid var(--rule);
@@ -562,7 +615,12 @@
   </div>
 
   <div id="trackerView">
-  <div style="overflow-x:auto;">
+  <div class="week-nav" id="weekNav">
+    <button id="weekPrevBtn" aria-label="Previous week">‹</button>
+    <span class="week-label" id="weekLabel"></span>
+    <button id="weekNextBtn" aria-label="Next week">›</button>
+  </div>
+  <div style="overflow-x:auto;" id="gridScroll">
     <table id="gridTable"></table>
   </div>
   </div>
@@ -837,7 +895,7 @@ function populateMonthSelect(){
   });
   sel.onchange = ()=>{
     const [y,m] = sel.value.split('-').map(Number);
-    curYear = y; curMonth = m-1;
+    curYear = y; curMonth = m-1; weekOffset = 0;
     render();
   };
 }
@@ -851,6 +909,10 @@ function cycleState(state){
   return '';
 }
 
+let weekOffset = 0;
+function isMobileView(){ return window.matchMedia('(max-width:600px)').matches; }
+function maxWeekOffset(nDays){ return Math.floor((nDays-1)/7); }
+
 function renderTable(){
   const key = monthKey(curYear, curMonth);
   const monthData = ensureMonth(key);
@@ -858,12 +920,28 @@ function renderTable(){
   const table = document.getElementById('gridTable');
   table.innerHTML = '';
 
+  const mobile = isMobileView();
+  let dStart = 1, dEnd = nDays;
+  if(mobile){
+    weekOffset = Math.max(0, Math.min(weekOffset, maxWeekOffset(nDays)));
+    dStart = weekOffset*7 + 1;
+    dEnd = Math.min(dStart+6, nDays);
+  }
+  document.getElementById('weekNav').style.display = mobile ? 'flex' : 'none';
+  if(mobile){
+    const lbl = document.getElementById('weekLabel');
+    const startD = new Date(curYear,curMonth,dStart), endD = new Date(curYear,curMonth,dEnd);
+    lbl.textContent = startD.toLocaleDateString('en-GB',{day:'numeric',month:'short'}) + ' – ' + endD.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+    document.getElementById('weekPrevBtn').disabled = weekOffset<=0;
+    document.getElementById('weekNextBtn').disabled = weekOffset>=maxWeekOffset(nDays);
+  }
+
   const thead = document.createElement('tr');
   const th0 = document.createElement('th');
   th0.textContent = 'Habits / Protocols';
   th0.style.textAlign='left'; th0.style.paddingLeft='10px';
   thead.appendChild(th0);
-  for(let d=1; d<=nDays; d++){
+  for(let d=dStart; d<=dEnd; d++){
     const th = document.createElement('th');
     th.innerHTML = d + '<br>' + weekdayShort(curYear,curMonth,d) + '<span class="dt-icon" data-day="'+d+'">🎯</span>';
     if(isWeekend(curYear,curMonth,d)) th.classList.add('weekend-col');
@@ -886,7 +964,7 @@ function renderTable(){
       '<span class="rm" data-idx="'+hIdx+'">✕ remove</span>'+
       (info ? '<div class="habit-target-row"><span class="remaining-badge">'+info.remaining+' left '+info.label+'</span></div>' : '');
     tr.appendChild(tdh);
-    for(let d=1; d<=nDays; d++){
+    for(let d=dStart; d<=dEnd; d++){
       const td = document.createElement('td');
       td.className = 'cell daynum';
       if(isWeekend(curYear,curMonth,d)) td.classList.add('weekend-col');
@@ -1874,21 +1952,64 @@ const tabs = {
   tabFriends: 'friendsView',
   tabTests: 'testsView'
 };
+const bottomNavMap = {
+  tabTracker: 'bnTracker',
+  tabInsights: 'bnInsights',
+  tabNotes: 'bnNotes',
+  tabFriends: 'bnFriends',
+  tabTests: 'bnTests'
+};
 function activateTab(tabId){
   Object.keys(tabs).forEach(t=>{
     document.getElementById(t).classList.toggle('active', t===tabId);
     document.getElementById(tabs[t]).style.display = (t===tabId) ? '' : 'none';
+    const bn = document.getElementById(bottomNavMap[t]);
+    if(bn) bn.classList.toggle('active', t===tabId);
   });
   if(tabId === 'tabInsights'){ renderStatRow(); renderDonut(); renderChart(); renderCompare(); renderFriendsCompare(); }
   if(tabId === 'tabNotes'){ renderNotesTab(); }
   if(tabId === 'tabFriends'){ renderFriends(); }
   if(tabId === 'tabTests'){ renderTestsTab(); }
+  window.scrollTo({top:0, behavior:'instant'});
 }
 document.getElementById('tabTracker').onclick = ()=>activateTab('tabTracker');
 document.getElementById('tabInsights').onclick = ()=>activateTab('tabInsights');
 document.getElementById('tabNotes').onclick = ()=>activateTab('tabNotes');
 document.getElementById('tabFriends').onclick = ()=>activateTab('tabFriends');
 document.getElementById('tabTests').onclick = ()=>activateTab('tabTests');
+document.getElementById('bnTracker').onclick = ()=>activateTab('tabTracker');
+document.getElementById('bnInsights').onclick = ()=>activateTab('tabInsights');
+document.getElementById('bnNotes').onclick = ()=>activateTab('tabNotes');
+document.getElementById('bnFriends').onclick = ()=>activateTab('tabFriends');
+document.getElementById('bnTests').onclick = ()=>activateTab('tabTests');
+
+document.getElementById('weekPrevBtn').onclick = ()=>{
+  if(weekOffset>0){ weekOffset--; renderTable(); }
+};
+document.getElementById('weekNextBtn').onclick = ()=>{
+  const nDays = daysInMonth(curYear, curMonth);
+  if(weekOffset<maxWeekOffset(nDays)){ weekOffset++; renderTable(); }
+};
+(function(){
+  const scrollEl = document.getElementById('gridScroll');
+  let touchStartX = null, touchStartY = null;
+  scrollEl.addEventListener('touchstart', (e)=>{
+    if(!isMobileView()) return;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+  }, {passive:true});
+  scrollEl.addEventListener('touchend', (e)=>{
+    if(!isMobileView() || touchStartX===null) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    touchStartX = null;
+    if(Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy)) return;
+    const nDays = daysInMonth(curYear, curMonth);
+    if(dx < 0 && weekOffset < maxWeekOffset(nDays)){ weekOffset++; renderTable(); }
+    else if(dx > 0 && weekOffset > 0){ weekOffset--; renderTable(); }
+  }, {passive:true});
+})();
+window.addEventListener('resize', ()=>{ renderTable(); });
 
 function initApp(){
   populateMonthSelect();
@@ -2066,5 +2187,12 @@ if('serviceWorker' in navigator){
   }
 })();
 </script>
+<nav class="bottom-nav" id="bottomNav">
+  <button class="bottom-nav-btn active" id="bnTracker"><span class="bn-icon">📅</span>Tracker</button>
+  <button class="bottom-nav-btn" id="bnInsights"><span class="bn-icon">📊</span>Insights</button>
+  <button class="bottom-nav-btn" id="bnNotes"><span class="bn-icon">🎯</span>Targets</button>
+  <button class="bottom-nav-btn" id="bnFriends"><span class="bn-icon">👥</span>Friends</button>
+  <button class="bottom-nav-btn" id="bnTests"><span class="bn-icon">📝</span>Tests</button>
+</nav>
 </body>
 </html>
