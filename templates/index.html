@@ -397,7 +397,7 @@
   .compare-card .bar{height:6px;background:#dbe6f5;margin-top:8px;border-radius:4px;position:relative;overflow:hidden;}
   .compare-card .bar span{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:4px;}
 
-  .tab-bar{display:flex;gap:4px;margin-bottom:20px;border-bottom:2px solid var(--rule);}
+  .tab-bar{display:flex;gap:4px;margin:8px 0 20px;border-bottom:2px solid var(--rule);}
   .tab-btn{
     font-family:'Inter',sans-serif;background:transparent;color:var(--rule-dark);
     border:none;border-bottom:3px solid transparent;
@@ -540,7 +540,7 @@
       align-items:center;
       justify-content:space-between;
       gap:10px;
-      margin-bottom:10px;
+      margin:8px 0 10px;
       font-family:'Inter',sans-serif;
     }
     .week-nav button{
@@ -574,7 +574,7 @@
   /* ---- Countdown ---- */
   .countdown-banner{
     display:none;
-    margin:10px 0 2px;
+    margin:16px 0 20px;
     padding:12px 16px;
     border-radius:12px;
     background:linear-gradient(135deg,var(--accent),var(--accent2));
@@ -678,7 +678,6 @@
       <button class="secondary" id="addHabitBtn">+ Add Habit</button>
       <button class="secondary" id="exportBtn">Export Data</button>
       <button class="secondary" id="importBtn">Import Data</button>
-      <button class="secondary" id="exportPdfBtn">Export PDF</button>
       <button class="secondary" id="countdownBtn">⏳ Countdown</button>
       <input type="file" id="importFile" accept="application/json" style="display:none;">
     </div>
@@ -783,7 +782,10 @@
         <div class="chart-title" style="margin-bottom:2px;">Tests</div>
         <div class="chart-sub">Log every test by subject — come revision time, jump straight to what you got wrong.</div>
       </div>
-      <button id="addTestBtn">+ Add Test</button>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="secondary" id="exportTestsPdfBtn">Export PDF</button>
+        <button id="addTestBtn">+ Add Test</button>
+      </div>
     </div>
 
     <div class="stat-row" id="testStatRow"></div>
@@ -1572,59 +1574,89 @@ function habitMissedCountForMonth(hIdx, y, m){
   return count;
 }
 
-function exportMonthPDF(){
+function exportTestsPDF(){
   if(!window.jspdf){ alert('PDF library did not load — check your internet connection and try again.'); return; }
+  if(data.tests.length === 0){ alert('No tests logged yet — add one first.'); return; }
   const { jsPDF } = window.jspdf;
   const doc = new jsPDF();
-  const monthName = new Date(curYear, curMonth, 1).toLocaleString('default',{month:'long'});
+  const pageH = doc.internal.pageSize.getHeight();
 
   doc.setFontSize(18);
-  doc.text('Daily Habit Tracker', 14, 18);
+  doc.text('Test Report', 14, 18);
   doc.setFontSize(11);
   doc.setTextColor(100);
-  doc.text(monthName+' '+curYear+'  ·  '+currentUser, 14, 25);
+  doc.text(currentUser+'  ·  generated '+new Date().toLocaleDateString('default',{day:'numeric',month:'short',year:'numeric'}), 14, 25);
 
-  const rows = data.habits.map((h, hIdx)=>{
-    const name = h.name || ('Habit '+(hIdx+1));
-    const done = habitDoneCountForMonth(hIdx, curYear, curMonth);
-    const missed = habitMissedCountForMonth(hIdx, curYear, curMonth);
-    const logged = done + missed;
-    const pct = logged ? Math.round((done/logged)*100) : 0;
-    const type = h.targetType || 'monthly';
-    let targetLabel = '—';
-    if(type==='monthly' && h.target) targetLabel = h.target+'/mo';
-    else if(type==='weekly' && h.weeklyTarget) targetLabel = h.weeklyTarget+'/wk';
-    else if(type==='exam' && h.examTarget) targetLabel = h.examTarget+' by exam';
-    return [name, targetLabel, done, missed, pct+'%'];
-  }).filter(r => r[0]);
+  const pcts = data.tests.map(testPct);
+  const overallAvg = Math.round(pcts.reduce((a,b)=>a+b,0)/pcts.length);
+  const bySubject = {};
+  data.tests.forEach(t=>{ (bySubject[t.subject] = bySubject[t.subject]||[]).push(testPct(t)); });
+
+  doc.setFontSize(10);
+  doc.setTextColor(60);
+  doc.text('Total tests: '+data.tests.length+'   ·   Overall average: '+overallAvg+'%   ·   Subjects: '+Object.keys(bySubject).length, 14, 32);
+
+  const subjectRows = Object.keys(bySubject).map(s=>{
+    const arr = bySubject[s];
+    const avg = Math.round(arr.reduce((a,b)=>a+b,0)/arr.length);
+    return [s, arr.length, avg+'%'];
+  }).sort((a,b)=> parseInt(b[2]) - parseInt(a[2]));
 
   doc.autoTable({
-    startY: 32,
-    head: [['Habit','Target','Done','Missed','Completion']],
-    body: rows.length ? rows : [['No habits yet','—','—','—','—']],
+    startY: 38,
+    head: [['Subject','Tests Taken','Average']],
+    body: subjectRows,
     headStyles: {fillColor:[29,95,191]},
     styles: {fontSize:10, cellPadding:4},
   });
 
-  let y = doc.lastAutoTable.finalY + 12;
-  const notesWithText = data.habits.filter(h=>h.notes && h.notes.trim());
-  if(notesWithText.length){
+  const logRows = [...data.tests].sort((a,b)=> new Date(a.date) - new Date(b.date)).map(t=>[
+    new Date(t.date).toLocaleDateString('default',{day:'numeric',month:'short',year:'numeric'}),
+    t.subject,
+    t.topic || '—',
+    t.marks+'/'+t.total,
+    testPct(t)+'%'
+  ]);
+
+  doc.autoTable({
+    startY: doc.lastAutoTable.finalY + 12,
+    head: [['Date','Subject','Topic','Marks','Score']],
+    body: logRows,
+    headStyles: {fillColor:[29,95,191]},
+    styles: {fontSize:9.5, cellPadding:3.5},
+  });
+
+  const mistakeTests = [...data.tests]
+    .filter(t=>t.mistake && t.mistake.trim())
+    .sort((a,b)=> new Date(b.date) - new Date(a.date));
+
+  if(mistakeTests.length){
+    let y = doc.lastAutoTable.finalY + 14;
+    if(y > pageH - 30){ doc.addPage(); y = 20; }
     doc.setFontSize(13);
     doc.setTextColor(20);
-    doc.text('Notes', 14, y);
-    y += 6;
+    doc.text('Mistakes to Review', 14, y);
+    y += 7;
     doc.setFontSize(10);
-    doc.setTextColor(80);
-    notesWithText.forEach(h=>{
-      const lines = doc.splitTextToSize((h.name||'Habit')+': '+h.notes, 180);
-      doc.text(lines, 14, y);
-      y += lines.length*5 + 3;
+    mistakeTests.forEach(t=>{
+      const dateStr = new Date(t.date).toLocaleDateString('default',{day:'numeric',month:'short'});
+      const header = t.subject+(t.topic ? ' — '+t.topic : '')+'  ('+dateStr+', '+testPct(t)+'%)';
+      const headerLines = doc.splitTextToSize(header, 180);
+      const mistakeLines = doc.splitTextToSize(t.mistake, 180);
+      const blockHeight = (headerLines.length + mistakeLines.length) * 5 + 6;
+      if(y + blockHeight > pageH - 15){ doc.addPage(); y = 20; }
+      doc.setTextColor(29,95,191);
+      doc.text(headerLines, 14, y);
+      y += headerLines.length*5 + 2;
+      doc.setTextColor(80);
+      doc.text(mistakeLines, 14, y);
+      y += mistakeLines.length*5 + 6;
     });
   }
 
-  doc.save('habit-tracker-'+monthName+'-'+curYear+'.pdf');
+  doc.save('test-report-'+currentUser.replace(/\s+/g,'_')+'.pdf');
 }
-document.getElementById('exportPdfBtn').onclick = exportMonthPDF;
+document.getElementById('exportTestsPdfBtn').onclick = exportTestsPDF;
 
 document.getElementById('exportBtn').onclick = ()=>{
   const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
@@ -2169,12 +2201,15 @@ function renderCountdown(){
     const dHrs = Math.floor(rem / 3600000);
     rem -= dHrs * 3600000;
     const dMin = Math.floor(rem / 60000);
+    rem -= dMin * 60000;
+    const dSec = Math.floor(rem / 1000);
     const units = [];
     if(y > 0) units.push([y, y===1?'year':'years']);
     if(y > 0 || m > 0) units.push([m, m===1?'month':'months']);
     units.push([dDays, dDays===1?'day':'days']);
     units.push([dHrs, dHrs===1?'hour':'hours']);
     units.push([dMin, dMin===1?'min':'mins']);
+    units.push([dSec, dSec===1?'sec':'secs']);
     el.innerHTML = '<div class="cd-title">⏳ '+escapeCd(cd.name||'Countdown')+' — '+
       new Date(cd.date+'T00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+
       '</div><div class="cd-units">'+
@@ -2182,7 +2217,7 @@ function renderCountdown(){
       '</div>';
   };
   tick();
-  cdTimer = setInterval(tick, 30000); // refresh every 30s so minutes stay current
+  cdTimer = setInterval(tick, 1000); // live tick, updates every second
 }
 
 function escapeCd(s){
