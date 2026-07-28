@@ -24,37 +24,37 @@
   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
   :root{
     --paper:#ffffff;
-    --ink:#0f2540;
-    --rule:#e2e8f2;
-    --rule-dark:#6b84a3;
-    --accent:#1d5fbf;
-    --accent2:#3b82f6;
-    --weekend-bg:#1d5fbf;
+    --ink:#171b2e;
+    --rule:#e4e2f5;
+    --rule-dark:#6f6d95;
+    --accent:#5b3df0;
+    --accent2:#14b8a6;
+    --weekend-bg:linear-gradient(135deg,#5b3df0,#14b8a6);
     --weekend-text:#ffffff;
-    --grid-green:#e3f2e6;
-    --grid-red:#fbe6e6;
-    --up:#1f7a3d;
-    --down:#b02a2a;
-    --body-bg:linear-gradient(160deg,#0a1c33 0%,#12294a 45%,#0a1c33 100%);
-    --card-bg:#f8fafd;
+    --grid-green:#e0f7ee;
+    --grid-red:#fde9ee;
+    --up:#0f9d68;
+    --down:#e0356b;
+    --body-bg:linear-gradient(160deg,#170f36 0%,#241757 45%,#170f36 100%);
+    --card-bg:#f7f6fd;
     --input-bg:#ffffff;
   }
   html[data-theme="dark"]{
-    --paper:#161c26;
-    --ink:#e7edf6;
-    --rule:#2a3444;
-    --rule-dark:#8a99b0;
-    --accent:#4d8fe6;
-    --accent2:#6ba6f2;
-    --weekend-bg:#2a5a9e;
-    --weekend-text:#ffffff;
-    --grid-green:#173324;
-    --grid-red:#3a1e1e;
-    --up:#4caf72;
-    --down:#e07272;
-    --body-bg:linear-gradient(160deg,#05070d 0%,#0a0e18 45%,#05070d 100%);
-    --card-bg:#1d2531;
-    --input-bg:#20293580;
+    --paper:#161320;
+    --ink:#eeecfb;
+    --rule:#332d4d;
+    --rule-dark:#9b96c4;
+    --accent:#8b6bff;
+    --accent2:#2dd4bf;
+    --weekend-bg:linear-gradient(135deg,#8b6bff,#2dd4bf);
+    --weekend-text:#0d0a1a;
+    --grid-green:#123626;
+    --grid-red:#3a1526;
+    --up:#3ddb98;
+    --down:#ff6b93;
+    --body-bg:linear-gradient(160deg,#08060f 0%,#120c26 45%,#08060f 100%);
+    --card-bg:#1f1a30;
+    --input-bg:#241d3880;
   }
   body{ transition:background .25s ease; }
   .sheet, .chart-card, .friend-card, .compare-card, .note-card, .stat-card, .gate-card{ transition:background .25s ease, color .25s ease; }
@@ -424,7 +424,7 @@
   .grid-line{stroke:var(--rule);stroke-width:1;}
   .zero-line{stroke:var(--rule-dark);stroke-width:1;stroke-dasharray:3,3;}
   .score-dot{stroke:var(--paper);stroke-width:1;}
-  .axis-label{font-size:9px;fill:var(--rule-dark);font-family:'Courier New',monospace;}
+  .axis-label{font-size:11px;fill:var(--rule-dark);font-family:'Courier New',monospace;}
   .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;margin-top:8px;}
   .legend-item{display:flex;align-items:center;gap:5px;}
   .legend-swatch{width:12px;height:3px;display:inline-block;}
@@ -1265,7 +1265,10 @@ function renderChart(){
   svg.innerHTML = ''; legend.innerHTML = '';
   const compareOn = document.getElementById('compareToggle').checked;
 
-  const W = 1000, H = 280;
+  const H = 280;
+  const W = Math.max(320, Math.round(svg.getBoundingClientRect().width) || 700);
+  svg.setAttribute('viewBox', '0 0 '+W+' '+H);
+  svg.removeAttribute('preserveAspectRatio');
   const padL = 44, padR = 20, padT = 15, padB = 32;
   const plotW = W - padL - padR;
   const plotH = H - padT - padB;
@@ -1282,7 +1285,7 @@ function renderChart(){
       return sum+c;
     },0);
     if(totalLoggedDays < 5){
-      const note = svgEl('text',{x:500,y:140,class:'axis-label','text-anchor':'middle'});
+      const note = svgEl('text',{x:W/2,y:H/2,class:'axis-label','text-anchor':'middle'});
       note.setAttribute('font-size','13');
       note.textContent = 'Not enough logged days yet for a meaningful comparison — keep ticking habits daily.';
       svg.appendChild(note);
@@ -1851,16 +1854,19 @@ function renderTestsPie(){
 function renderTestsTrend(){
   const svg = document.getElementById('testsTrendChart');
   svg.innerHTML = '';
+  const h = 280, pad = 30;
+  const w = Math.max(320, Math.round(svg.getBoundingClientRect().width) || 1000);
+  svg.setAttribute('viewBox', '0 0 '+w+' '+h);
+  svg.removeAttribute('preserveAspectRatio');
   const tests = [...data.tests].sort((a,b)=> new Date(a.date) - new Date(b.date));
   if(tests.length < 2){
     const msg = document.createElementNS('http://www.w3.org/2000/svg','text');
-    msg.setAttribute('x','500'); msg.setAttribute('y','150'); msg.setAttribute('text-anchor','middle');
+    msg.setAttribute('x', w/2); msg.setAttribute('y', h/2); msg.setAttribute('text-anchor','middle');
     msg.setAttribute('fill','#9aa9bd'); msg.setAttribute('font-size','16');
     msg.textContent = tests.length===0 ? 'No tests logged yet' : 'Add one more test to see a trend';
     svg.appendChild(msg);
     return;
   }
-  const w = 1000, h = 300, pad = 30;
   const stepX = (w - pad*2) / (tests.length - 1);
   const pts = tests.map((t,i)=> ({
     x: pad + i*stepX,
@@ -2040,25 +2046,6 @@ document.getElementById('weekNextBtn').onclick = ()=>{
   const weeks = getMonthWeeks(curYear, curMonth);
   if(weekOffset<weeks.length-1){ weekOffset++; renderTable(); }
 };
-(function(){
-  const scrollEl = document.getElementById('gridScroll');
-  let touchStartX = null, touchStartY = null;
-  scrollEl.addEventListener('touchstart', (e)=>{
-    if(!isMobileView()) return;
-    touchStartX = e.touches[0].clientX;
-    touchStartY = e.touches[0].clientY;
-  }, {passive:true});
-  scrollEl.addEventListener('touchend', (e)=>{
-    if(!isMobileView() || touchStartX===null) return;
-    const dx = e.changedTouches[0].clientX - touchStartX;
-    const dy = e.changedTouches[0].clientY - touchStartY;
-    touchStartX = null;
-    if(Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy)) return;
-    const weeks = getMonthWeeks(curYear, curMonth);
-    if(dx < 0 && weekOffset < weeks.length-1){ weekOffset++; renderTable(); }
-    else if(dx > 0 && weekOffset > 0){ weekOffset--; renderTable(); }
-  }, {passive:true});
-})();
 window.addEventListener('resize', ()=>{ renderTable(); });
 
 function initApp(){
