@@ -921,7 +921,9 @@ function populateMonthSelect(){
   sel.onchange = ()=>{
     const [y,m] = sel.value.split('-').map(Number);
     curYear = y; curMonth = m-1;
-    weekOffset = (curYear === now.getFullYear() && curMonth === now.getMonth()) ? Math.floor((now.getDate()-1)/7) : 0;
+    weekOffset = (curYear === now.getFullYear() && curMonth === now.getMonth())
+      ? weekIndexForDay(getMonthWeeks(curYear, curMonth), now.getDate())
+      : 0;
     render();
   };
 }
@@ -935,12 +937,31 @@ function cycleState(state){
   return '';
 }
 
+function getMonthWeeks(y, m){
+  // Builds Monday-Sunday calendar weeks for the month. The first and last
+  // week can be partial (clipped to the 1st and last day of the month).
+  const nDays = daysInMonth(y, m);
+  const weeks = [];
+  let day = 1;
+  while(day <= nDays){
+    const dow = new Date(y, m, day).getDay(); // 0=Sun,1=Mon,...,6=Sat
+    const daysUntilSunday = (7 - dow) % 7; // 0 if today IS Sunday
+    const end = Math.min(day + daysUntilSunday, nDays);
+    weeks.push([day, end]);
+    day = end + 1;
+  }
+  return weeks;
+}
+function weekIndexForDay(weeks, d){
+  for(let i=0; i<weeks.length; i++){ if(d>=weeks[i][0] && d<=weeks[i][1]) return i; }
+  return 0;
+}
+
 let weekOffset = 0;
 if(curYear === now.getFullYear() && curMonth === now.getMonth()){
-  weekOffset = Math.floor((now.getDate()-1)/7);
+  weekOffset = weekIndexForDay(getMonthWeeks(curYear, curMonth), now.getDate());
 }
 function isMobileView(){ return window.matchMedia('(max-width:600px)').matches; }
-function maxWeekOffset(nDays){ return Math.floor((nDays-1)/7); }
 
 function renderTable(){
   const key = monthKey(curYear, curMonth);
@@ -950,11 +971,11 @@ function renderTable(){
   table.innerHTML = '';
 
   const mobile = isMobileView();
+  const weeks = getMonthWeeks(curYear, curMonth);
   let dStart = 1, dEnd = nDays;
   if(mobile){
-    weekOffset = Math.max(0, Math.min(weekOffset, maxWeekOffset(nDays)));
-    dStart = weekOffset*7 + 1;
-    dEnd = Math.min(dStart+6, nDays);
+    weekOffset = Math.max(0, Math.min(weekOffset, weeks.length-1));
+    [dStart, dEnd] = weeks[weekOffset];
   }
   document.getElementById('weekNav').style.display = mobile ? 'flex' : 'none';
   if(mobile){
@@ -962,7 +983,7 @@ function renderTable(){
     const startD = new Date(curYear,curMonth,dStart), endD = new Date(curYear,curMonth,dEnd);
     lbl.textContent = startD.toLocaleDateString('en-GB',{day:'numeric',month:'short'}) + ' – ' + endD.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
     document.getElementById('weekPrevBtn').disabled = weekOffset<=0;
-    document.getElementById('weekNextBtn').disabled = weekOffset>=maxWeekOffset(nDays);
+    document.getElementById('weekNextBtn').disabled = weekOffset>=weeks.length-1;
   }
 
   const thead = document.createElement('tr');
@@ -2016,8 +2037,8 @@ document.getElementById('weekPrevBtn').onclick = ()=>{
   if(weekOffset>0){ weekOffset--; renderTable(); }
 };
 document.getElementById('weekNextBtn').onclick = ()=>{
-  const nDays = daysInMonth(curYear, curMonth);
-  if(weekOffset<maxWeekOffset(nDays)){ weekOffset++; renderTable(); }
+  const weeks = getMonthWeeks(curYear, curMonth);
+  if(weekOffset<weeks.length-1){ weekOffset++; renderTable(); }
 };
 (function(){
   const scrollEl = document.getElementById('gridScroll');
@@ -2033,8 +2054,8 @@ document.getElementById('weekNextBtn').onclick = ()=>{
     const dy = e.changedTouches[0].clientY - touchStartY;
     touchStartX = null;
     if(Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy)) return;
-    const nDays = daysInMonth(curYear, curMonth);
-    if(dx < 0 && weekOffset < maxWeekOffset(nDays)){ weekOffset++; renderTable(); }
+    const weeks = getMonthWeeks(curYear, curMonth);
+    if(dx < 0 && weekOffset < weeks.length-1){ weekOffset++; renderTable(); }
     else if(dx > 0 && weekOffset > 0){ weekOffset--; renderTable(); }
   }, {passive:true});
 })();
