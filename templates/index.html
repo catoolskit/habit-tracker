@@ -836,7 +836,12 @@ async function fetchUserData(user){
 }
 
 function saveData(){
-  render();
+  // don't rebuild the table while the user is typing a habit name —
+  // re-rendering destroys the focused field and closes the mobile keyboard
+  const ae = document.activeElement;
+  if(!(ae && ae.classList && ae.classList.contains('habit-text'))){
+    render();
+  }
   // debounce so rapid taps don't fire a request per click
   clearTimeout(saveTimer);
   saveTimer = setTimeout(()=>{
@@ -2048,7 +2053,17 @@ document.getElementById('weekNextBtn').onclick = ()=>{
   const weeks = getMonthWeeks(curYear, curMonth);
   if(weekOffset<weeks.length-1){ weekOffset++; renderTable(); }
 };
-window.addEventListener('resize', ()=>{ renderTable(); });
+// Only re-render on WIDTH change (rotation / window resize). The mobile
+// keyboard opening changes the HEIGHT, and re-rendering then destroys the
+// focused habit-name field — which made the keyboard close instantly.
+let lastWinWidth = window.innerWidth;
+window.addEventListener('resize', ()=>{
+  if(window.innerWidth === lastWinWidth) return;
+  lastWinWidth = window.innerWidth;
+  if(document.activeElement && document.activeElement.classList &&
+     document.activeElement.classList.contains('habit-text')) return;
+  renderTable();
+});
 
 function initApp(){
   populateMonthSelect();
