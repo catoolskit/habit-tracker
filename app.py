@@ -3,13 +3,16 @@ import psycopg2
 import psycopg2.extras
 import os
 import json
+import secrets
 from datetime import datetime, timedelta
+from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
 
 # Supabase / Postgres connection string, e.g.
 # postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres
 DATABASE_URL = os.environ.get('DATABASE_URL', '')
+SESSION_DAYS = 30
 
 
 def get_db():
@@ -47,8 +50,13 @@ def init_db():
     try:
         with conn.cursor() as cur:
             cur.execute('CREATE TABLE IF NOT EXISTS users (name TEXT PRIMARY KEY)')
+            cur.execute('ALTER TABLE users ADD COLUMN IF NOT EXISTS pin_hash TEXT')
             cur.execute('CREATE TABLE IF NOT EXISTS user_data ('
                         'name TEXT PRIMARY KEY, data JSONB)')
+            cur.execute('CREATE TABLE IF NOT EXISTS sessions ('
+                        'token TEXT PRIMARY KEY, '
+                        'user_name TEXT NOT NULL REFERENCES users(name) ON DELETE CASCADE, '
+                        'expires_at TIMESTAMPTZ NOT NULL)')
         conn.commit()
     finally:
         conn.close()
@@ -67,6 +75,57 @@ def load_json(value):
     if isinstance(value, (dict, list)):
         return value
     return json.loads(value)
+
+
+def clean_name(value):
+    return (value or '').strip()[:40]
+
+
+def validate_pin(pin):
+    pin = (pin or '').strip()
+    if not pin:
+        return 'PIN required'
+    if not pin.isdigit():
+        return 'PIN must contain digits only'
+    if len(pin) < 4 or len(pin) > 8:
+        return 'PIN must be 4 to 8 digits'
+    return None
+
+
+def extract_token(req):
+    auth = req.headers.get('Authorization', '')
+    if auth.startswith('Bearer '):
+        return auth.split(' ', 1)[1].strip()
+    return (req.headers.get('X-Auth-Token')
+            or req.args.get('auth_token')
+            or (req.get_json(silent=True) or {}).get('auth_token')
+            or '').strip()
+
+
+def create_session(user_name):
+    token = secrets.token_urlsafe(32)
+    expires_at = datetime.utcnow() + timedelta(days=SESSION_DAYS)
+    conn = get_db()
+    try:
+        with conn.cursor() as cur:
+            cur.execute('DELETE FROM sessions WHERE expires_at <= NOW()')
+            cur.execute('INSERT INTO sessions (token, user_name, expires_at) VALUES (%s, %s, %s)',
+                        (token, user_name, expires_at))
+        conn.commit()
+    finally:
+        conn.close()
+    return token, expires_at
+
+
+def current_user_from_request(req):
+    token = extract_token(req)
+    if not token:
+        return None
+    row = query('SELECT user_name FROM sessions WHERE token=%s AND expires_at > NOW()',
+                (token,), fetch='one')
+    if not row:
+        return None
+    return row['user_name']
 
 
 def is_admin_request(req):
@@ -88,7 +147,7 @@ def admin_page():
 def admin_list_users():
     if not is_admin_request(request):
         return jsonify({'error': 'unauthorized'}), 401
-    rows = query('SELECT u.name, d.data FROM users u '
+    rows = query('SELECT u.name, u.pin_hash, d.data FROM users u '
                  'LEFT JOIN user_data d ON d.name = u.name '
                  'ORDER BY lower(u.name)', fetch='all')
     result = []
@@ -104,7 +163,8 @@ def admin_list_users():
             except (ValueError, TypeError):
                 pass
         result.append({'name': r['name'], 'habit_count': habit_count,
-                       'logged_days': logged_days})
+                       'logged_days': logged_days,
+                       'has_pin': bool(r.get('pin_hash'))})
     return jsonify(result)
 
 
@@ -115,6 +175,7 @@ def admin_delete_user(name):
     conn = get_db()
     try:
         with conn.cursor() as cur:
+            cur.execute('DELETE FROM sessions WHERE user_name=%s', (name,))
             cur.execute('DELETE FROM users WHERE name=%s', (name,))
             cur.execute('DELETE FROM user_data WHERE name=%s', (name,))
         conn.commit()
@@ -139,47 +200,87 @@ def index():
 
 @app.route('/api/users', methods=['GET', 'POST'])
 def users():
-    if request.method == 'POST':
-        payload = request.get_json(silent=True) or {}
-        name = (payload.get('name') or '').strip()
-        if not name:
-            return jsonify({'error': 'name required'}), 400
-        if len(name) > 40:
-            name = name[:40]
-        query('INSERT INTO users (name) VALUES (%s) ON CONFLICT (name) DO NOTHING',
-              (name,), commit=True)
-    rows = query('SELECT name FROM users ORDER BY lower(name)', fetch='all')
-    return jsonify([r['name'] for r in rows])
+    # Legacy endpoint kept closed so public pages never leak account names
+    # and old frontends cannot create name-only accounts anymore.
+    if request.method == 'GET':
+        return jsonify([])
+    return jsonify({'error': 'Please update the app to the PIN login version'}), 410
+
+
+@app.route('/api/auth/login', methods=['POST'])
+def auth_login():
+    payload = request.get_json(silent=True) or {}
+    name = clean_name(payload.get('name'))
+    pin = (payload.get('pin') or '').strip()
+
+    if not name:
+        return jsonify({'error': 'Name required'}), 400
+    pin_error = validate_pin(pin)
+    if pin_error:
+        return jsonify({'error': pin_error}), 400
+
+    conn = get_db()
+    try:
+        with conn.cursor() as cur:
+            cur.execute('SELECT name, pin_hash FROM users WHERE name=%s', (name,))
+            row = cur.fetchone()
+            created = False
+            migrated = False
+
+            if row is None:
+                cur.execute('INSERT INTO users (name, pin_hash) VALUES (%s, %s)',
+                            (name, generate_password_hash(pin)))
+                created = True
+            elif not row.get('pin_hash'):
+                cur.execute('UPDATE users SET pin_hash=%s WHERE name=%s',
+                            (generate_password_hash(pin), name))
+                migrated = True
+            elif not check_password_hash(row['pin_hash'], pin):
+                return jsonify({'error': 'Incorrect PIN'}), 401
+
+        conn.commit()
+    finally:
+        conn.close()
+
+    token, expires_at = create_session(name)
+    return jsonify({
+        'ok': True,
+        'name': name,
+        'token': token,
+        'created': created,
+        'migrated': migrated,
+        'expires_at': expires_at.isoformat() + 'Z'
+    })
+
+
+@app.route('/api/auth/logout', methods=['POST'])
+def auth_logout():
+    token = extract_token(request)
+    if token:
+        query('DELETE FROM sessions WHERE token=%s', (token,), commit=True)
+    return jsonify({'ok': True})
 
 
 @app.route('/api/data', methods=['GET', 'POST'])
 def user_data():
-    name = (request.args.get('user') or '').strip()
+    name = current_user_from_request(request)
     if not name:
-        return jsonify({'error': 'user required'}), 400
+        return jsonify({'error': 'unauthorized'}), 401
+
     if request.method == 'POST':
         payload = request.get_json(silent=True) or {}
-        conn = get_db()
-        try:
-            with conn.cursor() as cur:
-                cur.execute(
-                    'INSERT INTO user_data (name, data) VALUES (%s, %s) '
-                    'ON CONFLICT (name) DO UPDATE SET data = EXCLUDED.data',
-                    (name, json.dumps(payload))
-                )
-                cur.execute('INSERT INTO users (name) VALUES (%s) '
-                            'ON CONFLICT (name) DO NOTHING', (name,))
-            conn.commit()
-        finally:
-            conn.close()
+        query('INSERT INTO user_data (name, data) VALUES (%s, %s) '
+              'ON CONFLICT (name) DO UPDATE SET data = EXCLUDED.data',
+              (name, json.dumps(payload)), commit=True)
         return jsonify({'ok': True})
+
     row = query('SELECT data FROM user_data WHERE name=%s', (name,), fetch='one')
     if row and row['data'] is not None:
         try:
             return jsonify(load_json(row['data']))
         except (ValueError, TypeError):
             pass
-    return jsonify({'habits': [], 'months': {}})
+    return jsonify({'habits': [], 'months': {}, 'dailyTargets': {}, 'tests': []})
 
 
 def current_month_key():
@@ -241,8 +342,12 @@ def friends():
     """Returns only aggregate stats per person — percent-of-target,
     current streak, and test average. Never exposes habit names, notes,
     day-by-day logs, or test subjects/topics/mistakes."""
-    exclude = (request.args.get('exclude') or '').strip()
-    me = (request.args.get('me') or '').strip()
+    auth_name = current_user_from_request(request)
+    if not auth_name:
+        return jsonify({'error': 'unauthorized'}), 401
+
+    exclude = clean_name(request.args.get('exclude')) or auth_name
+    me = clean_name(request.args.get('me')) or auth_name
     key = current_month_key()
     rows = query('SELECT name, data FROM user_data', fetch='all')
 
@@ -286,4 +391,3 @@ def friends():
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
     app.run(host='0.0.0.0', port=port, debug=True)
-
