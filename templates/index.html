@@ -736,6 +736,7 @@
     </div>
     <div class="controls">
       <button class="secondary" id="addHabitBtn">+ Add Habit</button>
+      <button class="secondary" id="copyPrevMonthBtn" title="Copy habit list from the previous month into this month">⬆ Copy prev month habits</button>
       <button class="secondary" id="countdownBtn">⏳ Countdown</button>
     </div>
   </div>
@@ -951,8 +952,59 @@ const TRACKER_START_MONTH = 6; // July = index 6
 
 let currentUser = localStorage.getItem(CURRENT_USER_KEY) || '';
 let authToken = localStorage.getItem(AUTH_TOKEN_KEY) || '';
-let data = { habits: DEFAULT_HABITS.slice(), months: {} };
+let data = { monthHabits: {}, months: {} };
 let saveTimer = null;
+
+// ---------- per-month habits helpers ----------
+
+function habitsForMonth(y, m){
+  // Returns the habit list for the given month.
+  // If no per-month habits exist yet, copies from the previous month
+  // so you never start a new month with a blank list.
+  const key = monthKey(y, m);
+  if(!data.monthHabits) data.monthHabits = {};
+  if(data.monthHabits[key]) return data.monthHabits[key];
+
+  // Try to copy from previous month
+  let py = y, pm = m - 1;
+  if(pm < 0){ pm = 11; py--; }
+  const prevKey = monthKey(py, pm);
+  if(data.monthHabits[prevKey] && data.monthHabits[prevKey].length){
+    // Deep-copy so edits don't bleed across months
+    data.monthHabits[key] = JSON.parse(JSON.stringify(data.monthHabits[prevKey]));
+    return data.monthHabits[key];
+  }
+
+  // Fall back to legacy data.habits (for existing accounts before this migration)
+  if(data.habits && data.habits.length){
+    data.monthHabits[key] = JSON.parse(JSON.stringify(data.habits));
+    return data.monthHabits[key];
+  }
+
+  // Brand new month with no history at all
+  data.monthHabits[key] = JSON.parse(JSON.stringify(DEFAULT_HABITS));
+  return data.monthHabits[key];
+}
+
+function currentHabits(){
+  return habitsForMonth(curYear, curMonth);
+}
+
+function migrateData(d){
+  // One-time migration: if data came back from server with old flat habits array,
+  // seed monthHabits[earliest month that has data] with it, then drop habits.
+  if(!d.monthHabits) d.monthHabits = {};
+  if(d.habits && d.habits.length && Object.keys(d.monthHabits).length === 0){
+    // Find the earliest month that has any logged data
+    const dataMonths = Object.keys(d.months || {}).sort();
+    const seedKey = dataMonths.length ? dataMonths[0] : monthKey(TRACKER_START_YEAR, TRACKER_START_MONTH);
+    d.monthHabits[seedKey] = JSON.parse(JSON.stringify(d.habits));
+  }
+  // Keep d.habits around for legacy fallback but don't delete it —
+  // the server-side schema doesn't know about monthHabits yet, it will just store
+  // it as part of the JSONB blob, which is fine.
+  return d;
+}
 
 function authHeaders(includeJson=true){
   const headers = {};
@@ -970,11 +1022,13 @@ function setGateMessage(msg, isError=false){
 
 function normalizeData(d){
   if(!d || typeof d !== 'object') d = {};
-  if(!Array.isArray(d.habits) || d.habits.length===0) d.habits = DEFAULT_HABITS.slice();
   if(!d.months) d.months = {};
   if(!d.dailyTargets) d.dailyTargets = {};
   if(!Array.isArray(d.tests)) d.tests = [];
-  if(!Array.isArray(d.tests)) d.tests = [];
+
+  // Normalize legacy flat habits array in place (needed by migrateData)
+  if(!Array.isArray(d.habits)) d.habits = DEFAULT_HABITS.slice();
+  if(d.habits.length === 0) d.habits = DEFAULT_HABITS.slice();
   d.habits = d.habits.map(h => {
     if(typeof h === 'string') h = {name:h, target:null, notes:''};
     if(h.notes === undefined) h.notes = '';
@@ -984,7 +1038,22 @@ function normalizeData(d){
     if(h.examTarget === undefined) h.examTarget = null;
     return h;
   });
-  return d;
+
+  // Normalize per-month habit lists
+  if(!d.monthHabits || typeof d.monthHabits !== 'object') d.monthHabits = {};
+  Object.keys(d.monthHabits).forEach(key=>{
+    d.monthHabits[key] = d.monthHabits[key].map(h=>{
+      if(typeof h === 'string') h = {name:h, target:null, notes:''};
+      if(h.notes === undefined) h.notes = '';
+      if(h.targetType === undefined) h.targetType = 'monthly';
+      if(h.weeklyTarget === undefined) h.weeklyTarget = null;
+      if(h.examDate === undefined) h.examDate = '';
+      if(h.examTarget === undefined) h.examTarget = null;
+      return h;
+    });
+  });
+
+  return migrateData(d);
 }
 
 async function fetchUserData(){
@@ -1117,13 +1186,18 @@ function monthsFromStartTo(y,m){
 function populateMonthSelect(){
   const sel = document.getElementById('monthSelect');
   sel.innerHTML = '';
-  const endDate = new Date(now.getFullYear(), now.getMonth()+6, 1);
-  const keys = [];
+  // Always show 18 months ahead so the dropdown doesn't run out mid-year
+  const endDate = new Date(now.getFullYear(), now.getMonth()+18, 1);
+  const keySet = new Set();
   let yy = TRACKER_START_YEAR, mm = TRACKER_START_MONTH;
   while(yy < endDate.getFullYear() || (yy===endDate.getFullYear() && mm<=endDate.getMonth())){
-    keys.push(monthKey(yy,mm));
+    keySet.add(monthKey(yy,mm));
     mm++; if(mm>11){mm=0;yy++;}
   }
+  // Also include any month that already has logged data (so old history is never hidden)
+  Object.keys(data.months || {}).forEach(k=>keySet.add(k));
+  Object.keys(data.monthHabits || {}).forEach(k=>keySet.add(k));
+  const keys = Array.from(keySet).sort();
   keys.forEach(k=>{
     const [y,m] = k.split('-').map(Number);
     const label = new Date(y, m-1, 1).toLocaleString('default',{month:'long', year:'numeric'});
@@ -1220,7 +1294,7 @@ function renderTable(){
     el.onclick = (e)=>{ e.stopPropagation(); openDailyTargetsModal(parseInt(el.dataset.day)); };
   });
 
-  data.habits.forEach((habit, hIdx)=>{
+  currentHabits().forEach((habit, hIdx)=>{
     const tr = document.createElement('tr');
     const tdh = document.createElement('td');
     tdh.className = 'habit-col';
@@ -1257,7 +1331,7 @@ function renderTable(){
   table.querySelectorAll('.habit-text').forEach(el=>{
     el.addEventListener('blur', ()=>{
       const idx = parseInt(el.dataset.idx);
-      data.habits[idx].name = el.textContent.trim();
+      currentHabits()[idx].name = el.textContent.trim();
       saveData();
     });
     el.addEventListener('keydown', (e)=>{
@@ -1270,7 +1344,7 @@ function renderTable(){
       e.stopPropagation();
       const idx = parseInt(el.dataset.idx);
       if(confirm('Remove this habit row? Logged ticks for it will be discarded.')){
-        data.habits.splice(idx,1);
+        currentHabits().splice(idx,1);
         Object.values(data.months).forEach(month=>{
           Object.values(month).forEach(dayObj=>{
             const newObj = {};
@@ -1336,7 +1410,7 @@ function doneCountThisWeek(hIdx){
 }
 
 function getHabitRemainingInfo(hIdx){
-  const h = data.habits[hIdx];
+  const h = currentHabits()[hIdx];
   const type = h.targetType || 'monthly';
   if(type === 'weekly'){
     const t = h.weeklyTarget;
@@ -1367,7 +1441,7 @@ function scoreForDay(y,m,d){
   const monthData = data.months[key] || {};
   const dayObj = monthData[d];
   if(!dayObj) return null;
-  const total = data.habits.length;
+  const total = habitsForMonth(y,m).length;
   if(total===0) return null;
   let done = 0;
   Object.values(dayObj).forEach(v=>{ if(v==='done') done++; });
@@ -1461,7 +1535,7 @@ function renderDonut(){
   const monthData = data.months[key] || {};
   let done = 0, missed = 0;
   Object.values(monthData).forEach(dayObj=>{
-    data.habits.forEach((h,hIdx)=>{
+    currentHabits().forEach((h,hIdx)=>{
       const v = dayObj[hIdx];
       if(v==='done') done++; else if(v==='missed') missed++;
     });
@@ -1739,7 +1813,7 @@ function celebrate(rect, hIdx){
   // occasional milestone toast to keep momentum visible
   const done = habitDoneCount(hIdx);
   if(done > 0 && done % 5 === 0){
-    const habitName = (data.habits[hIdx].name || 'this habit').trim() || 'this habit';
+    const habitName = (currentHabits()[hIdx].name || 'this habit').trim() || 'this habit';
     const toast = document.createElement('div');
     toast.className = 'streak-toast';
     toast.textContent = habitName+' — '+done+' days completed. Keep going.';
@@ -1749,7 +1823,22 @@ function celebrate(rect, hIdx){
 }
 
 document.getElementById('addHabitBtn').onclick = ()=>{
-  data.habits.push({name:'', target:null});
+  currentHabits().push({name:'', target:null});
+  saveData();
+};
+
+document.getElementById('copyPrevMonthBtn').onclick = ()=>{
+  let py = curYear, pm = curMonth - 1;
+  if(pm < 0){ pm = 11; py--; }
+  const prevKey = monthKey(py, pm);
+  const prevHabits = data.monthHabits && data.monthHabits[prevKey];
+  if(!prevHabits || !prevHabits.length){
+    alert('No habits found in the previous month to copy from.');
+    return;
+  }
+  const key = monthKey(curYear, curMonth);
+  if(!confirm('This will replace this month\'s habit list with a copy from the previous month. Continue?')) return;
+  data.monthHabits[key] = JSON.parse(JSON.stringify(prevHabits));
   saveData();
 };
 document.getElementById('compareToggle').onchange = renderChart;
@@ -1919,10 +2008,11 @@ function autoFillMissedDays(){
     const nDays = daysInMonth(yy,mm);
     const key = monthKey(yy,mm);
     const lastDay = (yy===todayY && mm===todayM) ? todayD - 1 : nDays;
+    const monthHabits = habitsForMonth(yy, mm);
     for(let d=1; d<=lastDay; d++){
       data.months[key] = data.months[key] || {};
       const dayObj = data.months[key][d] = (data.months[key][d] || {});
-      data.habits.forEach((h, hIdx)=>{
+      monthHabits.forEach((h, hIdx)=>{
         if(dayObj[hIdx] === undefined || dayObj[hIdx] === null || dayObj[hIdx] === ''){
           dayObj[hIdx] = 'missed';
           changed = true;
@@ -1937,7 +2027,7 @@ function autoFillMissedDays(){
 function renderNotesTab(){
   const grid = document.getElementById('notesGrid');
   grid.innerHTML = '';
-  data.habits.forEach((habit, hIdx)=>{
+  currentHabits().forEach((habit, hIdx)=>{
     const type = habit.targetType || 'monthly';
     const info = getHabitRemainingInfo(hIdx);
     const pct = info ? Math.min(100, (info.done/info.target)*100) : 0;
@@ -1975,7 +2065,7 @@ function renderNotesTab(){
 
   grid.querySelectorAll('.nt-type').forEach(el=>{
     el.addEventListener('change', ()=>{
-      data.habits[parseInt(el.dataset.idx)].targetType = el.value;
+      currentHabits()[parseInt(el.dataset.idx)].targetType = el.value;
       saveData();
       renderNotesTab();
     });
@@ -1984,7 +2074,7 @@ function renderNotesTab(){
     el.addEventListener('change', ()=>{
       const idx = parseInt(el.dataset.idx);
       const val = el.value.trim();
-      data.habits[idx].target = val==='' ? null : Math.max(0, parseInt(val));
+      currentHabits()[idx].target = val==='' ? null : Math.max(0, parseInt(val));
       saveData();
       renderNotesTab();
     });
@@ -1993,14 +2083,14 @@ function renderNotesTab(){
     el.addEventListener('change', ()=>{
       const idx = parseInt(el.dataset.idx);
       const val = el.value.trim();
-      data.habits[idx].weeklyTarget = val==='' ? null : Math.max(0, parseInt(val));
+      currentHabits()[idx].weeklyTarget = val==='' ? null : Math.max(0, parseInt(val));
       saveData();
       renderNotesTab();
     });
   });
   grid.querySelectorAll('.nt-exam-date').forEach(el=>{
     el.addEventListener('change', ()=>{
-      data.habits[parseInt(el.dataset.idx)].examDate = el.value;
+      currentHabits()[parseInt(el.dataset.idx)].examDate = el.value;
       saveData();
       renderNotesTab();
     });
@@ -2009,7 +2099,7 @@ function renderNotesTab(){
     el.addEventListener('change', ()=>{
       const idx = parseInt(el.dataset.idx);
       const val = el.value.trim();
-      data.habits[idx].examTarget = val==='' ? null : Math.max(0, parseInt(val));
+      currentHabits()[idx].examTarget = val==='' ? null : Math.max(0, parseInt(val));
       saveData();
       renderNotesTab();
     });
@@ -2017,7 +2107,7 @@ function renderNotesTab(){
   grid.querySelectorAll('.nt-notes').forEach(el=>{
     el.addEventListener('blur', ()=>{
       const idx = parseInt(el.dataset.idx);
-      data.habits[idx].notes = el.value;
+      currentHabits()[idx].notes = el.value;
       saveData();
     });
   });
@@ -2544,7 +2634,7 @@ function openDailyTargetsModal(day){
 
   const list = document.getElementById('dtModalList');
   list.innerHTML = '';
-  data.habits.forEach((h, hIdx)=>{
+  currentHabits().forEach((h, hIdx)=>{
     const row = document.createElement('div');
     row.className = 'dt-row';
     const label = h.name || ('Habit '+(hIdx+1));
@@ -2606,8 +2696,8 @@ let reminderInterval = null;
 function todayFullyLogged(){
   const key = monthKey(now.getFullYear(), now.getMonth());
   const dayObj = (data.months[key] || {})[now.getDate()];
-  if(!dayObj || data.habits.length===0) return false;
-  return data.habits.every((h,i)=> dayObj[i]==='done' || dayObj[i]==='missed');
+  if(!dayObj || currentHabits().length===0) return false;
+  return currentHabits().every((h,i)=> dayObj[i]==='done' || dayObj[i]==='missed');
 }
 
 function checkReminder(){
