@@ -615,6 +615,22 @@
     background:var(--paper);color:var(--ink);font-size:14px;
   }
   .cd-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;}
+
+  /* ---- Admin panel ---- */
+  .admin-user-list{display:flex;flex-direction:column;gap:10px;margin-top:14px;font-family:'Inter',sans-serif;}
+  .admin-user-row{
+    display:flex;align-items:center;gap:12px;
+    background:var(--card-bg);border:1.5px solid var(--rule);
+    border-radius:10px;padding:12px 14px;
+  }
+  .admin-user-row .au-name{font-weight:700;font-size:14px;color:var(--ink);}
+  .admin-user-row .au-meta{font-size:11.5px;color:var(--rule-dark);margin-top:2px;}
+  .admin-user-row .au-del{
+    margin-left:auto;background:transparent;color:var(--down);
+    border:1.5px solid var(--down);box-shadow:none;
+    font-size:12px;padding:7px 12px;border-radius:8px;
+  }
+  .admin-user-row .au-del:disabled{opacity:.4;}
 </style>
 </head>
 <body>
@@ -698,6 +714,7 @@
     <button class="tab-btn" id="tabNotes">Targets &amp; Notes</button>
     <button class="tab-btn" id="tabFriends">Friends</button>
     <button class="tab-btn" id="tabTests">Tests</button>
+    <button class="tab-btn" id="tabAdmin" style="display:none;">Admin</button>
   </div>
 
   <div id="trackerView">
@@ -783,6 +800,13 @@
     <div id="friendsGrid" class="friends-grid"></div>
   </div>
 
+  <div id="adminView" style="display:none;">
+    <div class="chart-title" style="margin-bottom:2px;">Admin — Manage Users</div>
+    <div class="chart-sub">Delete an account and all its data. This cannot be undone.</div>
+    <div id="adminMsg" class="gate-msg" style="display:none;"></div>
+    <div id="adminUserList" class="admin-user-list"></div>
+  </div>
+
   <div id="testsView" style="display:none;">
     <div class="tests-head">
       <div>
@@ -866,6 +890,7 @@
   <button class="bottom-nav-btn" id="bnNotes"><span class="bn-icon">🎯</span>Targets</button>
   <button class="bottom-nav-btn" id="bnFriends"><span class="bn-icon">👥</span>Friends</button>
   <button class="bottom-nav-btn" id="bnTests"><span class="bn-icon">📝</span>Tests</button>
+  <button class="bottom-nav-btn" id="bnAdmin" style="display:none;"><span class="bn-icon">🛡️</span>Admin</button>
 </nav>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -964,6 +989,9 @@ async function logout(remote=true, message='Logged out successfully.'){
   authToken = '';
   localStorage.removeItem(CURRENT_USER_KEY);
   localStorage.removeItem(AUTH_TOKEN_KEY);
+  isAdmin = false;
+  localStorage.removeItem('habitTrackerIsAdmin');
+  applyAdminVisibility();
   data = normalizeData({ habits: DEFAULT_HABITS.slice(), months: {} });
   if(remote && tokenToRevoke){
     try{
@@ -1000,8 +1028,11 @@ async function enterAs(name, pin){
   }
   currentUser = out.name || name;
   authToken = out.token || '';
+  isAdmin = !!out.is_admin;
   localStorage.setItem(CURRENT_USER_KEY, currentUser);
   localStorage.setItem(AUTH_TOKEN_KEY, authToken);
+  localStorage.setItem('habitTrackerIsAdmin', isAdmin ? 'true' : 'false');
+  applyAdminVisibility();
   document.getElementById('nameGate').style.display = 'none';
   document.getElementById('appSheet').style.display = '';
   setGateMessage('');
@@ -2185,19 +2216,72 @@ function renderTestsTab(){
 document.getElementById('testFilterSubject').onchange = renderTestsList;
 document.getElementById('testFilterMistakes').onchange = renderTestsList;
 
+// ================= Admin panel =================
+let isAdmin = localStorage.getItem('habitTrackerIsAdmin') === 'true';
+
+function applyAdminVisibility(){
+  document.getElementById('tabAdmin').style.display = isAdmin ? '' : 'none';
+  document.getElementById('bnAdmin').style.display = isAdmin ? '' : 'none';
+}
+
+async function renderAdminPanel(){
+  const list = document.getElementById('adminUserList');
+  const msg = document.getElementById('adminMsg');
+  msg.style.display='none';
+  list.innerHTML = '<div class="au-meta">Loading...</div>';
+  let rows;
+  try{
+    const res = await fetch('/api/admin/users', { headers: authHeaders(false) });
+    if(!res.ok) throw new Error();
+    rows = await res.json();
+  }catch(_){
+    list.innerHTML = '<div class="au-meta">Could not load users — are you still an admin?</div>';
+    return;
+  }
+  list.innerHTML = '';
+  rows.forEach(u=>{
+    const row = document.createElement('div');
+    row.className = 'admin-user-row';
+    const isMe = u.name === currentUser;
+    row.innerHTML =
+      '<div><div class="au-name"></div>'+
+      '<div class="au-meta">'+u.habit_count+' habits · '+u.logged_days+' logged days'+
+      (u.has_pin ? '' : ' · no PIN set')+(isMe ? ' · you' : '')+'</div></div>'+
+      '<button class="au-del"'+(isMe?' disabled':'')+'>Delete</button>';
+    row.querySelector('.au-name').textContent = u.name;
+    if(!isMe){
+      row.querySelector('.au-del').onclick = async ()=>{
+        if(!confirm('Delete "'+u.name+'" and ALL their data? This cannot be undone.')) return;
+        const res = await fetch('/api/admin/users/'+encodeURIComponent(u.name), {
+          method:'DELETE', headers: authHeaders(false)
+        });
+        if(res.ok){ renderAdminPanel(); }
+        else{
+          const out = await res.json().catch(()=>({}));
+          msg.textContent = out.error || 'Delete failed.';
+          msg.style.display='';
+        }
+      };
+    }
+    list.appendChild(row);
+  });
+}
+
 const tabs = {
   tabTracker: 'trackerView',
   tabInsights: 'insightsView',
   tabNotes: 'notesView',
   tabFriends: 'friendsView',
-  tabTests: 'testsView'
+  tabTests: 'testsView',
+  tabAdmin: 'adminView'
 };
 const bottomNavMap = {
   tabTracker: 'bnTracker',
   tabInsights: 'bnInsights',
   tabNotes: 'bnNotes',
   tabFriends: 'bnFriends',
-  tabTests: 'bnTests'
+  tabTests: 'bnTests',
+  tabAdmin: 'bnAdmin'
 };
 function activateTab(tabId){
   Object.keys(tabs).forEach(t=>{
@@ -2210,6 +2294,7 @@ function activateTab(tabId){
   if(tabId === 'tabNotes'){ renderNotesTab(); }
   if(tabId === 'tabFriends'){ renderFriends(); }
   if(tabId === 'tabTests'){ renderTestsTab(); }
+  if(tabId === 'tabAdmin'){ renderAdminPanel(); }
   window.scrollTo({top:0, behavior:'instant'});
 }
 document.getElementById('tabTracker').onclick = ()=>activateTab('tabTracker');
@@ -2222,6 +2307,8 @@ document.getElementById('bnInsights').onclick = ()=>activateTab('tabInsights');
 document.getElementById('bnNotes').onclick = ()=>activateTab('tabNotes');
 document.getElementById('bnFriends').onclick = ()=>activateTab('tabFriends');
 document.getElementById('bnTests').onclick = ()=>activateTab('tabTests');
+document.getElementById('tabAdmin').onclick = ()=>activateTab('tabAdmin');
+document.getElementById('bnAdmin').onclick = ()=>activateTab('tabAdmin');
 
 document.getElementById('weekPrevBtn').onclick = ()=>{
   if(weekOffset>0){ weekOffset--; renderTable(); }
@@ -2507,6 +2594,7 @@ if('serviceWorker' in navigator){
   if(currentUser && authToken){
     document.getElementById('nameGate').style.display = 'none';
     document.getElementById('appSheet').style.display = '';
+    applyAdminVisibility();
     try{
       data = await fetchUserData();
       initApp();
