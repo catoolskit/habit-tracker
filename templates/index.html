@@ -1382,16 +1382,43 @@ function svgEl(tag, attrs){
 }
 const MONTH_COLORS = ['#1d5fbf','#0e9488','#7c3aed','#c2410c','#0f2540','#0891b2'];
 
+function ordinalDay(n){
+  const mod10 = n % 10;
+  const mod100 = n % 100;
+  if(mod10 === 1 && mod100 !== 11) return n + 'st';
+  if(mod10 === 2 && mod100 !== 12) return n + 'nd';
+  if(mod10 === 3 && mod100 !== 13) return n + 'rd';
+  return n + 'th';
+}
+
+function formatInsightDate(y, m, d){
+  const date = new Date(y, m, d);
+  const monthName = date.toLocaleString('en-US', { month: 'long' });
+  return ordinalDay(d) + ' ' + monthName;
+}
+
 function renderStatRow(){
   const row = document.getElementById('statRow');
   if(!row) return;
   row.innerHTML = '';
   const nDays = daysInMonth(curYear, curMonth);
   let scores = [];
-  for(let d=1; d<=nDays; d++) scores.push(scoreForDay(curYear,curMonth,d));
+  let bestScore = -1;
+  let bestDay = null;
+  for(let d=1; d<=nDays; d++){
+    const sc = scoreForDay(curYear,curMonth,d);
+    scores.push(sc);
+    if(sc !== null && sc > bestScore){
+      bestScore = sc;
+      bestDay = d;
+    }
+  }
   const logged = scores.filter(s=>s!==null);
   const avg = logged.length ? (logged.reduce((a,b)=>a+b,0)/logged.length) : 0;
-  const best = logged.length ? Math.max(...logged) : 0;
+  const bestPct = bestScore >= 0 ? Math.round((bestScore / 10) * 100) : 0;
+  const bestSub = bestDay !== null
+    ? bestPct + '% completed on ' + formatInsightDate(curYear, curMonth, bestDay)
+    : 'no logged days yet';
 
   // current streak: consecutive days with at least one habit done, walking
   // backward from today. Today doesn't break the streak while it's still
@@ -1412,7 +1439,7 @@ function renderStatRow(){
 
   const stats = [
     {label:'Month Average', value: avg.toFixed(1)+'/10', sub: logged.length+' days logged'},
-    {label:'Best Day', value: best.toFixed(1)+'/10', sub: 'this month'},
+    {label:'Best Day', value: bestPct+'%', sub: bestSub},
     {label:'Current Streak', value: streak+' day'+(streak!==1?'s':''), sub: streak>0 ? 'keep it going' : 'log today to start one'}
   ];
   stats.forEach(s=>{
@@ -2678,6 +2705,7 @@ if('serviceWorker' in navigator){
   }
 })();
 </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v4513226cdae34746b4dedf0b4dfa099e1781791509496" integrity="sha512-ZE9pZaUXND66v380QUtch/5sE9tPFh2zg45pR2PB0CVkCtOREv2AJKkSidISWkysEuQ0EH8faUU5du78bx87UQ==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79"}' crossorigin="anonymous"></script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/v4513226cdae34746b4dedf0b4dfa099e1781791509496" integrity="sha512-ZE9pZaUXND66v380QUtch/5sE9tPFh2zg45pR2PB0CVkCtOREv2AJKkSidISWkysEuQ0EH8faUU5du78bx87UQ==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79"}' crossorigin="anonymous"></script>
 </body>
 </html>
