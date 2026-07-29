@@ -736,7 +736,6 @@
     </div>
     <div class="controls">
       <button class="secondary" id="addHabitBtn">+ Add Habit</button>
-      <button class="secondary" id="copyPrevMonthBtn" title="Copy habit list from the previous month into this month">⬆ Copy prev month habits</button>
       <button class="secondary" id="countdownBtn">⏳ Countdown</button>
     </div>
   </div>
@@ -744,10 +743,11 @@
   <div id="menuDrawer" class="menu-drawer" style="display:none;">
     <button class="menu-item" id="menuChangePin">🔑 Change PIN</button>
     <button class="menu-item" id="menuExport">📤 Export Data</button>
+    <button class="menu-item" id="copyPrevMonthBtn">⬆️ Copy prev month habits</button>
     <div class="menu-item menu-contact">
       <div style="font-weight:700;margin-bottom:3px;">📞 Contact Us</div>
       <a href="mailto:sumitverma2880@gmail.com">sumitverma2880@gmail.com</a><br>
-      <a href="tel:+918427651580">+91 84276 51580</a>
+      <a href="https://wa.me/918427651580" target="_blank" rel="noopener">💬 WhatsApp: +91 84276 51580</a>
     </div>
     <button class="menu-item menu-logout" id="menuLogout">⏻ Logout</button>
   </div>
@@ -1839,6 +1839,7 @@ document.getElementById('copyPrevMonthBtn').onclick = ()=>{
   const key = monthKey(curYear, curMonth);
   if(!confirm('This will replace this month\'s habit list with a copy from the previous month. Continue?')) return;
   data.monthHabits[key] = JSON.parse(JSON.stringify(prevHabits));
+  document.getElementById('menuDrawer').style.display = 'none';
   saveData();
 };
 document.getElementById('compareToggle').onchange = renderChart;
