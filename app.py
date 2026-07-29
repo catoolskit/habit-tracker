@@ -68,6 +68,13 @@ if DATABASE_URL:
 
 ADMIN_KEY = os.environ.get('ADMIN_KEY', '')
 
+# Comma-separated usernames that get in-app admin powers, e.g. "Sumit"
+ADMIN_USERS = {n.strip().lower() for n in os.environ.get('ADMIN_USERS', '').split(',') if n.strip()}
+
+
+def is_admin_user(name):
+    return bool(name) and name.strip().lower() in ADMIN_USERS
+
 
 def load_json(value):
     """user_data.data is JSONB, so psycopg2 hands back a dict already.
@@ -132,6 +139,9 @@ def is_admin_request(req):
     """Checks a secret key set only in Render's environment settings —
     never committed to the repo. If ADMIN_KEY isn't set at all, admin
     routes stay locked (fail closed, not open)."""
+    # a logged-in user whose name is in ADMIN_USERS is an admin
+    if is_admin_user(current_user_from_request(req)):
+        return True
     if not ADMIN_KEY:
         return False
     supplied = req.args.get('admin_key') or (req.get_json(silent=True) or {}).get('admin_key')
@@ -172,6 +182,9 @@ def admin_list_users():
 def admin_delete_user(name):
     if not is_admin_request(request):
         return jsonify({'error': 'unauthorized'}), 401
+    requester = current_user_from_request(request)
+    if requester and requester.strip().lower() == name.strip().lower():
+        return jsonify({'error': "You can't delete your own account from the admin panel."}), 400
     conn = get_db()
     try:
         with conn.cursor() as cur:
@@ -249,6 +262,7 @@ def auth_login():
         'token': token,
         'created': created,
         'migrated': migrated,
+        'is_admin': is_admin_user(name),
         'expires_at': expires_at.isoformat() + 'Z'
     })
 
