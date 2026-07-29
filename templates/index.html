@@ -616,6 +616,25 @@
   }
   .cd-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;}
 
+  /* ---- Hamburger menu ---- */
+  .menu-drawer{
+    position:absolute;right:14px;top:64px;z-index:50;
+    background:var(--paper);border:1.5px solid var(--rule);border-radius:12px;
+    box-shadow:0 12px 35px rgba(0,0,0,.18);
+    min-width:230px;padding:6px;font-family:'Inter',sans-serif;
+  }
+  .menu-item{
+    display:block;width:100%;text-align:left;background:transparent;
+    color:var(--ink);border:none;box-shadow:none;border-radius:8px;
+    padding:11px 12px;font-size:13.5px;font-weight:600;cursor:pointer;
+  }
+  .menu-item:hover{background:var(--track-bg);}
+  .menu-contact{cursor:default;font-weight:400;font-size:12.5px;line-height:1.6;
+    border-top:1px solid var(--rule);border-radius:0;margin-top:4px;padding-top:12px;}
+  .menu-contact a{color:var(--accent);text-decoration:none;}
+  .menu-logout{color:var(--down);border-top:1px solid var(--rule);border-radius:0;margin-top:4px;}
+  .sheet{position:relative;}
+
   /* ---- Admin panel ---- */
   .admin-user-list{display:flex;flex-direction:column;gap:10px;margin-top:14px;font-family:'Inter',sans-serif;}
   .admin-user-row{
@@ -644,6 +663,24 @@
       <button id="gateAddBtn">Join / Login</button>
     </div>
     <div id="gateMsg" class="gate-msg"></div>
+  </div>
+</div>
+
+<div id="pinModal" class="cd-modal" style="display:none;">
+  <div class="cd-card">
+    <div class="chart-title" style="margin-bottom:2px;">Change PIN</div>
+    <div class="chart-sub">Your PIN protects your tracker on the login screen.</div>
+    <label for="pinOld">Current PIN</label>
+    <input type="password" id="pinOld" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="current-password">
+    <label for="pinNew">New PIN (4-8 digits)</label>
+    <input type="password" id="pinNew" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password">
+    <label for="pinNew2">Repeat new PIN</label>
+    <input type="password" id="pinNew2" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="new-password">
+    <div id="pinModalMsg" class="gate-msg error" style="display:none;"></div>
+    <div class="cd-actions">
+      <button class="secondary" id="pinCancelBtn" type="button">Cancel</button>
+      <button id="pinSaveBtn" type="button">Change PIN</button>
+    </div>
   </div>
 </div>
 
@@ -689,6 +726,7 @@
     <div style="display:flex;align-items:flex-end;gap:12px;">
       <div class="quote">"Success is the product of daily habits" — James Clear</div>
       <button id="themeToggle" class="theme-toggle" title="Toggle dark mode" aria-label="Toggle dark mode">☀️</button>
+      <button id="menuBtn" class="theme-toggle" title="Menu" aria-label="Open menu">☰</button>
     </div>
   </div>
 
@@ -698,12 +736,19 @@
     </div>
     <div class="controls">
       <button class="secondary" id="addHabitBtn">+ Add Habit</button>
-      <button class="secondary" id="exportBtn">Export Data</button>
-      <button class="secondary" id="importBtn">Import Data</button>
       <button class="secondary" id="countdownBtn">⏳ Countdown</button>
-      <button class="secondary" id="logoutBtn">Logout</button>
-      <input type="file" id="importFile" accept="application/json" style="display:none;">
     </div>
+  </div>
+
+  <div id="menuDrawer" class="menu-drawer" style="display:none;">
+    <button class="menu-item" id="menuChangePin">🔑 Change PIN</button>
+    <button class="menu-item" id="menuExport">📤 Export Data</button>
+    <div class="menu-item menu-contact">
+      <div style="font-weight:700;margin-bottom:3px;">📞 Contact Us</div>
+      <a href="mailto:sumitverma2880@gmail.com">sumitverma2880@gmail.com</a><br>
+      <a href="tel:+918427651580">+91 84276 51580</a>
+    </div>
+    <button class="menu-item menu-logout" id="menuLogout">⏻ Logout</button>
   </div>
 
   <div class="countdown-banner" id="countdownBanner" title="Tap to edit countdown"></div>
@@ -803,7 +848,7 @@
   <div id="adminView" style="display:none;">
     <div class="chart-title" style="margin-bottom:2px;">Admin — Manage Users</div>
     <div class="chart-sub">Delete an account and all its data. This cannot be undone.</div>
-    <div id="adminMsg" class="gate-msg" style="display:none;"></div>
+    <div id="adminMsg" class="gate-msg error" style="display:none;"></div>
     <div id="adminUserList" class="admin-user-list"></div>
   </div>
 
@@ -1046,7 +1091,7 @@ document.getElementById('gateAddBtn').onclick = ()=> enterAs(
 );
 document.getElementById('gateNewName').addEventListener('keydown', e=>{ if(e.key==='Enter') enterAs(e.target.value, document.getElementById('gatePin').value); });
 document.getElementById('gatePin').addEventListener('keydown', e=>{ if(e.key==='Enter') enterAs(document.getElementById('gateNewName').value, e.target.value); });
-document.getElementById('logoutBtn').onclick = ()=> logout(true);
+
 
 function monthKey(y,m){ return y+'-'+String(m+1).padStart(2,'0'); }
 function daysInMonth(y,m){ return new Date(y, m+1, 0).getDate(); }
@@ -1348,11 +1393,20 @@ function renderStatRow(){
   const avg = logged.length ? (logged.reduce((a,b)=>a+b,0)/logged.length) : 0;
   const best = logged.length ? Math.max(...logged) : 0;
 
-  // current streak: consecutive most-recent logged days with score > 0, walking backward from today or last logged day
+  // current streak: consecutive days with at least one habit done, walking
+  // backward from today. Today doesn't break the streak while it's still
+  // in progress (you may not have ticked anything yet) — it only adds.
   let streak = 0;
-  for(let d=nDays; d>=1; d--){
+  const isCurrentMonth = (curYear===now.getFullYear() && curMonth===now.getMonth());
+  let d = isCurrentMonth ? now.getDate() : nDays;
+  let first = true;
+  for(; d>=1; d--){
     const sc = scores[d-1];
-    if(sc===null) continue;
+    if(first){
+      first = false;
+      if(sc===null || sc===0) continue; // today not done yet — look at yesterday
+    }
+    if(sc===null) break;
     if(sc>0) streak++; else break;
   }
 
@@ -1770,7 +1824,18 @@ function exportTestsPDF(){
 }
 document.getElementById('exportTestsPdfBtn').onclick = exportTestsPDF;
 
-document.getElementById('exportBtn').onclick = ()=>{
+// ================= Hamburger menu =================
+const menuDrawer = document.getElementById('menuDrawer');
+document.getElementById('menuBtn').onclick = (e)=>{
+  e.stopPropagation();
+  menuDrawer.style.display = (menuDrawer.style.display==='none') ? '' : 'none';
+};
+document.addEventListener('click', (e)=>{
+  if(menuDrawer.style.display!=='none' && !menuDrawer.contains(e.target)) menuDrawer.style.display='none';
+});
+
+document.getElementById('menuExport').onclick = ()=>{
+  menuDrawer.style.display='none';
   const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -1778,28 +1843,37 @@ document.getElementById('exportBtn').onclick = ()=>{
   a.click();
   URL.revokeObjectURL(url);
 };
-document.getElementById('importBtn').onclick = ()=> document.getElementById('importFile').click();
-document.getElementById('importFile').onchange = (e)=>{
-  const file = e.target.files[0];
-  if(!file) return;
-  const reader = new FileReader();
-  reader.onload = ()=>{
-    try{
-      const parsed = JSON.parse(reader.result);
-      if(parsed.habits && parsed.months){
-        parsed.habits = parsed.habits.map(h => {
-          if(typeof h === 'string') return {name:h, target:null, notes:''};
-          if(h.notes === undefined) h.notes = '';
-          return h;
-        });
-        data = parsed;
-        populateMonthSelect();
-        renderCountdown();
-        saveData();
-      } else { alert('Invalid file format.'); }
-    }catch(err){ alert('Could not parse file.'); }
-  };
-  reader.readAsText(file);
+document.getElementById('menuLogout').onclick = ()=>{ menuDrawer.style.display='none'; logout(true); };
+
+// ================= Change PIN =================
+function pinMsg(t){
+  const el = document.getElementById('pinModalMsg');
+  el.textContent = t || '';
+  el.style.display = t ? '' : 'none';
+}
+document.getElementById('menuChangePin').onclick = ()=>{
+  menuDrawer.style.display='none';
+  ['pinOld','pinNew','pinNew2'].forEach(id=>document.getElementById(id).value='');
+  pinMsg('');
+  document.getElementById('pinModal').style.display='flex';
+};
+document.getElementById('pinCancelBtn').onclick = ()=> document.getElementById('pinModal').style.display='none';
+document.getElementById('pinModal').addEventListener('click', (e)=>{ if(e.target.id==='pinModal') document.getElementById('pinModal').style.display='none'; });
+document.getElementById('pinSaveBtn').onclick = async ()=>{
+  const oldPin = document.getElementById('pinOld').value.trim();
+  const newPin = document.getElementById('pinNew').value.trim();
+  const newPin2 = document.getElementById('pinNew2').value.trim();
+  if(!/^\d{4,8}$/.test(newPin)){ pinMsg('New PIN must be 4 to 8 digits.'); return; }
+  if(newPin !== newPin2){ pinMsg('New PINs do not match.'); return; }
+  pinMsg('');
+  const res = await fetch('/api/auth/change-pin', {
+    method:'POST', headers: authHeaders(true),
+    body: JSON.stringify({old_pin: oldPin, new_pin: newPin})
+  });
+  const out = await res.json().catch(()=>({}));
+  if(!res.ok){ pinMsg(out.error || 'Could not change PIN.'); return; }
+  document.getElementById('pinModal').style.display='none';
+  alert('PIN changed successfully.');
 };
 
 function render(){
