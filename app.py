@@ -139,7 +139,6 @@ def is_admin_request(req):
     """Checks a secret key set only in Render's environment settings —
     never committed to the repo. If ADMIN_KEY isn't set at all, admin
     routes stay locked (fail closed, not open)."""
-    # a logged-in user whose name is in ADMIN_USERS is an admin
     if is_admin_user(current_user_from_request(req)):
         return True
     if not ADMIN_KEY:
@@ -265,6 +264,27 @@ def auth_login():
         'is_admin': is_admin_user(name),
         'expires_at': expires_at.isoformat() + 'Z'
     })
+
+
+@app.route('/api/auth/change-pin', methods=['POST'])
+def change_pin():
+    name = current_user_from_request(request)
+    if not name:
+        return jsonify({'error': 'unauthorized'}), 401
+    payload = request.get_json(silent=True) or {}
+    old_pin = (payload.get('old_pin') or '').strip()
+    new_pin = (payload.get('new_pin') or '').strip()
+    err = validate_pin(new_pin)
+    if err:
+        return jsonify({'error': 'New ' + err[0].lower() + err[1:]}), 400
+    row = query('SELECT pin_hash FROM users WHERE name=%s', (name,), fetch='one')
+    if not row:
+        return jsonify({'error': 'Account not found'}), 404
+    if row['pin_hash'] and not check_password_hash(row['pin_hash'], old_pin):
+        return jsonify({'error': 'Current PIN is incorrect'}), 401
+    query('UPDATE users SET pin_hash=%s WHERE name=%s',
+          (generate_password_hash(new_pin), name), commit=True)
+    return jsonify({'ok': True})
 
 
 @app.route('/api/auth/logout', methods=['POST'])
