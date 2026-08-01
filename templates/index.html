@@ -1588,10 +1588,23 @@ function renderDonut(){
   const total = done + missed;
   const targetPct = total ? Math.round((done/total)*100) : 0;
 
+  const ringColor = targetPct >= 80 ? '#1f7a3d'
+    : targetPct >= 60 ? '#2f9e5a'
+    : targetPct >= 40 ? '#e8a020'
+    : targetPct >= 20 ? '#d4621a'
+    : '#b02a2a';
+
   legend.innerHTML =
-    '<div class="dl-item"><span class="dl-swatch" style="background:#1f7a3d"></span>Done ('+done+')</div>'+
+    '<div class="dl-item"><span class="dl-swatch" style="background:'+ringColor+'"></span>Done ('+done+')</div>'+
     '<div class="dl-item"><span class="dl-swatch" style="background:#e2a6a6"></span>Missed ('+missed+')</div>';
-  labelEl.textContent = total ? 'on track' : 'no logged days yet';
+
+  const performanceLabel = !total ? 'no data yet'
+    : targetPct >= 80 ? 'excellent'
+    : targetPct >= 60 ? 'good progress'
+    : targetPct >= 40 ? 'needs work'
+    : targetPct >= 20 ? 'falling behind'
+    : 'critical — act now';
+  labelEl.textContent = performanceLabel;
 
   const start = parseFloat(ring.dataset.pct || '0');
   const duration = 700;
@@ -1600,7 +1613,7 @@ function renderDonut(){
     const t = Math.min(1, (now - t0) / duration);
     const eased = 1 - Math.pow(1 - t, 3);
     const cur = start + (targetPct - start) * eased;
-    ring.style.background = 'conic-gradient(#1f7a3d 0deg, #1f7a3d '+(cur*3.6)+'deg, #eef1f6 '+(cur*3.6)+'deg, #eef1f6 360deg)';
+    ring.style.background = 'conic-gradient('+ringColor+' 0deg, '+ringColor+' '+(cur*3.6)+'deg, #eef1f6 '+(cur*3.6)+'deg, #eef1f6 360deg)';
     pctEl.textContent = Math.round(cur)+'%';
     if(t < 1) requestAnimationFrame(tick); else ring.dataset.pct = targetPct;
   }
