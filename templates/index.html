@@ -1471,6 +1471,16 @@ function formatInsightDate(y, m, d){
   return ordinalDay(d) + ' ' + monthName;
 }
 
+// A day is "intentionally logged" if the user ticked at least one habit done.
+// Auto-fill only writes 'missed' — it never writes 'done'.
+// So any day with even a single 'done' was a real logging session.
+function wasIntentionallyLogged(y, m, d){
+  const key = monthKey(y, m);
+  const dayObj = (data.months[key] || {})[d];
+  if(!dayObj) return false;
+  return Object.values(dayObj).some(v => v === 'done');
+}
+
 function renderStatRow(){
   const row = document.getElementById('statRow');
   if(!row) return;
@@ -1482,37 +1492,63 @@ function renderStatRow(){
   for(let d=1; d<=nDays; d++){
     const sc = scoreForDay(curYear,curMonth,d);
     scores.push(sc);
-    if(sc !== null && sc > bestScore){
+    // only count as "best" if user actually logged that day intentionally
+    if(sc !== null && sc > bestScore && wasIntentionallyLogged(curYear, curMonth, d)){
       bestScore = sc;
       bestDay = d;
     }
   }
-  const logged = scores.filter(s=>s!==null);
-  const avg = logged.length ? (logged.reduce((a,b)=>a+b,0)/logged.length) : 0;
+  // Only count intentionally-logged days in average
+  const intentionalScores = [];
+  for(let d=1; d<=nDays; d++){
+    if(wasIntentionallyLogged(curYear, curMonth, d)) intentionalScores.push(scores[d-1] || 0);
+  }
+  const avg = intentionalScores.length ? (intentionalScores.reduce((a,b)=>a+b,0)/intentionalScores.length) : 0;
   const bestPct = bestScore >= 0 ? Math.round((bestScore / 10) * 100) : 0;
   const bestSub = bestDay !== null
     ? bestPct + '% completed on ' + formatInsightDate(curYear, curMonth, bestDay)
     : 'no logged days yet';
 
-  // current streak: consecutive days with at least one habit done, walking
-  // backward from today. Today doesn't break the streak while it's still
-  // in progress (you may not have ticked anything yet) — it only adds.
+  // Streak: consecutive days (ending today or yesterday) where user
+  // intentionally logged at least one habit done. Auto-fill-missed days
+  // do NOT count toward or break the streak.
   let streak = 0;
+  const todayD = now.getDate();
   const isCurrentMonth = (curYear===now.getFullYear() && curMonth===now.getMonth());
-  let d = isCurrentMonth ? now.getDate() : nDays;
+  let checkD = isCurrentMonth ? todayD : nDays;
+
+  // Walk backwards across month boundaries
+  let checkY = curYear, checkM = curMonth;
   let first = true;
-  for(; d>=1; d--){
-    const sc = scores[d-1];
+  for(let i = 0; i < 366; i++){
+    const logged = wasIntentionallyLogged(checkY, checkM, checkD);
     if(first){
       first = false;
-      if(sc===null || sc===0) continue; // today not done yet — look at yesterday
+      if(!logged){
+        // today not logged yet — skip to yesterday without breaking
+        checkD--;
+        if(checkD < 1){
+          checkM--; if(checkM < 0){ checkM = 11; checkY--; }
+          checkD = daysInMonth(checkY, checkM);
+        }
+        continue;
+      }
     }
-    if(sc===null) break;
-    if(sc>0) streak++; else break;
+    if(logged){
+      streak++;
+    } else {
+      break; // gap found — streak ends
+    }
+    checkD--;
+    if(checkD < 1){
+      checkM--; if(checkM < 0){ checkM = 11; checkY--; }
+      checkD = daysInMonth(checkY, checkM);
+      if(checkY < TRACKER_START_YEAR) break;
+    }
   }
 
   const stats = [
-    {label:'Month Average', value: avg.toFixed(1)+'/10', sub: logged.length+' days logged'},
+    {label:'Month Average', value: avg.toFixed(1)+'/10', sub: intentionalScores.length+' days logged'},
     {label:'Best Day', value: bestPct+'%', sub: bestSub},
     {label:'Current Streak', value: streak+' day'+(streak!==1?'s':''), sub: streak>0 ? 'keep it going' : 'log today to start one'}
   ];
@@ -1533,13 +1569,22 @@ function renderDonut(){
 
   const key = monthKey(curYear, curMonth);
   const monthData = data.months[key] || {};
+  const nDays = daysInMonth(curYear, curMonth);
+  const habits = currentHabits();
+
+  // Only count days the user intentionally logged (has at least one 'done').
+  // For those days, count done vs missed per habit.
   let done = 0, missed = 0;
-  Object.values(monthData).forEach(dayObj=>{
-    currentHabits().forEach((h,hIdx)=>{
+  for(let d=1; d<=nDays; d++){
+    if(!wasIntentionallyLogged(curYear, curMonth, d)) continue;
+    const dayObj = monthData[d] || {};
+    habits.forEach((h, hIdx)=>{
       const v = dayObj[hIdx];
-      if(v==='done') done++; else if(v==='missed') missed++;
+      if(v === 'done') done++;
+      else missed++; // not done on a day you logged = genuine miss
     });
-  });
+  }
+
   const total = done + missed;
   const targetPct = total ? Math.round((done/total)*100) : 0;
 
@@ -1548,7 +1593,6 @@ function renderDonut(){
     '<div class="dl-item"><span class="dl-swatch" style="background:#e2a6a6"></span>Missed ('+missed+')</div>';
   labelEl.textContent = total ? 'on track' : 'no logged days yet';
 
-  // animate the ring sweep and the center number together with an eased tween
   const start = parseFloat(ring.dataset.pct || '0');
   const duration = 700;
   const t0 = performance.now();
