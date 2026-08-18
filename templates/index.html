@@ -805,8 +805,8 @@
       <div class="chart-card trend-card">
         <div class="chart-head">
           <div>
-            <div class="chart-title">Daily Score</div>
-            <div class="chart-sub" id="chartSub">Max 10 pts</div>
+            <div class="chart-title">Habits Completed</div>
+            <div class="chart-sub" id="chartSub">Habits done per day</div>
           </div>
           <label class="toggle-wrap">
             <input type="checkbox" id="compareToggle">
@@ -826,7 +826,7 @@
 
     <div class="compare-wrap">
       <div class="chart-title">Compare Months</div>
-      <div class="chart-sub">Average daily score by month</div>
+      <div class="chart-sub">Average habits done per day, by month</div>
       <div class="compare-grid" id="compareGrid"></div>
     </div>
   </div>
@@ -1463,10 +1463,10 @@ function scoreForDay(y,m,d){
   if(total===0) return null;
   let done = 0;
   Object.values(dayObj).forEach(v=>{ if(v==='done') done++; });
-  return (done/total)*10;
+  return done; // raw habit count, e.g. 5 (of 8) — not scaled to any fixed range
 }
 
-// Consecutive PERFECT days (every habit done, score===10) ending today or
+// Consecutive PERFECT days (every habit done that day) ending today or
 // yesterday. Unlike the general streak stat, a single missed habit breaks
 // this — it's meant for the "N-day streak, keep going" milestone toast.
 function perfectDayStreak(){
@@ -1474,7 +1474,9 @@ function perfectDayStreak(){
   let checkY = now.getFullYear(), checkM = now.getMonth(), checkD = now.getDate();
   let first = true;
   for(let i=0; i<366; i++){
-    const perfect = scoreForDay(checkY, checkM, checkD) === 10;
+    const totalForDay = habitsForMonth(checkY, checkM).length;
+    const sc = scoreForDay(checkY, checkM, checkD);
+    const perfect = totalForDay > 0 && sc === totalForDay;
     if(first){
       first = false;
       if(!perfect){
@@ -1558,9 +1560,9 @@ function renderStatRow(){
     if(wasIntentionallyLogged(curYear, curMonth, d)) intentionalScores.push(scores[d-1] || 0);
   }
   const avg = intentionalScores.length ? (intentionalScores.reduce((a,b)=>a+b,0)/intentionalScores.length) : 0;
-  const bestPct = bestScore >= 0 ? Math.round((bestScore / 10) * 100) : 0;
+  const totalHabitsThisMonth = habitsForMonth(curYear, curMonth).length;
   const bestSub = bestDay !== null
-    ? bestPct + '% completed on ' + formatInsightDate(curYear, curMonth, bestDay)
+    ? bestScore + ' of ' + totalHabitsThisMonth + ' habits, on ' + formatInsightDate(curYear, curMonth, bestDay)
     : 'no logged days yet';
 
   // Streak: consecutive days (ending today or yesterday) where user
@@ -1602,8 +1604,8 @@ function renderStatRow(){
   }
 
   const stats = [
-    {label:'Month Average', value: avg.toFixed(1)+'/10', sub: intentionalScores.length+' days logged'},
-    {label:'Best Day', value: bestPct+'%', sub: bestSub},
+    {label:'Month Average', value: avg.toFixed(1)+' habits/day', sub: intentionalScores.length+' days logged'},
+    {label:'Best Day', value: (bestDay!==null ? bestScore+'/'+totalHabitsThisMonth : '—'), sub: bestSub},
     {label:'Current Streak', value: streak+' day'+(streak!==1?'s':''), sub: streak>0 ? 'keep it going' : 'log today to start one'}
   ];
   stats.forEach(s=>{
@@ -1740,8 +1742,10 @@ function renderChart(){
       return;
     }
 
-    for(let s=0; s<=10; s+=2){
-      const y = padT + plotH - (s/10)*plotH;
+    const maxScore = Math.max(1, ...months.map(mo => habitsForMonth(mo.y, mo.m).length));
+    const stepCmp = Math.max(1, Math.ceil(maxScore/5));
+    for(let s=0; s<=maxScore; s+=stepCmp){
+      const y = padT + plotH - (s/maxScore)*plotH;
       svg.appendChild(svgEl('line',{x1:padL,y1:y,x2:padL+plotW,y2:y,class:'grid-line'}));
       const t = svgEl('text',{x:padL-8,y:y+3,class:'axis-label','text-anchor':'end'});
       t.textContent = s; svg.appendChild(t);
@@ -1763,7 +1767,7 @@ function renderChart(){
         const sc = scoreForDay(mo.y, mo.m, d);
         if(sc===null) continue;
         const x = padL + (d-1)/(maxDays-1||1)*plotW;
-        const y = padT + plotH - (sc/10)*plotH;
+        const y = padT + plotH - (sc/maxScore)*plotH;
         points.push([x,y]);
       }
       if(points.length){
@@ -1781,14 +1785,16 @@ function renderChart(){
     });
 
   } else {
-    sub.textContent = 'Score (0-10) by date · green = up vs. previous day, red = down';
+    sub.textContent = 'Habits done per day (out of '+habitsForMonth(curYear,curMonth).length+') · tap a point for details · green = up, red = down';
     const nDays = daysInMonth(curYear, curMonth);
 
     let scores = [];
     for(let d=1; d<=nDays; d++) scores.push(scoreForDay(curYear,curMonth,d));
 
-    for(let s=0; s<=10; s+=2){
-      const y = padT + plotH - (s/10)*plotH;
+    const maxScore = Math.max(1, habitsForMonth(curYear,curMonth).length);
+    const stepMain = Math.max(1, Math.ceil(maxScore/5));
+    for(let s=0; s<=maxScore; s+=stepMain){
+      const y = padT + plotH - (s/maxScore)*plotH;
       svg.appendChild(svgEl('line',{x1:padL,y1:y,x2:padL+plotW,y2:y,class:'grid-line'}));
       const t = svgEl('text',{x:padL-8,y:y+3,class:'axis-label','text-anchor':'end'});
       t.textContent = s; svg.appendChild(t);
@@ -1797,7 +1803,7 @@ function renderChart(){
     svg.appendChild(svgEl('line',{x1:padL,y1:padT,x2:padL,y2:padT+plotH,class:'axis-line'}));
 
     const xFor = d => padL + (d-1)/(nDays-1||1)*plotW;
-    const yFor = sc => padT + plotH - (sc/10)*plotH;
+    const yFor = sc => padT + plotH - (sc/maxScore)*plotH;
     const xStep = Math.max(1, Math.ceil(nDays / Math.max(4, Math.floor(plotW/48))));
     for(let d=1; d<=nDays; d+=xStep){
       const t = svgEl('text',{x:xFor(d),y:padT+plotH+16,class:'axis-label','text-anchor':'middle'});
@@ -1843,17 +1849,31 @@ function renderChart(){
       const prev = d>1 ? scores[d-2] : null;
       let color = '#5b7794';
       if(prev!==null){ color = cur>prev ? '#1f7a3d' : (cur<prev ? '#b02a2a' : '#5b7794'); }
-      const dot = svgEl('circle',{cx:xFor(d),cy:yFor(cur),r:3.4,fill:color,class:'score-dot'});
-      const title = svgEl('title',{});
-      let label = 'Day '+d+': '+cur.toFixed(1)+'/10';
+      const dot = svgEl('circle',{cx:xFor(d),cy:yFor(cur),r:3.4,fill:color,class:'score-dot',style:'cursor:pointer;'});
+
+      const totalHabits = habitsForMonth(curYear,curMonth).length;
+      const dateLabel = new Date(curYear,curMonth,d).toLocaleDateString('default',{day:'numeric',month:'short'});
+
+      let label = dateLabel+': '+cur+' of '+totalHabits+' habits done';
       if(prev!==null){
         const diff = cur-prev;
-        label += ' ('+(diff>=0?'+':'')+diff.toFixed(1)+' vs. previous day';
-        if(prev>0) label += ', '+(diff>=0?'+':'')+((diff/prev)*100).toFixed(0)+'%';
-        label += ')';
+        label += ' ('+(diff>=0?'+':'')+diff+' vs. previous day)';
       }
+
+      const title = svgEl('title',{});
       title.textContent = label;
       dot.appendChild(title);
+
+      // hover tooltips don't fire on touch, so tapping shows the same
+      // breakdown as a toast — keeps mobile and desktop equally clear
+      dot.addEventListener('click', ()=>{
+        const toast = document.createElement('div');
+        toast.className = 'streak-toast';
+        toast.textContent = label;
+        document.body.appendChild(toast);
+        setTimeout(()=>toast.remove(), 2200);
+      });
+
       svg.appendChild(dot);
     }
 
