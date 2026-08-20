@@ -327,18 +327,22 @@
     position:fixed;
     top:24px;
     left:50%;
+    max-width:min(90vw, 420px);
     transform:translateX(-50%) translateY(-10px);
     background:var(--ink);
     color:#fff;
     font-family:'Courier New',monospace;
     font-size:12px;
-    letter-spacing:1px;
-    padding:8px 18px;
-    border-radius:4px;
+    letter-spacing:0.5px;
+    padding:8px 16px;
+    border-radius:8px;
     z-index:9999;
     opacity:0;
     animation: toastPop 1.8s ease-out forwards;
-    white-space:nowrap;
+    white-space:normal;
+    text-align:center;
+    word-break:break-word;
+    box-sizing:border-box;
   }
   @keyframes toastPop{
     0%{ opacity:0; transform:translateX(-50%) translateY(-10px); }
@@ -454,9 +458,11 @@
     color:#fff;border-radius:14px;padding:16px 18px;
     box-shadow:0 8px 20px rgba(29,95,191,0.25);
     font-family:'Inter',sans-serif;
+    display:flex;flex-direction:column;
+    overflow-wrap:break-word;word-break:break-word;
   }
   .stat-card .sc-label{font-size:10.5px;letter-spacing:.5px;opacity:.8;text-transform:uppercase;}
-  .stat-card .sc-value{font-size:26px;font-weight:800;margin-top:4px;}
+  .stat-card .sc-value{font-size:26px;font-weight:800;margin-top:4px;line-height:1.15;}
   .stat-card .sc-sub{font-size:10.5px;opacity:.75;margin-top:2px;}
   @keyframes fadeInSeg{ 0%{opacity:0;} 100%{opacity:1;} }
   footer{margin-top:16px;font-size:10px;color:var(--rule-dark);text-align:right;font-family:'Inter',sans-serif;}
@@ -1604,7 +1610,7 @@ function renderStatRow(){
   }
 
   const stats = [
-    {label:'Month Average', value: avg.toFixed(1)+' habits/day', sub: intentionalScores.length+' days logged'},
+    {label:'Month Average', value: avg.toFixed(1), sub: 'habits/day · '+intentionalScores.length+' days logged'},
     {label:'Best Day', value: (bestDay!==null ? bestScore+'/'+totalHabitsThisMonth : '—'), sub: bestSub},
     {label:'Current Streak', value: streak+' day'+(streak!==1?'s':''), sub: streak>0 ? 'keep it going' : 'log today to start one'}
   ];
@@ -1894,6 +1900,7 @@ function renderCompare(){
     const nDays = daysInMonth(mo.y,mo.m);
     let sum=0, count=0;
     for(let d=1; d<=nDays; d++){
+      if(!wasIntentionallyLogged(mo.y,mo.m,d)) continue;
       const sc = scoreForDay(mo.y,mo.m,d);
       if(sc!==null){ sum+=sc; count++; }
     }
