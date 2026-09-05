@@ -373,7 +373,8 @@ def compute_test_average(d):
 
 @app.route('/api/friends')
 def friends():
-    """Returns only aggregate stats per person — percent-of-target,
+    """Returns only aggregate stats per person — % of habits completed on
+    logged days this month (same metric as their own "This Month" donut),
     current streak, and test average. Never exposes habit names, notes,
     day-by-day logs, or test subjects/topics/mistakes."""
     auth_name = current_user_from_request(request)
@@ -398,18 +399,25 @@ def friends():
         habits = d.get('habits') or []
         month_data = (d.get('months') or {}).get(key, {})
 
-        percents = []
-        for h_idx, habit in enumerate(habits):
-            target = habit.get('target') if isinstance(habit, dict) else None
-            if not target:
+        # Same metric as the frontend's own "This Month" donut: count only
+        # days with at least one 'done' (intentionally logged), then done
+        # vs missed across every habit on those days. This used to instead
+        # require a numeric per-habit target, which silently showed 0% for
+        # anyone who hadn't set targets — even if their own donut showed a
+        # healthy percentage from ticking habits normally.
+        done = 0
+        missed = 0
+        for day_entries in month_data.values():
+            if not any(v == 'done' for v in day_entries.values()):
                 continue
-            done = 0
-            for day_entries in month_data.values():
+            for h_idx in range(len(habits)):
                 if day_entries.get(str(h_idx)) == 'done':
                     done += 1
-            percents.append(min(100, (done / target) * 100))
+                else:
+                    missed += 1
 
-        overall = round(sum(percents) / len(percents)) if percents else 0
+        total = done + missed
+        overall = round((done / total) * 100) if total else 0
         result.append({
             'name': row['name'],
             'percent': overall,
