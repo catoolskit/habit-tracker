@@ -294,6 +294,22 @@
     white-space:nowrap;
     font-family:'Inter',sans-serif;
   }
+  .habit-streak-badge{
+    font-size:10.5px;
+    font-weight:700;
+    padding:3px 9px;
+    border-radius:12px;
+    white-space:nowrap;
+    font-family:'Inter',sans-serif;
+  }
+  .habit-streak-badge.streak-fire{
+    color:#fff;
+    background:linear-gradient(135deg,#f7931e,#e64a19);
+  }
+  .habit-streak-badge.streak-cold{
+    color:#fff;
+    background:linear-gradient(135deg,#5b7794,#2c3e50);
+  }
   .daynum{width:44px;min-width:44px;max-width:44px;}
   td.weekend-col{background:var(--card-bg);}
   td.cell{cursor:pointer;user-select:none;font-size:16px;transition:background .12s, transform .1s;height:44px;}
@@ -1323,10 +1339,19 @@ function renderTable(){
     const tdh = document.createElement('td');
     tdh.className = 'habit-col';
     const info = getHabitRemainingInfo(hIdx);
+    const streakInfo = habitStreakInfo(hIdx);
+    const streakBadge = streakInfo
+      ? (streakInfo.type === 'fire'
+          ? '<span class="habit-streak-badge streak-fire">🔥 '+streakInfo.count+'</span>'
+          : '<span class="habit-streak-badge streak-cold">❄️ -'+streakInfo.count+'</span>')
+      : '';
     tdh.innerHTML =
       '<span class="habit-text" contenteditable="true" data-idx="'+hIdx+'">'+(habit.name||'')+'</span>'+
       '<span class="rm" data-idx="'+hIdx+'">✕ remove</span>'+
-      (info ? '<div class="habit-target-row"><span class="remaining-badge">'+info.remaining+' left '+info.label+'</span></div>' : '');
+      ((info || streakInfo) ? '<div class="habit-target-row">'+
+        (info ? '<span class="remaining-badge">'+info.remaining+' left '+info.label+'</span>' : '')+
+        streakBadge+
+      '</div>' : '');
     tr.appendChild(tdh);
     for(let d=dStart; d<=dEnd; d++){
       const td = document.createElement('td');
@@ -1406,6 +1431,53 @@ function habitDoneCount(hIdx){
     });
   });
   return count;
+}
+
+// Snapchat-style per-habit streak: 🔥 N for N consecutive days done in a
+// row, or ❄️ -N for N consecutive days missed in a row. Whichever state
+// today (or the most recent logged day) is in decides the direction;
+// hitting the opposite state anywhere further back ends the count.
+function habitStreakInfo(hIdx){
+  let checkY = now.getFullYear(), checkM = now.getMonth(), checkD = now.getDate();
+  let skippedToday = false;
+  let direction = null; // 'done' or 'missed'
+  let count = 0;
+
+  for(let i=0; i<730; i++){
+    const key = monthKey(checkY, checkM);
+    const dayObj = (data.months[key] || {})[checkD];
+    const state = dayObj ? dayObj[hIdx] : undefined;
+
+    if(direction === null){
+      if(state === undefined){
+        if(!skippedToday){
+          // today not logged yet for this habit — check yesterday without deciding a direction
+          skippedToday = true;
+          checkD--;
+          if(checkD < 1){ checkM--; if(checkM < 0){ checkM = 11; checkY--; } checkD = daysInMonth(checkY, checkM); }
+          continue;
+        }
+        return null; // two undefined days before ever finding a starting state — no streak yet
+      }
+      direction = state;
+    }
+
+    if(state === direction){
+      count++;
+    } else {
+      break;
+    }
+
+    checkD--;
+    if(checkD < 1){
+      checkM--; if(checkM < 0){ checkM = 11; checkY--; }
+      checkD = daysInMonth(checkY, checkM);
+      if(checkY < TRACKER_START_YEAR) break;
+    }
+  }
+
+  if(direction === null) return null;
+  return direction === 'done' ? {type:'fire', count} : {type:'cold', count};
 }
 
 function getDoneDatesForHabit(hIdx){
