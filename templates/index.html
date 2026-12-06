@@ -246,7 +246,7 @@ $('loginPin').addEventListener('keydown', e => { if (e.key === 'Enter') login();
 $('loginName').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginPin').focus(); });
 
 // Restore a saved session after refresh.
-(async function boot(){if(!currentUser||!authToken){showLogin();return}try{data=normalizeData(await fetchData());if(data._dailyMigrationPending){delete data._dailyMigrationPending;saveData();}$('loginScreen').classList.add('hidden');$('appShell').classList.remove('hidden');$('userName').textContent=currentUser;$('userAvatar').textContent=currentUser.slice(0,1).toUpperCase();$('profileName').textContent=currentUser;$('profileAvatar').textContent=currentUser.slice(0,1).toUpperCase();backfillDailyEntries(localDateString(new Date()));ensureDailyEntry(selectedDate);startApp()}catch(e){await logout(false)}})();
+(async function boot(){if(!currentUser||!authToken){showLogin();return}try{data=normalizeData(await fetchData());if(data._dailyMigrationPending){delete data._dailyMigrationPending;saveData();}$('loginScreen').classList.add('hidden');$('appShell').classList.remove('hidden');$('userName').textContent=currentUser;$('userAvatar').textContent=currentUser.slice(0,1).toUpperCase();$('profileName').textContent=currentUser;$('profileAvatar').textContent=currentUser.slice(0,1).toUpperCase();backfillDailyEntries(localDateString(new Date()));ensureDailyEntry(selectedDate);startApp()}catch(e){   if(e.message==='Session expired. Please sign in again.'){     await logout(false);   }else{     showLogin('Connection problem. Please check your internet and reopen the app.');   } }})();
 </script>
 <script>
 if ('serviceWorker' in navigator) {
