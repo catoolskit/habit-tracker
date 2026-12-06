@@ -74,6 +74,7 @@ jobs:
         run: |
           set -euo pipefail
           CERT_SHA256="$(keytool -list -v -keystore android/app/release-key.jks -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" | awk -F': ' '/SHA256:/{print $2; exit}' | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          echo "Calculated certificate fingerprint: $CERT_SHA256"
           if [ -z "$CERT_SHA256" ]; then
             echo 'Could not read the release certificate SHA-256 fingerprint.'
             exit 1
