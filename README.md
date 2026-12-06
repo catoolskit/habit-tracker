@@ -31,7 +31,7 @@ A Flask + PostgreSQL habit tracker with a date-keyed daily task model, responsiv
 
 ## Android APK
 
-The `android/` directory and `.github/workflows/build.yml` provide a GitHub Actions build for a signed Android TWA APK. After the first successful signed workflow run, the login screen and My Profile download links serve the APK from the public Render website. The workflow copies the APK into `static/downloads/` and pushes it to `main`, triggering a Render deploy. A private GitHub Release is also retained for repository owners. It does not use a third-party APK-builder website.
+The `android/` directory and `.github/workflows/build.yml` provide a GitHub Actions build for a signed Android TWA APK. The workflow installs Gradle 8.9 directly (this repository does not include a Gradle Wrapper) and runs the Android build from `android/`. After the first successful signed workflow run from `main`, the login screen and My Profile download links serve the APK from the public Render website once Render deploys the generated APK commit. The workflow copies the APK into `static/downloads/` and pushes it to `main`, triggering a Render deploy. A private GitHub Release is also retained for repository owners. It does not use a third-party APK-builder website.
 
 A TWA can launch without browser address controls once Digital Asset Links are verified, but it still renders the website using the installed Android browser engine. It is not a fully native/offline Android rewrite. Website changes deployed to Render appear in the installed TWA when it next loads the site; changes to the Android wrapper itself require a new APK.
 

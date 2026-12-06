@@ -46,6 +46,8 @@ def init_db():
                         'token TEXT PRIMARY KEY, '
                         'user_name TEXT NOT NULL REFERENCES users(name) ON DELETE CASCADE, '
                         'expires_at TIMESTAMPTZ NOT NULL)')
+            cur.execute('CREATE TABLE IF NOT EXISTS admin_sessions ('
+                        'token TEXT PRIMARY KEY, expires_at TIMESTAMPTZ NOT NULL)')
         conn.commit()
     finally:
         conn.close()
@@ -55,11 +57,6 @@ if DATABASE_URL:
     init_db()
 
 ADMIN_KEY = os.environ.get('ADMIN_KEY', '')
-ADMIN_USERS = {n.strip().lower() for n in os.environ.get('ADMIN_USERS', '').split(',') if n.strip()}
-
-
-def is_admin_user(name):
-    return bool(name) and name.strip().lower() in ADMIN_USERS
 
 
 def load_json(value):
@@ -116,13 +113,12 @@ def current_user_from_request(req):
 
 
 def is_admin_request(req):
-    requester = current_user_from_request(req)
-    if is_admin_user(requester):
-        return True
-    if not ADMIN_KEY:
+    token = (req.headers.get('X-Admin-Token') or '').strip()
+    if not token:
         return False
-    supplied = req.args.get('admin_key') or (req.get_json(silent=True) or {}).get('admin_key')
-    return supplied == ADMIN_KEY
+    row = query('SELECT token FROM admin_sessions WHERE token=%s AND expires_at > NOW()',
+                (token,), fetch='one')
+    return bool(row)
 
 
 def day_entry_stats(entry):
@@ -141,8 +137,8 @@ def day_entry_stats(entry):
         done += min(d, t)
         missed += min(m, max(0, t - min(d, t)))
     return {'target': target, 'done': done, 'missed': missed,
-            'logged': (done + missed) > 0,
-            'percent': round(done / target * 100) if target else None}
+            'logged': (done + missed) > 0 or bool(entry.get('autoMissed')),
+            'percent': round(done / target * 100) if target else (0 if entry.get('autoMissed') else None)}
 
 
 def compute_streak(data, today=None):
@@ -236,7 +232,29 @@ def monthly_stats(data, month_key):
 
 @app.route('/admin')
 def admin_page():
-    return render_template('admin.html')
+    # Admin access is launched from My Profile and protected by a separate password.
+    from flask import redirect
+    return redirect('/')
+
+
+@app.route('/api/admin/login', methods=['POST'])
+def admin_login():
+    payload = request.get_json(silent=True) or {}
+    supplied = str(payload.get('password') or '')
+    if not ADMIN_KEY or not secrets.compare_digest(supplied, ADMIN_KEY):
+        return jsonify({'error': 'Incorrect administrator password'}), 401
+    token = secrets.token_urlsafe(40)
+    query('INSERT INTO admin_sessions (token, expires_at) VALUES (%s, %s)',
+          (token, datetime.utcnow() + timedelta(hours=8)), commit=True)
+    return jsonify({'ok': True, 'token': token, 'expires_in': 28800})
+
+
+@app.route('/api/admin/logout', methods=['POST'])
+def admin_logout():
+    token = (request.headers.get('X-Admin-Token') or '').strip()
+    if token:
+        query('DELETE FROM admin_sessions WHERE token=%s', (token,), commit=True)
+    return jsonify({'ok': True})
 
 
 @app.route('/api/admin/users')
@@ -269,6 +287,31 @@ def admin_list_users():
         result.append({'name': row['name'], 'habit_count': len(task_names),
                        'logged_days': logged_days, 'has_pin': bool(row.get('pin_hash'))})
     return jsonify(result)
+
+
+@app.route('/api/admin/users/<name>/reset-pin', methods=['POST'])
+def admin_reset_pin(name):
+    if not is_admin_request(request):
+        return jsonify({'error': 'unauthorized'}), 401
+    payload = request.get_json(silent=True) or {}
+    new_pin = str(payload.get('new_pin') or '').strip()
+    error = validate_pin(new_pin)
+    if error:
+        return jsonify({'error': error}), 400
+    row = query('SELECT name FROM users WHERE name=%s', (name,), fetch='one')
+    if not row:
+        return jsonify({'error': 'User not found'}), 404
+    conn = get_db()
+    try:
+        with conn.cursor() as cur:
+            cur.execute('UPDATE users SET pin_hash=%s WHERE name=%s',
+                        (generate_password_hash(new_pin), name))
+            # A PIN reset immediately revokes all existing sessions for that account.
+            cur.execute('DELETE FROM sessions WHERE user_name=%s', (name,))
+        conn.commit()
+    finally:
+        conn.close()
+    return jsonify({'ok': True})
 
 
 @app.route('/api/admin/users/<name>', methods=['DELETE'])
@@ -337,7 +380,7 @@ def auth_login():
         conn.close()
     token, expires_at = create_session(name)
     return jsonify({'ok': True, 'name': name, 'token': token, 'created': created,
-                    'migrated': migrated, 'is_admin': is_admin_user(name),
+                    'migrated': migrated,
                     'expires_at': expires_at.isoformat() + 'Z'})
 
 

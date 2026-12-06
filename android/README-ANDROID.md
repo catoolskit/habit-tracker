@@ -1,6 +1,6 @@
 # Android APK build — GitHub Actions TWA
 
-The project includes an Android **Trusted Web Activity (TWA)** wrapper and `.github/workflows/build.yml`. GitHub Actions builds the APK using the Android SDK and Gradle; no third-party APK builder is involved.
+The project includes an Android **Trusted Web Activity (TWA)** wrapper and `.github/workflows/build.yml`. GitHub Actions installs Java 17, Android SDK platform/build tools 35, and Gradle 8.9, then builds the APK from the `android/` directory. A Gradle Wrapper is not required for this workflow; no third-party APK builder is involved.
 
 A verified TWA opens the deployed website without the browser address bar. It still renders the web app using the installed Android browser engine. It is not a fully native/offline Android implementation. Website updates deployed to Render appear in the installed TWA the next time it loads the site. Changes to the Android wrapper, package ID, permissions or native assets require a new APK.
 
@@ -69,10 +69,18 @@ Do not put these values in source files, commits, or chat messages.
 3. Keep the default URL `https://habit-tracker-9hcr.onrender.com` if that is still your live website.
 4. Keep the default package ID unless you intentionally changed it in `assetlinks.json`.
 5. Wait for the workflow to finish. It checks the deployed Digital Asset Links association before building.
-6. Open the successful run and download the `habit-tracker-android-apk` artifact. It contains `habit-tracker.apk` and a SHA-256 checksum.
+6. Open the successful run and download the `habit-tracker-android-apk` artifact. It contains `habit-tracker.apk` and a SHA-256 checksum. When the workflow is manually run from `main`, it also commits the APK to `static/downloads/` so Render can serve it publicly after deployment.
 
-The workflow assigns a higher version code on each run so a later APK can update an earlier installation. The APK is not included in this source ZIP because signing depends on your private keystore and GitHub secrets.
+The workflow runs Gradle from `android/` (the project directory containing `settings.gradle`) and assigns a higher version code on each run so a later APK can update an earlier installation. Before building, it verifies that the live `/.well-known/assetlinks.json` includes the selected package ID and the release keystore fingerprint. The APK is not included in this source ZIP because signing depends on your private keystore and GitHub secrets.
 
 ## Website-hosted APK note
 
 The GitHub repository is private, so a GitHub Release download URL would not be publicly accessible to ordinary website users. For that reason the workflow copies the signed APK into the app's public `static/downloads/` directory and pushes that one generated binary to `main`. Render serves it as a normal public static file. This adds the APK binary to Git history on each release; keep the repository history and APK versions in mind.
+
+
+## Before the first build
+
+- Keep the package ID `com.onrender.habit_tracker_9hcr.twa` unchanged if you want future APKs to update the same installed app.
+- The workflow deliberately stops if the live Digital Asset Links file does not match both the package ID and the SHA-256 fingerprint of the keystore used to sign the APK. This is required for the TWA to be verified and display without browser controls.
+- The website download link will return a not-found response until the first successful workflow run has published the APK and Render has deployed that commit.
+- Keep a secure offline backup of the keystore. If it is lost, future APKs signed with a new key cannot update installations signed with the old key.

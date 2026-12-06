@@ -1,4 +1,4 @@
-const CACHE_NAME = 'habit-tracker-shell-v6';
+const CACHE_NAME = 'habit-tracker-shell-v7';
 const SHELL_URLS = ['/','/static/manifest.json','/static/icon-192.png','/static/icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL_URLS)));

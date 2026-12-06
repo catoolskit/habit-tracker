@@ -19,6 +19,14 @@ class BackendHelperTests(unittest.TestCase):
         ]})
         self.assertEqual(stats, {'target': 4, 'done': 3, 'missed': 1, 'logged': True, 'percent': 75})
 
+    def test_automatic_uncompleted_day_is_logged_zero_percent(self):
+        stats = NAMESPACE['day_entry_stats']({'autoMissed': True, 'tasks': [
+            {'target': 2, 'done': 0, 'missed': 0},
+        ]})
+        self.assertTrue(stats['logged'])
+        self.assertEqual(stats['percent'], 0)
+        self.assertEqual(stats['target'], 2)
+
     def test_empty_day_is_neutral(self):
         stats = NAMESPACE['day_entry_stats']({'tasks': []})
         self.assertEqual(stats['target'], 0)
@@ -41,6 +49,14 @@ class BackendHelperTests(unittest.TestCase):
         }}
         self.assertEqual(NAMESPACE['monthly_stats'](data, '2026-12'),
                          {'done': 1, 'target': 2, 'days': 1, 'percent': 50})
+
+    def test_monthly_stats_includes_automatic_zero_percent_days(self):
+        data = {'dailyEntries': {
+            '2026-12-01': {'tasks': [{'target': 1, 'done': 1, 'missed': 0}]},
+            '2026-12-02': {'autoMissed': True, 'tasks': [{'target': 1, 'done': 0, 'missed': 0}]},
+        }}
+        self.assertEqual(NAMESPACE['monthly_stats'](data, '2026-12'),
+                         {'done': 1, 'target': 2, 'days': 2, 'percent': 50})
 
     def test_test_average_ignores_invalid_records(self):
         data = {'tests': [{'marks': 8, 'total': 10}, {'marks': 5, 'total': 0}, {'marks': 'bad', 'total': 10}]}

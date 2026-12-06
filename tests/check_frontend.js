@@ -6,7 +6,7 @@ if (!scripts.length) throw new Error('No inline application script found');
 for (const script of scripts) new vm.Script(script, { filename: 'index-inline.js' });
 
 const ids = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(m => m[1]));
-for (const id of ['loginScreen','appShell','taskList','weekGrid','insightWeekGrid','legacyStreakList','friendsList','testList','testSubjectMix','testTrendChart','testSubjectAverages','adminList','reminderTime','countdownDisplay','exportDataBtn']) {
+for (const id of ['loginScreen','appShell','taskList','weekGrid','insightWeekGrid','legacyStreakList','friendsList','testList','testSubjectMix','testTrendChart','testSubjectAverages','adminList','reminderTime','countdownDisplay','profileExportBtn','profileChangePinBtn','adminSignInBtn','insightMonthPicker']) {
   if (!ids.has(id)) throw new Error(`Missing required UI element: ${id}`);
 }
 
@@ -21,6 +21,8 @@ vm.createContext(context);
 vm.runInContext(html.slice(start, end), context);
 context.saveData = () => {};
 context.renderToday = () => {};
+context.toast = () => {};
+context.confirm = () => true;
 context.selectedDate = '2026-12-03';
 
 const legacy = {
@@ -44,10 +46,19 @@ if (first.tasks.length !== 0) throw new Error('First daily entry must start empt
 context.data.dailyEntries['2026-12-03'] = { tasks: [{ id: 'a', name: 'Study', target: 2, done: 1, missed: 1, detail: 'AFM' }] };
 const next = context.ensureDailyEntry('2026-12-04');
 if (next.tasks.length !== 1 || next.tasks[0].done !== 0 || next.tasks[0].missed !== 0 || next.tasks[0].detail !== 'AFM' || next.tasks[0].id !== 'a') throw new Error('Copy-forward did not reset counts/preserve task details and stable task identity');
-if (context.data.dailyEntries['2026-12-03'].tasks[0].done !== 1) throw new Error('Copy-forward mutated the prior day');
+if (context.data.dailyEntries[context.selectedDate].tasks[0].done !== 1) throw new Error('Copy-forward mutated the prior day');
+
+context.data = { dailyEntries: { '2026-12-03': { tasks: [{ id: 'x', name: 'Read', target: 2, done: 1, missed: 0, detail: '' }] } } };
+context.backfillDailyEntries('2026-12-06');
+for (const day of ['2026-12-04','2026-12-05']) {
+  const entry = context.data.dailyEntries[day];
+  if (!entry || entry.autoMissed !== true || entry.tasks[0].done !== 0 || entry.tasks[0].missed !== 0) throw new Error('Automatic missed-day rollover did not create a zeroed inherited entry');
+  if (context.entryStats(entry).pct !== 0 || !context.entryStats(entry).logged) throw new Error('Automatic missed day must count as a logged 0% day');
+}
+if (context.taskDayState('2026-12-04','x') !== 'missed') throw new Error('Automatic missed day must contribute to negative streaks');
 
 context.data.dailyEntries['2026-12-02'] = { tasks: [{ id: 'a', name: 'Study', target: 1, done: 1, missed: 0 }] };
-context.data.dailyEntries['2026-12-03'].tasks[0] = { id: 'a', name: 'Study', target: 1, done: 1, missed: 0 };
+context.data.dailyEntries[context.selectedDate].tasks[0] = { id: 'a', name: 'Study', target: 1, done: 1, missed: 0 };
 const streak = context.taskStreakInfo('a', '2026-12-03');
 if (!streak || streak.type !== 'done' || streak.count !== 2) throw new Error('Per-task completed streak was not calculated across copied days');
 context.data.dailyEntries['2026-12-02'].tasks.push({ id: 'b', name: 'Review', target: 1, done: 0, missed: 1 });
@@ -59,12 +70,13 @@ const bounded = context.taskStats({ target: 2, done: 9, missed: 9 });
 if (bounded.done !== 2 || bounded.missed !== 0 || bounded.pct !== 100) throw new Error('Task counters are not bounded');
 const score = context.entryStats({ tasks: [{ target: 2, done: 1, missed: 1 }, { target: 1, done: 0, missed: 0 }] });
 if (score.pct !== 33 || score.logged !== true) throw new Error('Daily score calculation is incorrect');
-context.data.dailyEntries['2026-12-03'] = { tasks: [{ id: 'counter', name: 'Read', target: 2, done: 0, missed: 0 }] };
+context.selectedDate = localDateString(new Date());
+context.data.dailyEntries[context.selectedDate] = { tasks: [{ id: 'counter', name: 'Read', target: 2, done: 0, missed: 0 }] };
 const action = name => context.taskClick({ target: { closest: () => ({ dataset: { action: name, index: '0' } }) } });
-action('done'); if (context.data.dailyEntries['2026-12-03'].tasks[0].done !== 1) throw new Error('Done counter did not increment');
-action('undo-done'); if (context.data.dailyEntries['2026-12-03'].tasks[0].done !== 0) throw new Error('Done counter could not be reversed');
-action('missed'); if (context.data.dailyEntries['2026-12-03'].tasks[0].missed !== 1) throw new Error('Missed counter did not increment');
-action('undo-missed'); if (context.data.dailyEntries['2026-12-03'].tasks[0].missed !== 0) throw new Error('Missed counter could not be reversed');
+action('done'); if (context.data.dailyEntries[context.selectedDate].tasks[0].done !== 1) throw new Error('Done counter did not increment');
+action('undo-done'); if (context.data.dailyEntries[context.selectedDate].tasks[0].done !== 0) throw new Error('Done counter could not be reversed');
+action('missed'); if (context.data.dailyEntries[context.selectedDate].tasks[0].missed !== 1) throw new Error('Missed counter did not increment');
+action('undo-missed'); if (context.data.dailyEntries[context.selectedDate].tasks[0].missed !== 0) throw new Error('Missed counter could not be reversed');
 action('done'); action('missed'); action('missed');
-if (context.data.dailyEntries['2026-12-03'].tasks[0].done !== 1 || context.data.dailyEntries['2026-12-03'].tasks[0].missed !== 1) throw new Error('Counters exceeded the daily target');
+if (context.data.dailyEntries[context.selectedDate].tasks[0].done !== 1 || context.data.dailyEntries[context.selectedDate].tasks[0].missed !== 1) throw new Error('Counters exceeded the daily target');
 console.log('Frontend syntax and daily-model checks passed.');
