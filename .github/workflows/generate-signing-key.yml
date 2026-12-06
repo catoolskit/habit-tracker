@@ -1,0 +1,59 @@
+
+name: Generate Android Release Signing Key
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Generate release keystore
+        run: |
+          set -euo pipefail
+          mkdir -p signing-package
+
+          PASSWORD="$(openssl rand -hex 32)"
+
+          keytool -genkeypair \
+            -keystore signing-package/release-key.jks \
+            -storetype JKS \
+            -storepass "$PASSWORD" \
+            -keypass "$PASSWORD" \
+            -alias habittracker \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Habit Tracker, OU=Android, O=Habit Tracker, L=Ludhiana, ST=Punjab, C=IN"
+
+          FINGERPRINT="$(keytool -list -v \
+            -keystore signing-package/release-key.jks \
+            -alias habittracker \
+            -storepass "$PASSWORD" |
+            awk -F': ' '/SHA256:/{print $2; exit}')"
+
+          base64 -w 0 signing-package/release-key.jks \
+            > signing-package/keystore-base64.txt
+
+          {
+            echo "KEY_ALIAS=habittracker"
+            echo "KEYSTORE_PASSWORD=$PASSWORD"
+            echo "KEY_PASSWORD=$PASSWORD"
+            echo "SHA256_FINGERPRINT=$FINGERPRINT"
+          } > signing-package/signing-info.txt
+
+      - name: Upload signing package
+        uses: actions/upload-artifact@v4
+        with:
+          name: habit-tracker-signing-key
+          path: signing-package/
+          retention-days: 1
