@@ -1,0 +1,159 @@
+name: Build Habit Tracker Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: Deployed Habit Tracker website URL
+        required: true
+        default: https://habit-tracker-9hcr.onrender.com
+      application_id:
+        description: Android package ID (keep unchanged for app updates)
+        required: true
+        default: com.onrender.habit_tracker_9hcr.twa
+      version_name:
+        description: Version displayed on Android
+        required: true
+        default: 1.1.0
+  push:
+    tags:
+      - apk-v*
+
+permissions:
+  contents: write
+
+env:
+  ANDROID_APP_URL: ${{ inputs.app_url || 'https://habit-tracker-9hcr.onrender.com' }}
+  ANDROID_APPLICATION_ID: ${{ inputs.application_id || 'com.onrender.habit_tracker_9hcr.twa' }}
+  ANDROID_VERSION_NAME: ${{ inputs.version_name || '1.1.0' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK platform and build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Validate signing secrets and restore keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo 'Missing Android signing secrets. Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD in GitHub repository Settings > Secrets and variables > Actions.'
+            exit 1
+          fi
+          mkdir -p android/app
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > android/app/release-key.jks
+          test -s android/app/release-key.jks
+
+      - name: Verify live Digital Asset Links match this signing key
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          CERT_SHA256="$(keytool -list -v -keystore android/app/release-key.jks -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" | awk -F': ' '/SHA256:/{print $2; exit}' | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          if [ -z "$CERT_SHA256" ]; then
+            echo 'Could not read the release certificate SHA-256 fingerprint.'
+            exit 1
+          fi
+          ASSETLINKS_URL="${ANDROID_APP_URL%/}/.well-known/assetlinks.json"
+          curl --fail --silent --show-error "$ASSETLINKS_URL" -o /tmp/assetlinks.json
+          EXPECTED_PACKAGE="$ANDROID_APPLICATION_ID" EXPECTED_CERT="$CERT_SHA256" python - <<'PY'
+          import json, os, sys
+          with open('/tmp/assetlinks.json', encoding='utf-8') as f:
+              statements = json.load(f)
+          package = os.environ['EXPECTED_PACKAGE']
+          fingerprint = os.environ['EXPECTED_CERT']
+          matched = any(
+              item.get('target', {}).get('namespace') == 'android_app'
+              and item.get('target', {}).get('package_name') == package
+              and any(str(value).replace(':', '').upper() == fingerprint
+                      for value in item.get('target', {}).get('sha256_cert_fingerprints', []))
+              and 'delegate_permission/common.handle_all_urls' in item.get('relation', [])
+              for item in statements
+          )
+          if not matched:
+              print('Digital Asset Links mismatch. Update the live /.well-known/assetlinks.json with this package ID and the SHA-256 fingerprint of the GitHub signing keystore.')
+              sys.exit(1)
+          print('Digital Asset Links match the package ID and release signing certificate.')
+          PY
+
+      - name: Build signed release APK
+        env:
+          KS_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        working-directory: android
+        run: |
+          set -euo pipefail
+          gradle --no-daemon :app:assembleRelease \
+            -PappUrl="$ANDROID_APP_URL" \
+            -PapplicationId="$ANDROID_APPLICATION_ID" \
+            -PversionCode="$GITHUB_RUN_NUMBER" \
+            -PversionName="$ANDROID_VERSION_NAME" \
+            -PksPassword="$KS_PASSWORD" \
+            -PkeyAlias="$KEY_ALIAS" \
+            -PkeyPassword="$KEY_PASSWORD"
+          mkdir -p ../release-output
+          cp app/build/outputs/apk/release/app-release.apk ../release-output/habit-tracker.apk
+          cd ..
+          sha256sum release-output/habit-tracker.apk > release-output/habit-tracker.apk.sha256
+
+      - name: Upload APK build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: habit-tracker-android-apk
+          path: release-output/*
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish APK through the public website
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        run: |
+          set -euo pipefail
+          mkdir -p static/downloads
+          cp release-output/habit-tracker.apk static/downloads/habit-tracker.apk
+          printf 'Habit Tracker Android %s\nBuild %s\n' "$ANDROID_VERSION_NAME" "$GITHUB_RUN_NUMBER" > static/downloads/version.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add static/downloads/habit-tracker.apk static/downloads/version.txt
+          if git diff --cached --quiet; then
+            echo 'The website APK is already up to date.'
+          else
+            git commit -m "Publish Android APK build $GITHUB_RUN_NUMBER"
+            git push origin HEAD:main
+          fi
+
+      - name: Publish latest APK GitHub Release
+        if: github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-v${{ env.ANDROID_VERSION_NAME }}-${{ github.run_number }}
+          name: Habit Tracker Android ${{ env.ANDROID_VERSION_NAME }} (build ${{ github.run_number }})
+          make_latest: true
+          generate_release_notes: true
+          files: |
+            release-output/habit-tracker.apk
+            release-output/habit-tracker.apk.sha256
