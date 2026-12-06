@@ -73,7 +73,20 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           set -euo pipefail
-          CERT_SHA256="$(keytool -list -v -keystore android/app/release-key.jks -alias "$KEY_ALIAS" -storepass "$KEYSTORE_PASSWORD" | awk -F': ' '/SHA256:/{print $2; exit}' | tr -d ':' | tr '[:lower:]' '[:upper:]')"
+          if keytool -list -v \
+            -keystore android/app/release-key.jks \
+            -alias "$KEY_ALIAS" \
+            -storepass "$KEYSTORE_PASSWORD" \
+            > /tmp/keytool-output.txt 2>&1; then
+            echo "Keystore opened successfully."
+            cat /tmp/keytool-output.txt
+          else
+            echo "KEYSTORE VERIFICATION FAILED:"
+            cat /tmp/keytool-output.txt
+            exit 1
+          fi
+
+          CERT_SHA256="$(awk -F': ' '/SHA256:/{print $2; exit}' /tmp/keytool-output.txt | tr -d ':' | tr '[:lower:]' '[:upper:]')"
           echo "Calculated certificate fingerprint: $CERT_SHA256"
           if [ -z "$CERT_SHA256" ]; then
             echo 'Could not read the release certificate SHA-256 fingerprint.'
