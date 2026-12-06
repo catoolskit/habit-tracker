@@ -206,7 +206,7 @@ function renderGoals(){
     renderToday();
   });
 }
-function saveGoal(){const name=$('goalName').value.trim(),target=Number($('goalTarget').value);if(!name||target<1){toast('Enter a goal name and target.');return}data.goals.push({id:'goal-'+Date.now(),name,target,progress:0,dueDate:$('goalDate').value||''});saveData();closeModal('goalModal');renderGoals()}
+function saveGoal(){const name=$('goalName').value.trim(),target=Number($('goalTarget').value);if(!name||target<1){toast('Enter a goal name and target.');return}data.goals.push({id:'goal-'+Date.now(),name,target,progress:0,dueDate:$('goalDate').value||''});saveData();closeModal('goalModal');renderGoals();renderToday()}
 function renderCountdown(){const c=data.countdown;if(!c||!c.date){$('countdownDisplay').textContent='—';$('countdownSummary').textContent='Add an important date to count down to.';return}const diff=Math.ceil((new Date(c.date+'T00:00:00')-new Date())/86400000);$('countdownSummary').textContent=c.name||'Important date';$('countdownDisplay').textContent=diff>0?`${diff} day${diff===1?'':'s'} to go`:diff===0?'Today is the day!':'Date passed';}
 function openCountdown(){const c=data.countdown||{};$('countdownName').value=c.name||'';$('countdownDate').value=c.date||'';$('countdownTime').value=c.time||'09:00';openModal('countdownModal')}
 function saveCountdown(){const date=$('countdownDate').value;if(!date){toast('Choose a date first.');return}data.countdown={name:$('countdownName').value.trim(),date,time:$('countdownTime').value||'09:00'};saveData();closeModal('countdownModal');renderCountdown()}
