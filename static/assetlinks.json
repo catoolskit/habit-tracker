@@ -1,8 +1,15 @@
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "com.onrender.habit_tracker_9hcr.twa",
-        "sha256_cert_fingerprints": ["49:76:65:96:0C:10:00:28:85:FD:84:3B:59:46:1C:29:FA:6C:EF:CE:AD:CF:6C:A3:BE:8C:C0:BF:18:1F:30:63"]
-      }
-    }]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.onrender.habit_tracker_9hcr.twa",
+      "sha256_cert_fingerprints": [
+        "49:76:65:96:0C:10:00:28:85:FD:84:3B:59:46:1C:29:FA:6C:EF:CE:AD:CF:6C:A3:BE:8C:C0:BF:18:1F:30:63",
+        "F2:80:37:9D:6A:B5:2C:66:66:A0:41:5B:02:6E:4B:6D:E7:D5:E2:AE:B3:B8:43:51:AD:E3:18:8B:7C:62:39:A8"
+      ]
+    }
+  }
+]
