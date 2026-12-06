@@ -72,3 +72,7 @@ Do not put these values in source files, commits, or chat messages.
 6. Open the successful run and download the `habit-tracker-android-apk` artifact. It contains `habit-tracker.apk` and a SHA-256 checksum.
 
 The workflow assigns a higher version code on each run so a later APK can update an earlier installation. The APK is not included in this source ZIP because signing depends on your private keystore and GitHub secrets.
+
+## Website-hosted APK note
+
+The GitHub repository is private, so a GitHub Release download URL would not be publicly accessible to ordinary website users. For that reason the workflow copies the signed APK into the app's public `static/downloads/` directory and pushes that one generated binary to `main`. Render serves it as a normal public static file. This adds the APK binary to Git history on each release; keep the repository history and APK versions in mind.
