@@ -1,0 +1,51 @@
+plugins { id 'com.android.application' }
+
+ def appUrl = (project.findProperty('appUrl') ?: System.getenv('APP_URL') ?: '').toString().trim()
+ def appUri = appUrl ? URI.create(appUrl) : null
+ def twaHost = appUri?.host ?: 'example.com'
+ def twaOrigin = appUri ? "${appUri.scheme}://${appUri.rawAuthority}" : 'https://example.com'
+ def appId = (project.findProperty('applicationId') ?: 'com.onrender.habit_tracker_9hcr.twa').toString()
+ def appTitle = (project.findProperty('appName') ?: 'Habit Tracker').toString()
+def appVersionCode = Math.max(1, (project.findProperty('versionCode') ?: '1').toString().toInteger())
+def appVersionName = (project.findProperty('versionName') ?: '1.0.0').toString()
+ def keyFile = file('release-key.jks')
+ def hasReleaseSigning = keyFile.exists() && project.hasProperty('ksPassword') && project.hasProperty('keyAlias') && project.hasProperty('keyPassword')
+
+android {
+    namespace 'com.habittracker.android'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId appId
+        minSdk 23
+        targetSdk 35
+        versionCode appVersionCode
+        versionName appVersionName
+        manifestPlaceholders = [twaHost: twaHost, appTitle: appTitle]
+        resValue 'string', 'asset_statements', "[{\"include\":\"${twaOrigin}/.well-known/assetlinks.json\"}]"
+        resValue 'string', 'launch_url', "${twaOrigin}/"
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            release {
+                storeFile keyFile
+                storePassword project.property('ksPassword')
+                keyAlias project.property('keyAlias')
+                keyPassword project.property('keyPassword')
+            }
+        }
+    }
+
+    buildTypes {
+        debug { applicationIdSuffix '.debug' }
+        release {
+            minifyEnabled false
+            if (hasReleaseSigning) signingConfig signingConfigs.release
+        }
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}

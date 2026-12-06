@@ -4,40 +4,30 @@ import psycopg2.extras
 import os
 import json
 import secrets
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
 
-# Supabase / Postgres connection string, e.g.
-# postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres
 DATABASE_URL = os.environ.get('DATABASE_URL', '')
 SESSION_DAYS = 30
 
 
 def get_db():
-    """One short-lived connection per request. With Supabase's transaction
-    pooler (port 6543) this is the recommended pattern — no long-lived
-    pools, which suits Render's free tier where the process sleeps."""
     if not DATABASE_URL:
         raise RuntimeError('DATABASE_URL is not set')
-    conn = psycopg2.connect(DATABASE_URL, sslmode='require',
-                            cursor_factory=psycopg2.extras.RealDictCursor)
-    return conn
+    return psycopg2.connect(
+        DATABASE_URL, sslmode='require',
+        cursor_factory=psycopg2.extras.RealDictCursor
+    )
 
 
 def query(sql, params=(), fetch=None, commit=False):
-    """Small helper so route code stays close to the original shape.
-    fetch: None | 'one' | 'all'."""
     conn = get_db()
     try:
         with conn.cursor() as cur:
             cur.execute(sql, params)
-            out = None
-            if fetch == 'one':
-                out = cur.fetchone()
-            elif fetch == 'all':
-                out = cur.fetchall()
+            out = cur.fetchone() if fetch == 'one' else cur.fetchall() if fetch == 'all' else None
         if commit:
             conn.commit()
         return out
@@ -51,8 +41,7 @@ def init_db():
         with conn.cursor() as cur:
             cur.execute('CREATE TABLE IF NOT EXISTS users (name TEXT PRIMARY KEY)')
             cur.execute('ALTER TABLE users ADD COLUMN IF NOT EXISTS pin_hash TEXT')
-            cur.execute('CREATE TABLE IF NOT EXISTS user_data ('
-                        'name TEXT PRIMARY KEY, data JSONB)')
+            cur.execute('CREATE TABLE IF NOT EXISTS user_data (name TEXT PRIMARY KEY, data JSONB)')
             cur.execute('CREATE TABLE IF NOT EXISTS sessions ('
                         'token TEXT PRIMARY KEY, '
                         'user_name TEXT NOT NULL REFERENCES users(name) ON DELETE CASCADE, '
@@ -65,10 +54,7 @@ def init_db():
 if DATABASE_URL:
     init_db()
 
-
 ADMIN_KEY = os.environ.get('ADMIN_KEY', '')
-
-# Comma-separated usernames that get in-app admin powers, e.g. "Sumit"
 ADMIN_USERS = {n.strip().lower() for n in os.environ.get('ADMIN_USERS', '').split(',') if n.strip()}
 
 
@@ -77,8 +63,6 @@ def is_admin_user(name):
 
 
 def load_json(value):
-    """user_data.data is JSONB, so psycopg2 hands back a dict already.
-    Older rows migrated from SQLite may still be plain text."""
     if isinstance(value, (dict, list)):
         return value
     return json.loads(value)
@@ -103,10 +87,8 @@ def extract_token(req):
     auth = req.headers.get('Authorization', '')
     if auth.startswith('Bearer '):
         return auth.split(' ', 1)[1].strip()
-    return (req.headers.get('X-Auth-Token')
-            or req.args.get('auth_token')
-            or (req.get_json(silent=True) or {}).get('auth_token')
-            or '').strip()
+    return (req.headers.get('X-Auth-Token') or req.args.get('auth_token')
+            or (req.get_json(silent=True) or {}).get('auth_token') or '').strip()
 
 
 def create_session(user_name):
@@ -130,21 +112,126 @@ def current_user_from_request(req):
         return None
     row = query('SELECT user_name FROM sessions WHERE token=%s AND expires_at > NOW()',
                 (token,), fetch='one')
-    if not row:
-        return None
-    return row['user_name']
+    return row['user_name'] if row else None
 
 
 def is_admin_request(req):
-    """Checks a secret key set only in Render's environment settings —
-    never committed to the repo. If ADMIN_KEY isn't set at all, admin
-    routes stay locked (fail closed, not open)."""
-    if is_admin_user(current_user_from_request(req)):
+    requester = current_user_from_request(req)
+    if is_admin_user(requester):
         return True
     if not ADMIN_KEY:
         return False
     supplied = req.args.get('admin_key') or (req.get_json(silent=True) or {}).get('admin_key')
     return supplied == ADMIN_KEY
+
+
+def day_entry_stats(entry):
+    tasks = entry.get('tasks') or []
+    target = done = missed = 0
+    for task in tasks:
+        if not isinstance(task, dict):
+            continue
+        try:
+            t = max(1, min(99, int(task.get('target') or 1)))
+            d = max(0, int(task.get('done') or 0))
+            m = max(0, int(task.get('missed') or 0))
+        except (TypeError, ValueError):
+            continue
+        target += t
+        done += min(d, t)
+        missed += min(m, max(0, t - min(d, t)))
+    return {'target': target, 'done': done, 'missed': missed,
+            'logged': (done + missed) > 0,
+            'percent': round(done / target * 100) if target else None}
+
+
+def compute_streak(data, today=None):
+    """Consecutive intentionally logged days with at least one completion.
+    Unopened dates are neutral only for today; an older gap ends the streak."""
+    entries = data.get('dailyEntries') or {}
+    if today is None:
+        today = date.today()
+    elif isinstance(today, str):
+        try:
+            today = date.fromisoformat(today)
+        except ValueError:
+            today = date.today()
+    if not entries:
+        # Compatibility for friends who have not yet migrated their client data.
+        months = data.get('months') or {}
+        if not ((data.get('habits') or []) or any(data.get('monthHabits', {}).values())):
+            return 0
+        check = today
+        today_obj = (months.get(check.strftime('%Y-%m')) or {}).get(str(check.day))
+        if not (today_obj and any(v == 'done' for v in today_obj.values())):
+            check -= timedelta(days=1)
+        streak = 0
+        for offset in range(730):
+            day = check - timedelta(days=offset)
+            day_obj = (months.get(day.strftime('%Y-%m')) or {}).get(str(day.day))
+            if not day_obj or not any(v == 'done' for v in day_obj.values()):
+                break
+            streak += 1
+        return streak
+    key = today.isoformat()
+    if not (entries.get(key) and day_entry_stats(entries[key])['logged']):
+        today -= timedelta(days=1)
+    streak = 0
+    for offset in range(730):
+        day_key = (today - timedelta(days=offset)).isoformat()
+        entry = entries.get(day_key)
+        if not entry:
+            break
+        stats = day_entry_stats(entry)
+        if not stats['logged'] or stats['done'] <= 0:
+            break
+        streak += 1
+    return streak
+
+
+def compute_test_average(data):
+    pcts = []
+    for test in data.get('tests') or []:
+        try:
+            marks, total = float(test.get('marks')), float(test.get('total'))
+            if total > 0:
+                pcts.append(marks / total * 100)
+        except (TypeError, ValueError, AttributeError):
+            continue
+    return round(sum(pcts) / len(pcts)) if pcts else None
+
+
+def monthly_stats(data, month_key):
+    entries = data.get('dailyEntries') or {}
+    done = target = days = 0
+    if entries:
+        for day_key, entry in entries.items():
+            if not day_key.startswith(month_key):
+                continue
+            stats = day_entry_stats(entry)
+            if not stats['logged']:
+                continue
+            done += stats['done']
+            target += stats['target']
+            days += 1
+    else:
+        # Read-only compatibility for friends who have not signed in since
+        # the new client-side migration. Ignore old auto-filled misses: the
+        # legacy schema cannot tell those apart from manually marked misses.
+        habits_by_month = data.get('monthHabits') or {}
+        habits = habits_by_month.get(month_key) or data.get('habits') or []
+        month = (data.get('months') or {}).get(month_key) or {}
+        named_indices = [i for i, h in enumerate(habits)
+                         if isinstance(h, dict) and h.get('name')]
+        if named_indices:
+            for day_obj in month.values():
+                if not isinstance(day_obj, dict) or not any(v == 'done' for v in day_obj.values()):
+                    continue
+                days += 1
+                target += len(named_indices)
+                done += sum(1 for i in named_indices if day_obj.get(str(i)) == 'done')
+    return {'done': done, 'target': target, 'days': days,
+            'percent': round(done / target * 100) if target else 0}
 
 
 @app.route('/admin')
@@ -157,23 +244,30 @@ def admin_list_users():
     if not is_admin_request(request):
         return jsonify({'error': 'unauthorized'}), 401
     rows = query('SELECT u.name, u.pin_hash, d.data FROM users u '
-                 'LEFT JOIN user_data d ON d.name = u.name '
-                 'ORDER BY lower(u.name)', fetch='all')
+                 'LEFT JOIN user_data d ON d.name = u.name ORDER BY lower(u.name)', fetch='all')
     result = []
-    for r in rows:
-        habit_count = 0
-        logged_days = 0
-        if r['data'] is not None:
+    for row in rows:
+        task_names, logged_days = set(), 0
+        if row['data'] is not None:
             try:
-                d = load_json(r['data'])
-                habit_count = len([h for h in (d.get('habits') or [])
-                                   if isinstance(h, dict) and h.get('name')])
-                logged_days = sum(len(v) for v in (d.get('months') or {}).values())
-            except (ValueError, TypeError):
+                stored = load_json(row['data'])
+                daily = stored.get('dailyEntries') or {}
+                if daily:
+                    for entry in daily.values():
+                        stats = day_entry_stats(entry)
+                        if stats['logged']:
+                            logged_days += 1
+                        for task in entry.get('tasks') or []:
+                            if isinstance(task, dict) and task.get('name'):
+                                task_names.add(str(task['name']))
+                else:  # Legacy rows before the daily migration.
+                    task_names = {str(h.get('name')) for h in stored.get('habits') or []
+                                  if isinstance(h, dict) and h.get('name')}
+                    logged_days = sum(len(v) for v in (stored.get('months') or {}).values())
+            except (ValueError, TypeError, AttributeError):
                 pass
-        result.append({'name': r['name'], 'habit_count': habit_count,
-                       'logged_days': logged_days,
-                       'has_pin': bool(r.get('pin_hash'))})
+        result.append({'name': row['name'], 'habit_count': len(task_names),
+                       'logged_days': logged_days, 'has_pin': bool(row.get('pin_hash'))})
     return jsonify(result)
 
 
@@ -198,11 +292,7 @@ def admin_delete_user(name):
 
 @app.route('/.well-known/assetlinks.json')
 def assetlinks():
-    """Digital Asset Links file — proves to Android that this website and the
-    APK are owned by the same person, so the app opens with NO address bar
-    instead of the Custom-Tab-style browser chrome."""
-    return send_from_directory(app.static_folder, 'assetlinks.json',
-                               mimetype='application/json')
+    return send_from_directory(app.static_folder, 'assetlinks.json', mimetype='application/json')
 
 
 @app.route('/')
@@ -212,8 +302,6 @@ def index():
 
 @app.route('/api/users', methods=['GET', 'POST'])
 def users():
-    # Legacy endpoint kept closed so public pages never leak account names
-    # and old frontends cannot create name-only accounts anymore.
     if request.method == 'GET':
         return jsonify([])
     return jsonify({'error': 'Please update the app to the PIN login version'}), 410
@@ -222,23 +310,18 @@ def users():
 @app.route('/api/auth/login', methods=['POST'])
 def auth_login():
     payload = request.get_json(silent=True) or {}
-    name = clean_name(payload.get('name'))
-    pin = (payload.get('pin') or '').strip()
-
+    name, pin = clean_name(payload.get('name')), (payload.get('pin') or '').strip()
     if not name:
         return jsonify({'error': 'Name required'}), 400
     pin_error = validate_pin(pin)
     if pin_error:
         return jsonify({'error': pin_error}), 400
-
     conn = get_db()
     try:
         with conn.cursor() as cur:
             cur.execute('SELECT name, pin_hash FROM users WHERE name=%s', (name,))
             row = cur.fetchone()
-            created = False
-            migrated = False
-
+            created = migrated = False
             if row is None:
                 cur.execute('INSERT INTO users (name, pin_hash) VALUES (%s, %s)',
                             (name, generate_password_hash(pin)))
@@ -249,21 +332,13 @@ def auth_login():
                 migrated = True
             elif not check_password_hash(row['pin_hash'], pin):
                 return jsonify({'error': 'Incorrect PIN'}), 401
-
         conn.commit()
     finally:
         conn.close()
-
     token, expires_at = create_session(name)
-    return jsonify({
-        'ok': True,
-        'name': name,
-        'token': token,
-        'created': created,
-        'migrated': migrated,
-        'is_admin': is_admin_user(name),
-        'expires_at': expires_at.isoformat() + 'Z'
-    })
+    return jsonify({'ok': True, 'name': name, 'token': token, 'created': created,
+                    'migrated': migrated, 'is_admin': is_admin_user(name),
+                    'expires_at': expires_at.isoformat() + 'Z'})
 
 
 @app.route('/api/auth/change-pin', methods=['POST'])
@@ -272,8 +347,7 @@ def change_pin():
     if not name:
         return jsonify({'error': 'unauthorized'}), 401
     payload = request.get_json(silent=True) or {}
-    old_pin = (payload.get('old_pin') or '').strip()
-    new_pin = (payload.get('new_pin') or '').strip()
+    old_pin, new_pin = (payload.get('old_pin') or '').strip(), (payload.get('new_pin') or '').strip()
     err = validate_pin(new_pin)
     if err:
         return jsonify({'error': 'New ' + err[0].lower() + err[1:]}), 400
@@ -300,133 +374,47 @@ def user_data():
     name = current_user_from_request(request)
     if not name:
         return jsonify({'error': 'unauthorized'}), 401
-
     if request.method == 'POST':
-        payload = request.get_json(silent=True) or {}
+        payload = request.get_json(silent=True)
+        if not isinstance(payload, dict):
+            return jsonify({'error': 'Invalid data payload'}), 400
         query('INSERT INTO user_data (name, data) VALUES (%s, %s) '
               'ON CONFLICT (name) DO UPDATE SET data = EXCLUDED.data',
               (name, json.dumps(payload)), commit=True)
         return jsonify({'ok': True})
-
     row = query('SELECT data FROM user_data WHERE name=%s', (name,), fetch='one')
     if row and row['data'] is not None:
         try:
             return jsonify(load_json(row['data']))
         except (ValueError, TypeError):
             pass
-    return jsonify({'habits': [], 'months': {}, 'dailyTargets': {}, 'tests': []})
-
-
-def current_month_key():
-    now = datetime.now()
-    return '%d-%02d' % (now.year, now.month)
-
-
-def compute_streak(d):
-    """Consecutive days (ending today or yesterday) where at least one
-    habit was marked done. Walks real calendar days across month
-    boundaries, unlike a single month's view."""
-    habits = d.get('habits') or []
-    months = d.get('months') or {}
-    if not habits:
-        return 0
-    today = datetime.now().date()
-    streak = 0
-    day = today
-    first_check = True
-    while True:
-        mkey = '%d-%02d' % (day.year, day.month)
-        day_obj = (months.get(mkey) or {}).get(str(day.day))
-        if day_obj is None:
-            if first_check:
-                # today may not be logged yet — don't break the streak on that alone
-                first_check = False
-                day = day - timedelta(days=1)
-                continue
-            break
-        first_check = False
-        if any(v == 'done' for v in day_obj.values()):
-            streak += 1
-            day = day - timedelta(days=1)
-        else:
-            break
-    return streak
-
-
-def compute_test_average(d):
-    """Average score-% across all logged tests. Returns None if no tests
-    yet, so the frontend can hide the stat rather than show a fake 0%."""
-    tests = d.get('tests') or []
-    pcts = []
-    for t in tests:
-        try:
-            marks = float(t.get('marks'))
-            total = float(t.get('total'))
-            if total > 0:
-                pcts.append((marks / total) * 100)
-        except (TypeError, ValueError):
-            continue
-    if not pcts:
-        return None
-    return round(sum(pcts) / len(pcts))
+    return jsonify({'dailyEntries': {}, 'tests': [], 'goals': []})
 
 
 @app.route('/api/friends')
 def friends():
-    """Returns only aggregate stats per person — % of habits completed on
-    logged days this month (same metric as their own "This Month" donut),
-    current streak, and test average. Never exposes habit names, notes,
-    day-by-day logs, or test subjects/topics/mistakes."""
     auth_name = current_user_from_request(request)
     if not auth_name:
         return jsonify({'error': 'unauthorized'}), 401
-
+    month_key = request.args.get('month') or datetime.now().strftime('%Y-%m')
+    today = request.args.get('today')
     exclude = clean_name(request.args.get('exclude')) or auth_name
-    me = clean_name(request.args.get('me')) or auth_name
-    key = current_month_key()
     rows = query('SELECT name, data FROM user_data', fetch='all')
-
     result = []
     for row in rows:
-        if exclude and row['name'] == exclude:
-            continue
-        if row['data'] is None:
+        if row['name'] == exclude or row['data'] is None:
             continue
         try:
-            d = load_json(row['data'])
+            stored = load_json(row['data'])
         except (ValueError, TypeError):
             continue
-        habits = d.get('habits') or []
-        month_data = (d.get('months') or {}).get(key, {})
-
-        # Same metric as the frontend's own "This Month" donut: count only
-        # days with at least one 'done' (intentionally logged), then done
-        # vs missed across every habit on those days. This used to instead
-        # require a numeric per-habit target, which silently showed 0% for
-        # anyone who hadn't set targets — even if their own donut showed a
-        # healthy percentage from ticking habits normally.
-        done = 0
-        missed = 0
-        for day_entries in month_data.values():
-            if not any(v == 'done' for v in day_entries.values()):
-                continue
-            for h_idx in range(len(habits)):
-                if day_entries.get(str(h_idx)) == 'done':
-                    done += 1
-                else:
-                    missed += 1
-
-        total = done + missed
-        overall = round((done / total) * 100) if total else 0
-        result.append({
-            'name': row['name'],
-            'percent': overall,
-            'streak': compute_streak(d),
-            'test_avg': compute_test_average(d),
-            'you': bool(me) and row['name'] == me,
-        })
-
-    result.sort(key=lambda x: -x['percent'])
+        # Legacy accounts are migrated by the client on their next sign-in.
+        # Until then, report zero rather than misread their old monthly schema.
+        stats = monthly_stats(stored, month_key)
+        result.append({'name': row['name'], 'percent': stats['percent'],
+                       'streak': compute_streak(stored, today),
+                       'test_avg': compute_test_average(stored), 'you': row['name'] == auth_name})
+    result.sort(key=lambda item: -item['percent'])
     return jsonify(result)
 
 
