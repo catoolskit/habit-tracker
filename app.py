@@ -6,7 +6,6 @@ import json
 import secrets
 from datetime import datetime, timedelta, date
 from werkzeug.security import generate_password_hash, check_password_hash
-from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 
 app = Flask(__name__)
 
@@ -56,7 +55,6 @@ if DATABASE_URL:
     init_db()
 
 ADMIN_KEY = os.environ.get('ADMIN_KEY', '')
-ADMIN_TOKEN_SECRET = os.environ.get('ADMIN_TOKEN_SECRET') or os.environ.get('SECRET_KEY') or ADMIN_KEY
 ADMIN_USERS = {n.strip().lower() for n in os.environ.get('ADMIN_USERS', '').split(',') if n.strip()}
 
 
@@ -118,20 +116,13 @@ def current_user_from_request(req):
 
 
 def is_admin_request(req):
-    """Admin API access requires a short-lived signed token from /api/admin/login."""
-    if not ADMIN_KEY or not ADMIN_TOKEN_SECRET:
+    requester = current_user_from_request(req)
+    if is_admin_user(requester):
+        return True
+    if not ADMIN_KEY:
         return False
-    auth = req.headers.get('Authorization', '')
-    token = auth.split(' ', 1)[1].strip() if auth.startswith('Bearer ') else ''
-    if not token:
-        token = req.headers.get('X-Admin-Token', '')
-    if not token:
-        return False
-    try:
-        payload = URLSafeTimedSerializer(ADMIN_TOKEN_SECRET, salt='habit-admin').loads(token, max_age=3600)
-        return payload.get('admin') is True
-    except (BadSignature, SignatureExpired, AttributeError):
-        return False
+    supplied = req.args.get('admin_key') or (req.get_json(silent=True) or {}).get('admin_key')
+    return supplied == ADMIN_KEY
 
 
 def day_entry_stats(entry):
@@ -245,39 +236,7 @@ def monthly_stats(data, month_key):
 
 @app.route('/admin')
 def admin_page():
-    response = app.make_response(render_template('admin.html'))
-    response.headers['Cache-Control'] = 'no-store'
-    return response
-
-
-@app.route('/api/admin/login', methods=['POST'])
-def admin_login():
-    if not ADMIN_KEY or not ADMIN_TOKEN_SECRET:
-        return jsonify({'error': 'Admin access is not configured. Set ADMIN_KEY and ADMIN_TOKEN_SECRET in Render.'}), 503
-    payload = request.get_json(silent=True) or {}
-    supplied = str(payload.get('password') or '')
-    if not secrets.compare_digest(supplied, ADMIN_KEY):
-        return jsonify({'error': 'Incorrect admin password.'}), 401
-    token = URLSafeTimedSerializer(ADMIN_TOKEN_SECRET, salt='habit-admin').dumps({'admin': True})
-    return jsonify({'ok': True, 'token': token, 'expires_in': 3600})
-
-
-@app.route('/api/admin/users/<name>/pin', methods=['POST'])
-def admin_reset_pin(name):
-    if not is_admin_request(request):
-        return jsonify({'error': 'unauthorized'}), 401
-    payload = request.get_json(silent=True) or {}
-    new_pin = str(payload.get('pin') or '').strip()
-    err = validate_pin(new_pin)
-    if err:
-        return jsonify({'error': err}), 400
-    row = query('SELECT name FROM users WHERE name=%s', (name,), fetch='one')
-    if not row:
-        return jsonify({'error': 'User not found.'}), 404
-    query('UPDATE users SET pin_hash=%s WHERE name=%s', (generate_password_hash(new_pin), name), commit=True)
-    # Revoke all existing sessions so the user signs in with the new PIN.
-    query('DELETE FROM sessions WHERE user_name=%s', (name,), commit=True)
-    return jsonify({'ok': True})
+    return render_template('admin.html')
 
 
 @app.route('/api/admin/users')
