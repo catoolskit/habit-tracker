@@ -80,6 +80,9 @@ jobs:
           fi
           ASSETLINKS_URL="${ANDROID_APP_URL%/}/.well-known/assetlinks.json"
           curl --fail --silent --show-error "$ASSETLINKS_URL" -o /tmp/assetlinks.json
+          echo "Release package: $ANDROID_APPLICATION_ID"
+          echo "Release certificate SHA-256: $CERT_SHA256"
+          cat /tmp/assetlinks.json
           EXPECTED_PACKAGE="$ANDROID_APPLICATION_ID" EXPECTED_CERT="$CERT_SHA256" python - <<'PY'
           import json, os, sys
           with open('/tmp/assetlinks.json', encoding='utf-8') as f:
