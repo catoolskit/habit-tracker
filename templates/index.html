@@ -186,9 +186,12 @@ function renderGoals(){
     const remaining=Math.max(0,target-progress);
 
     return `<div style="padding:12px 0;border-bottom:1px solid var(--line)">
-      <div style="display:flex;justify-content:space-between;gap:8px">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
         <strong>${esc(g.name)}</strong>
-        <button class="btn ghost small" data-goal-delete="${i}">Remove</button>
+        <div style="display:flex;gap:5px">
+          <button class="btn secondary small" data-goal-edit="${i}">Edit</button>
+          <button class="btn ghost small" data-goal-delete="${i}">Remove</button>
+        </div>
       </div>
       <div class="muted" style="font-size:11px;margin:4px 0">
         ${progress} / ${target} completed · ${p}% · ${remaining} remaining
@@ -200,6 +203,19 @@ function renderGoals(){
     </div>`;
   }).join('');
 
+  list.querySelectorAll('[data-goal-edit]').forEach(b=>b.onclick=()=>{
+    const i=Number(b.dataset.goalEdit);
+    const g=data.goals[i];
+    $('goalName').value=g.name;
+    $('goalTarget').value=g.target;
+    $('goalProgress').value=Number(g.progress)||0;
+    $('goalDate').value=g.dueDate||'';
+    $('goalModal').dataset.editingIndex=i;
+    $('goalModal').querySelector('h3').textContent='Edit long-term goal';
+    $('saveGoalBtn').textContent='Update goal';
+    openModal('goalModal');
+  });
+
   list.querySelectorAll('[data-goal-delete]').forEach(b=>b.onclick=()=>{
     data.goals.splice(Number(b.dataset.goalDelete),1);
     saveData();
@@ -207,7 +223,32 @@ function renderGoals(){
     renderToday();
   });
 }
-function saveGoal(){const name=$('goalName').value.trim(),target=Number($('goalTarget').value);if(!name||target<1){toast('Enter a goal name and target.');return}data.goals.push({id:'goal-'+Date.now(),name,target,progress:0,dueDate:$('goalDate').value||''});saveData();closeModal('goalModal');renderGoals();renderToday()}
+function saveGoal(){
+  const name=$('goalName').value.trim();
+  const target=Number($('goalTarget').value);
+  const progress=Number($('goalProgress').value)||0;
+  const modal=$('goalModal');
+  const editIndex=modal.dataset.editingIndex;
+
+  if(!name||target<1||progress<0||progress>target){
+    toast('Check goal name, target and completed quantity.');
+    return;
+  }
+
+  if(editIndex!==undefined){
+    data.goals[Number(editIndex)]={...data.goals[Number(editIndex)],name,target,progress,dueDate:$('goalDate').value||''};
+    delete modal.dataset.editingIndex;
+  }else{
+    data.goals.push({id:'goal-'+Date.now(),name,target,progress,dueDate:$('goalDate').value||''});
+  }
+
+  modal.querySelector('h3').textContent='Long-term goal';
+  $('saveGoalBtn').textContent='Save goal';
+  saveData();
+  closeModal('goalModal');
+  renderGoals();
+  renderToday();
+  }
 function renderCountdown(){   const c=data.countdown;   const summary=!c||!c.date?'Add an important date to count down to.':c.name||'Important date';   const display=!c||!c.date?'—':(()=>{     const diff=Math.ceil((new Date(c.date+'T00:00:00')-new Date())/86400000);     return diff>0?`${diff} day${diff===1?'':'s'} to go`:diff===0?'Today is the day!':'Date passed';   })();    $('countdownDisplay').textContent=display;   $('countdownSummary').textContent=summary;   $('mobileCountdownDisplay').textContent=display;   $('mobileCountdownSummary').textContent=summary; }
 function openCountdown(){const c=data.countdown||{};$('countdownName').value=c.name||'';$('countdownDate').value=c.date||'';$('countdownTime').value=c.time||'09:00';openModal('countdownModal')}
 function saveCountdown(){const date=$('countdownDate').value;if(!date){toast('Choose a date first.');return}data.countdown={name:$('countdownName').value.trim(),date,time:$('countdownTime').value||'09:00'};saveData();closeModal('countdownModal');renderCountdown()}
