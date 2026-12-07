@@ -234,28 +234,32 @@ function renderInsightWeek(month){
   }
 
   $('insightWeekDetail').innerHTML=`
-    <div style="overflow-x:auto">
-      <table style="width:100%;border-collapse:collapse;text-align:center">
-        <thead><tr>
-          <th style="padding:8px">Week</th>
-          ${weekdays.map(d=>`<th style="padding:8px">${d}</th>`).join('')}
-        </tr></thead>
-        <tbody>
-          ${weeks.map((week,index)=>`
-            <tr>
-              <td style="padding:8px;white-space:nowrap"><b>Week ${index+1}</b></td>
-              ${week.map(date=>{
-                if(!date)return '<td style="padding:8px;color:var(--muted)">—</td>';
+    <div style="display:grid;gap:14px">
+      ${weeks.map((week,index)=>{
+        const validDates=week.filter(Boolean);
+        const first=validDates[0]?.slice(-2);
+        const last=validDates[validDates.length-1]?.slice(-2);
+
+        return `
+          <div>
+            <div style="font-weight:700;font-size:13px;margin-bottom:8px">
+              Week ${index+1}
+              <span class="muted" style="font-weight:400">· ${first}–${last}</span>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px">
+              ${week.map((date,i)=>{
+                if(!date)return '<div></div>';
                 const p=dateStatus(date);
-                return `<td style="padding:8px">
-                  <div style="font-weight:700">${p===null?'—':p+'%'}</div>
-                  <small class="muted">${Number(date.slice(-2))}</small>
-                </td>`;
+                return `
+                  <div style="min-width:0;text-align:center;background:var(--surface-2);border-radius:9px;padding:8px 2px">
+                    <div style="font-size:10px;color:var(--muted)">${weekdays[i]}</div>
+                    <div style="font-size:13px;font-weight:800;margin:5px 0">${p===null?'—':p+'%'}</div>
+                    <div style="font-size:10px;color:var(--muted)">${Number(date.slice(-2))}</div>
+                  </div>`;
               }).join('')}
-            </tr>
-          `).join('')}
-        </tbody>
-      </table>
+            </div>
+          </div>`;
+      }).join('')}
     </div>`;
 
   $('weekSummaryText').textContent=
