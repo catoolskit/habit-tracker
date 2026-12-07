@@ -248,12 +248,12 @@ while(day<=daysInMonth){
               Week ${index+1}
               <span class="muted" style="font-weight:400">· ${first}–${last}</span>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px">
+            <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;width:100%;min-width:0">
               ${week.map((date,i)=>{
                 if(!date)return '<div></div>';
                 const p=dateStatus(date);
                 return `
-                  <div style="min-width:0;text-align:center;background:var(--surface-2);border-radius:9px;padding:8px 2px">
+                  <div style="width:100%;min-width:0;overflow:hidden;text-align:center;background:var(--surface-2);border-radius:9px;padding:8px 1px">
                     <div style="font-size:10px;color:var(--muted)">${weekdays[i]}</div>
                     <div style="font-size:13px;font-weight:800;margin:5px 0">${p===null?'—':p+'%'}</div>
                     <div style="font-size:10px;color:var(--muted)">${Number(date.slice(-2))}</div>
