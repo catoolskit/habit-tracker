@@ -1,2 +1,2 @@
-Habit Tracker Android 1.1.0
-Build 7
+Habit Tracker Android 1.2.0
+Build 8
