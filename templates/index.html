@@ -32,8 +32,16 @@
 <div class="card"><div class="section-head"><div><h2>Daily reminder</h2><p>Choose a daily check-in time. Notifications require permission and the app to be active.</p></div></div><div class="tools-list"><div class="tool-row"><label for="reminderTime">Reminder time</label><input type="time" id="reminderTime" value="20:00"></div><div class="tool-row"><label for="reminderEnabled">Enable reminder</label><input class="toggle" type="checkbox" id="reminderEnabled"></div></div><div class="muted" id="reminderStatus" style="font-size:10px;margin-top:9px"></div></div>
 <div class="card countdown-card"><div class="section-head"><div><h2>Countdown</h2><p id="countdownSummary">Add an important date to count down to.</p></div><button class="btn secondary small" id="editCountdownBtn">Edit</button></div><div id="countdownDisplay" style="font:800 18px Manrope;color:var(--accent)">—</div></div></aside></div></section>
 <section class="view" id="view-insights"><div class="insights-toolbar" style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-bottom:16px"><label for="insightMonthPicker" style="font-weight:700;color:var(--muted)">Report month</label><input type="month" id="insightMonthPicker" class="btn" style="background:var(--accent);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:700;color-scheme:dark"></div><div class="insights-kpis"><div class="card kpi"><div class="kpi-label">This month</div><div class="kpi-value" id="insightMonthPct">—</div><div class="kpi-note">completion rate</div></div><div class="card kpi"><div class="kpi-label">Occurrences done</div><div class="kpi-value" id="insightDone">0</div><div class="kpi-note">completed task counts</div></div><div class="card kpi"><div class="kpi-label">Days logged</div><div class="kpi-value" id="insightDays">0</div><div class="kpi-note">days with activity</div></div><div class="card kpi"><div class="kpi-label">Best day</div><div class="kpi-value" id="insightBest">—</div><div class="kpi-note" id="insightBestNote">no data yet</div></div></div>
-<div class="insight-grid"><div class="card"><div class="section-head"><div><h2>Monthly progress</h2><p>Daily completion percentage for the selected month.</p></div></div><svg class="chart-area" id="monthChart" viewBox="0 0 720 250" preserveAspectRatio="none" role="img" aria-label="Daily completion chart"></svg><div class="chart-legend"><span><i class="chart-key" style="background:var(--accent)"></i>This month</span><span class="compare-note" id="monthCompareText"></span></div></div><div class="card"><div class="section-head"><div><h2>Week summary</h2><p>Completion by day this week.</p></div></div><div class="week-detail" id="insightWeekDetail"></div><div class="compare-note" id="weekSummaryText" style="margin-top:14px"></div></div></div>
-<div class="card"><div class="section-head"><div><h2>Weekly consistency</h2><p>One coloured cell per day. Grey means no activity was recorded.</p></div></div><div class="week-grid" id="insightWeekGrid"></div></div>
+<div class="insight-grid"><div class="card"><div class="section-head"><div><h2>Monthly progress</h2><p>Daily completion percentage for the selected month.</p></div></div><svg class="chart-area" id="monthChart" viewBox="0 0 720 250" preserveAspectRatio="none" role="img" aria-label="Daily completion chart"></svg><div class="chart-legend"><span><i class="chart-key" style="background:var(--accent)"></i>This month</span><span class="compare-note" id="monthCompareText"></span></div></div><div class="card"><div class="section-head"><div><h2>Week summary</h2><p>Average completion by weekday across the selected month.</p></div></div><div class="week-detail" id="insightWeekDetail"></div><div class="compare-note" id="weekSummaryText" style="margin-top:14px"></div></div></div>
+<div class="card">
+  <div class="section-head">
+    <div>
+      <h2>Monthly habit consistency</h2>
+      <p>Completion percentage for each habit during the selected month.</p>
+    </div>
+  </div>
+  <div id="insightHabitConsistency"></div>
+</div>
 <div class="card" id="legacyStreakCard"><div class="section-head"><div><h2>Original habit streak history</h2><p>Old monthly 🔥 completed and ❄️ missed streaks are retained as an archive. Old ❄️ values may include auto-filled misses; new daily task streaks are shown beside each task.</p></div></div><div id="legacyStreakList" class="legacy-streak-list"></div></div>
 </section>
 <section class="view" id="view-friends"><div class="section-head"><div><h2>Friends leaderboard</h2><p>Monthly completion rate, active-day streak and test average. Your task names and notes are never shared.</p></div><button class="btn secondary small" id="refreshFriendsBtn">Refresh</button></div><div id="friendsList" class="friend-grid"></div></section>
@@ -150,9 +158,94 @@ function renderLegacyStreaks(){
   card.classList.remove('hidden');
   list.innerHTML=rows.length?rows.join(''):'<p class="muted">No consecutive legacy streaks to display. New daily entries are tracked separately.</p>';
 }
-function renderInsights(){renderLegacyStreaks();const month=$('insightMonthPicker').value||monthKeyFromDate(selectedDate);const m=monthStats(month);$('insightMonthPct').textContent=m.pct===null?'—':m.pct+'%';$('insightDone').textContent=m.done;$('insightDays').textContent=m.days;$('insightBest').textContent=m.best?m.best.pct+'%':'—';$('insightBestNote').textContent=m.best?dateLabel(m.best.date,{day:'numeric',month:'short'}):'no logged days yet';renderMonthChart(month);renderInsightWeek();const prevDate=parseDate(month+'-01');prevDate.setMonth(prevDate.getMonth()-1);const prev=monthStats(localDateString(prevDate).slice(0,7));let cmp='';if(m.pct!==null&&prev.pct!==null){const diff=m.pct-prev.pct;cmp=`${diff>0?'+':''}${diff} percentage points vs ${prevDate.toLocaleDateString(undefined,{month:'long'})}`}else cmp='Previous-month comparison appears once both months have logged data.';$('monthCompareText').textContent=cmp;}
+function renderInsights(){renderLegacyStreaks();const month=$('insightMonthPicker').value||monthKeyFromDate(selectedDate);const m=monthStats(month);$('insightMonthPct').textContent=m.pct===null?'—':m.pct+'%';$('insightDone').textContent=m.done;$('insightDays').textContent=m.days;$('insightBest').textContent=m.best?m.best.pct+'%':'—';$('insightBestNote').textContent=m.best?dateLabel(m.best.date,{day:'numeric',month:'short'}):'no logged days yet';renderMonthChart(month);renderInsightWeek(month);const prevDate=parseDate(month+'-01');prevDate.setMonth(prevDate.getMonth()-1);const prev=monthStats(localDateString(prevDate).slice(0,7));let cmp='';if(m.pct!==null&&prev.pct!==null){const diff=m.pct-prev.pct;cmp=`${diff>0?'+':''}${diff} percentage points vs ${prevDate.toLocaleDateString(undefined,{month:'long'})}`}else cmp='Previous-month comparison appears once both months have logged data.';$('monthCompareText').textContent=cmp;}
 function renderMonthChart(month){const svg=$('monthChart');svg.innerHTML='';const [y,m]=month.split('-').map(Number),days=new Date(y,m,0).getDate(),W=720,H=250,L=35,R=12,T=15,B=30,iw=W-L-R,ih=H-T-B;const ns='http://www.w3.org/2000/svg';const add=(tag,attrs,parent=svg)=>{const e=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));parent.appendChild(e);return e};[0,25,50,75,100].forEach(v=>{const yy=T+ih-(v/100)*ih;add('line',{x1:L,y1:yy,x2:W-R,y2:yy,stroke:'#e8edf3','stroke-width':1});add('text',{x:L-8,y:yy+4,'text-anchor':'end','font-size':10,fill:'#8995a5'}).textContent=v+'%' });const pts=[];for(let d=1;d<=days;d++){const key=`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`,p=dateStatus(key);if(p===null)continue;pts.push({x:L+(d-1)/(Math.max(1,days-1))*iw,y:T+ih-(p/100)*ih,p,d})}if(pts.length){const path=pts.map((p,i)=>(i?'L':'M')+p.x+','+p.y).join(' ');add('path',{d:path,fill:'none',stroke:'#2563eb','stroke-width':3,'stroke-linecap':'round','stroke-linejoin':'round'});pts.forEach(p=>add('circle',{cx:p.x,cy:p.y,r:4,fill:'#2563eb',stroke:'#fff','stroke-width':2}));}else add('text',{x:W/2,y:H/2,'text-anchor':'middle','font-size':13,fill:'#8995a5'}).textContent='No activity logged for this month yet';[1,5,10,15,20,25,days].filter((v,i,a)=>v<=days&&a.indexOf(v)===i).forEach(d=>add('text',{x:L+(d-1)/(Math.max(1,days-1))*iw,y:H-7,'text-anchor':'middle','font-size':10,fill:'#8995a5'}).textContent=d)}
-function renderInsightWeek(){const d=selectedDate,start=parseDate(d);start.setDate(start.getDate()-((start.getDay()+6)%7));const dates=Array.from({length:7},(_,i)=>localDateString(new Date(start.getFullYear(),start.getMonth(),start.getDate()+i)));$('insightWeekDetail').innerHTML=dates.map(k=>{const p=dateStatus(k);return`<div class="day-detail"><small>${parseDate(k).toLocaleDateString(undefined,{weekday:'short'})}</small><b>${p===null?'—':p+'%'}</b><div class="tiny-bar"><span style="width:${p??0}%"></span></div></div>`}).join('');$('insightWeekGrid').innerHTML=dates.map(k=>{const p=dateStatus(k);return`<div class="week-day"><span>${parseDate(k).toLocaleDateString(undefined,{weekday:'short'})}</span><span class="week-cell ${statusClass(p)}">${p===null?'·':p+'%'}</span><small>${parseDate(k).getDate()}</small></div>`}).join('');const values=dates.map(dateStatus).filter(v=>v!==null);$('weekSummaryText').textContent=values.length?`${values.length} of 7 days logged · average ${Math.round(values.reduce((a,b)=>a+b,0)/values.length)}% completion.`:'No activity logged this week yet.'}
+
+function renderInsightWeek(month){
+  month=month||$('insightMonthPicker').value||monthKeyFromDate(selectedDate);
+
+  const dates=Object.keys(data.dailyEntries||{})
+    .filter(k=>k.startsWith(month))
+    .sort();
+
+  const weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const weekdayStats=weekdays.map(()=>({total:0,count:0}));
+  const habits=new Map();
+  let monthlyTotal=0,monthlyDays=0;
+
+  dates.forEach(date=>{
+    const entry=data.dailyEntries[date];
+    if(!entry)return;
+
+    const pct=dateStatus(date);
+
+    if(pct!==null){
+      const dayIndex=(parseDate(date).getDay()+6)%7;
+      weekdayStats[dayIndex].total+=pct;
+      weekdayStats[dayIndex].count++;
+      monthlyTotal+=pct;
+      monthlyDays++;
+    }
+
+    (Array.isArray(entry.tasks)?entry.tasks:[]).forEach(task=>{
+      if(!task||typeof task!=='object')return;
+
+      const name=String(task.name||task.title||task.text||task.label||'Unnamed habit').trim();
+      const key=task.id?'id:'+String(task.id):'name:'+name.toLowerCase();
+
+      if(!habits.has(key)){
+        habits.set(key,{name,done:0,target:0,days:0});
+      }
+
+      const habit=habits.get(key);
+      const st=taskStats(task);
+      const recorded=st.accounted>0||!!entry.autoMissed;
+
+      if(recorded){
+        habit.done+=st.done;
+        habit.target+=st.target;
+        habit.days++;
+
+        // Automatically missed historical days count as 0% completion.
+        if(entry.autoMissed&&st.accounted===0){
+          habit.done+=0;
+        }
+      }
+    });
+  });
+
+  $('insightWeekDetail').innerHTML=weekdayStats.map((s,i)=>{
+    const p=s.count?Math.round(s.total/s.count):null;
+    return `<div class="day-detail">
+      <small>${weekdays[i]}</small>
+      <b>${p===null?'—':p+'%'}</b>
+      <div class="tiny-bar"><span style="width:${p??0}%"></span></div>
+      <small>${s.count} logged</small>
+    </div>`;
+  }).join('');
+
+  const average=monthlyDays?Math.round(monthlyTotal/monthlyDays):null;
+
+  $('weekSummaryText').textContent=monthlyDays
+    ? `${monthlyDays} logged days in ${month} · average ${average}% completion.`
+    : 'No recorded activity for this month yet.';
+
+  const habitList=Array.from(habits.values()).sort((a,b)=>a.name.localeCompare(b.name));
+
+  $('insightHabitConsistency').innerHTML=habitList.length
+    ? habitList.map(h=>{
+        const p=h.target?Math.round(h.done/h.target*100):null;
+        return `<div style="margin-bottom:18px">
+          <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:7px">
+            <strong>${esc(h.name)}</strong>
+            <strong>${p===null?'—':p+'%'}</strong>
+          </div>
+          <div class="tiny-bar"><span style="width:${p??0}%"></span></div>
+          <small class="muted">${h.days} recorded days · ${h.done}/${h.target} completed</small>
+        </div>`;
+      }).join('')
+    : '<p class="muted">No habits found for this month yet.</p>';
+}
 function activateView(view){if(view==='admin'&&!adminToken){toast('Sign in as administrator first.');view='profile'}document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+view));document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));const labels={today:['Today','Small actions. Consistent progress.'],insights:['Insights','See the pattern, not just the individual days.'],friends:['Friends','A little friendly accountability.'],tests:['Tests','Keep your scores and revision notes together.'],profile:['My Profile','Your account and app settings.'],admin:['Administrator','Manage accounts and access.']};$('greetingTitle').textContent=labels[view][0];$('greetingSub').textContent=labels[view][1];if(view==='insights')renderInsights();if(view==='friends')loadFriends();if(view==='tests')renderTests();if(view==='admin')loadAdmin();window.scrollTo({top:0,behavior:'smooth'})}
 function startApp(){document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>activateView(b.dataset.view)));$('dayPicker').addEventListener('change',e=>{if(e.target.value){selectedDate=e.target.value;ensureDailyEntry(selectedDate);renderToday();if($('view-insights').classList.contains('active'))renderInsights()}});$('prevDateBtn').onclick=()=>changeDate(-1);$('nextDateBtn').onclick=()=>changeDate(1);$('todayBtn').onclick=()=>{selectedDate=localDateString(new Date());ensureDailyEntry(selectedDate);renderToday()};$('addTaskBtn').onclick=()=>{$('addTaskRow').classList.remove('hidden');$('newTaskName').focus()};$('cancelAddTask').onclick=()=>{$('addTaskRow').classList.add('hidden');$('newTaskName').value=''};$('confirmAddTask').onclick=addTask;$('newTaskName').addEventListener('keydown',e=>{if(e.key==='Enter')addTask()});$('taskList').addEventListener('click',taskClick);$('taskList').addEventListener('change',taskChange);$('weekGrid').addEventListener('click',e=>{const b=e.target.closest('[data-date]');if(b){selectedDate=b.dataset.date;ensureDailyEntry(selectedDate);renderToday()}});$('insightMonthPicker').value=monthKeyFromDate(selectedDate);$('insightMonthPicker').addEventListener('change',renderInsights);$('refreshFriendsBtn').onclick=loadFriends;$('addTestBtn').onclick=()=>openModal('testModal');$('saveTestBtn').onclick=saveTest;$('testSubjectFilter').onchange=renderTestList;$('mistakesOnly').onchange=renderTestList;$('exportTestsBtn').onclick=exportTestsPDF;$('toggleGoalsBtn').onclick=()=>{$('goalsPanel').classList.toggle('hidden');$('toggleGoalsBtn').textContent=$('goalsPanel').classList.contains('hidden')?'Show goals':'Hide goals';renderGoals()};$('addGoalBtn').onclick=()=>{editingGoalId=null;$('goalName').value='';$('goalTarget').value=100;$('goalDate').value='';openModal('goalModal')};$('saveGoalBtn').onclick=saveGoal;$('editCountdownBtn').onclick=openCountdown;$('mobileEditCountdownBtn').onclick=openCountdown;$('mobileEditCountdownBtn').onclick=openCountdown;$('saveCountdownBtn').onclick=saveCountdown;$('removeCountdownBtn').onclick=removeCountdown;$('reminderTime').value=localStorage.getItem('habitTrackerReminderTime')||'20:00';$('reminderEnabled').checked=localStorage.getItem('habitTrackerReminderEnabled')==='true';$('reminderTime').onchange=saveReminder;$('reminderEnabled').onchange=saveReminder;$('profileExportBtn').onclick=exportData;$('profileChangePinBtn').onclick=()=>{['pinOld','pinNew','pinNew2'].forEach(id=>$(id).value='');$('pinModalMsg').textContent='';openModal('pinModal')};$('savePinBtn').onclick=changePin;$('profileLogoutBtn').onclick=()=>logout(true);$('profileTopBtn').onclick=()=>activateView('profile');$('adminSignInBtn').onclick=()=>{$('adminPassword').value='';$('adminLoginMessage').textContent='';openModal('adminLoginModal')};$('adminLoginSubmit').onclick=adminLogin;$('adminPassword').addEventListener('keydown',e=>{if(e.key==='Enter')adminLogin()});$('adminSignOutBtn').onclick=adminLogout;$('refreshAdminBtn').onclick=loadAdmin;document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeModal(b.dataset.close));renderToday();renderGoals();renderCountdown();checkReminder();setInterval(checkReminder,30000)}
 function changeDate(n){const next=addDays(selectedDate,n);if(next>localDateString(new Date()))return;selectedDate=next;ensureDailyEntry(selectedDate);renderToday()}
