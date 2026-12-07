@@ -325,225 +325,117 @@
 .legacy-streak-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}.legacy-streak-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}.streak-fire{color:#168653}.streak-cold{color:#64748b}.task-streak{display:inline-flex;align-items:center;margin-left:6px;font-size:11px;font-weight:700;white-space:nowrap}.streak-fire{color:#168653}.streak-cold{color:#64748b}.subject-mix{display:flex;align-items:center;gap:18px;flex-wrap:wrap;min-height:120px}.subject-donut{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;position:relative;flex:none}.subject-donut:before{content:'';position:absolute;inset:15px;border-radius:50%;background:#fff}.subject-donut span{position:relative;z-index:1;font:800 18px Manrope;text-align:center}.subject-donut small{display:block;font:500 9px 'DM Sans',sans-serif;color:var(--muted)}.subject-legend{display:grid;gap:7px}.subject-chip{display:flex;align-items:center;gap:7px;font-size:11px}.subject-dot{width:9px;height:9px;border-radius:50%;flex:none}.subject-averages{display:grid;gap:10px}.subject-average-row{display:grid;grid-template-columns:minmax(80px,150px) minmax(0,1fr) 42px;align-items:center;gap:10px;font-size:12px}.subject-average-track{height:8px;background:#edf1f5;border-radius:99px;overflow:hidden}.subject-average-track span{display:block;height:100%;border-radius:99px}.test-analytics{margin:0 0 16px}.profile-actions{display:flex;gap:10px;flex-wrap:wrap}.insights-toolbar input{min-width:175px}.view.hidden{display:none!important}
 .mobile-countdown{display:none}
 
-/* Dedicated clock-only fullscreen mode */
-.study-fullscreen-subject { display: none; }
+/* Study subject table: keep every column within the planner card */
+#view-study .study-card,
+#view-study .study-table-wrap { min-width: 0; max-width: 100%; }
+#view-study .study-table-wrap { overflow-x: auto; }
+#view-study .study-subject-table {
+  width: 100%; min-width: 0; table-layout: fixed; border-collapse: collapse;
+}
+#view-study .study-subject-table th,
+#view-study .study-subject-table td { min-width: 0; overflow-wrap: anywhere; }
+#view-study .study-subject-table th:first-child,
+#view-study .study-subject-table td:first-child { width: 27%; }
+#view-study .study-subject-table th:nth-child(2),
+#view-study .study-subject-table td:nth-child(2) { width: 15%; }
+#view-study .study-subject-table th:nth-child(3),
+#view-study .study-subject-table td:nth-child(3) { width: 18%; }
+#view-study .study-subject-table th:nth-child(4),
+#view-study .study-subject-table td:nth-child(4) { width: 24%; }
+#view-study .study-subject-table th:last-child,
+#view-study .study-subject-table td:last-child { width: 16%; }
+#view-study .study-subject-table td .btn { max-width: 100%; white-space: normal; }
+
+/* Normal Study Clock: compact, consistent controls without glow */
+#view-study .study-clock-actions { display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:9px; }
+#view-study .study-clock-actions .btn {
+  min-height:40px; padding:9px 15px; border-radius:10px;
+  box-shadow:none !important; filter:none !important; transform:none !important;
+  transition:background-color .18s ease, border-color .18s ease;
+}
+#view-study #studyClockStartBtn { background:#2563eb; color:#fff; border:1px solid #2563eb; }
+#view-study #studyClockPauseBtn { background:#f59e0b; color:#111827; border:1px solid #f59e0b; }
+#view-study #studyClockResumeBtn { background:#0d9488; color:#fff; border:1px solid #0d9488; }
+#view-study #studyClockFinishBtn { background:#168653; color:#fff; border:1px solid #168653; }
+#view-study #studyClockResetBtn { background:#fff0f0; color:#b83b48; border:1px solid #ffd6d9; }
+#view-study .study-clock-actions .btn:disabled { opacity:.42; cursor:not-allowed; }
+
+/* Fullscreen: black canvas, large clock, compact horizontal controls */
 #view-study .study-clock-card:fullscreen {
-  position: fixed;
-  inset: 0;
-  z-index: 2147483000;
-  width: 100vw;
-  width: 100dvw;
-  height: 100vh;
-  height: 100dvh;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: #000 !important;
-  color: #fff !important;
-  box-shadow: none;
-  display: flex;
-  align-items: stretch;
-  justify-content: stretch;
-  overflow: hidden;
+  position:fixed; inset:0; z-index:2147483000; width:100vw; height:100vh;
+  max-width:none; max-height:none; margin:0; padding:0; border:0; border-radius:0;
+  background:#000 !important; color:#fff !important; box-shadow:none;
+  display:flex; flex-direction:column; overflow:hidden;
 }
-
 #view-study .study-clock-card:fullscreen > .section-head,
-#view-study .study-clock-card:fullscreen > .study-clock-controls {
-  display: none !important;
-}
-
+#view-study .study-clock-card:fullscreen > .study-clock-controls { display:none !important; }
 #view-study .study-clock-card:fullscreen .study-fullscreen-stage {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  padding: clamp(16px, 4vw, 48px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(10px, 2.5vh, 28px);
-  background: #000;
+  width:100%; height:100%; min-height:0; flex:1 1 auto; padding:clamp(12px,3vh,34px) clamp(12px,3vw,42px);
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:clamp(12px,2.5vh,26px); background:#000; overflow:hidden;
 }
-
 #view-study .study-clock-card:fullscreen .study-fullscreen-subject {
-  display: block;
-  color: #fff;
-  font: 800 clamp(22px, 4vw, 42px) Manrope, sans-serif;
-  letter-spacing: .04em;
-  text-align: center;
-  overflow-wrap: anywhere;
+  display:block; color:#fff; font:800 clamp(22px,4vw,42px) Manrope,sans-serif;
+  letter-spacing:.04em; text-align:center; overflow-wrap:anywhere;
 }
-
 #view-study .study-clock-card:fullscreen .study-clock-display {
-  width: 100%;
-  max-width: 1100px;
-  margin: 0;
-  padding: 0;
-  background: transparent !important;
-  color: #fff;
-  box-shadow: none;
-  border-radius: 0;
+  width:100%; max-width:1200px; margin:0; padding:0; background:transparent !important;
+  color:#fff; box-shadow:none; border-radius:0;
 }
-
 #view-study .study-clock-card:fullscreen .study-clock-label {
-  color: #929292;
-  margin-bottom: clamp(12px, 3vh, 28px);
+  color:#929292; margin-bottom:clamp(10px,2.5vh,24px);
 }
-
 #view-study .study-clock-card:fullscreen .study-flap-clock {
-  gap: clamp(4px, 1vw, 14px);
-  font-size: clamp(38px, 10vw, 112px);
+  gap:clamp(4px,1vw,14px); font-size:clamp(42px,10vw,116px);
 }
-
 #view-study .study-clock-card:fullscreen .study-flap-digit {
-  width: clamp(38px, 9vw, 112px);
-  height: clamp(58px, 14vw, 145px);
-  font-size: clamp(38px, 9vw, 105px);
-  color: #fff;
-  background: linear-gradient(to bottom, #242424 0%, #171717 49%, #090909 50%, #1b1b1b 100%);
-  border: 1px solid #3a3a3a;
-  box-shadow: 0 5px 18px #000;
+  width:clamp(42px,9vw,112px); height:clamp(62px,14vw,145px);
+  font-size:clamp(42px,9vw,105px); color:#fff;
+  background:linear-gradient(to bottom,#242424 0%,#171717 49%,#090909 50%,#1b1b1b 100%);
+  border:1px solid #3a3a3a; box-shadow:0 5px 18px #000;
 }
-
-#view-study .study-clock-card:fullscreen .study-flap-digit::after {
-  background: #050505;
-  box-shadow: 0 1px 1px #ffffff18;
-}
-
-#view-study .study-clock-card:fullscreen .study-flap-separator {
-  color: #fff;
-}
-
-#view-study .study-clock-card:fullscreen .study-clock-status {
-  color: #a3a3a3;
-  margin-top: 18px;
-  font-size: 14px;
-}
-
+#view-study .study-clock-card:fullscreen .study-flap-digit::after { background:#050505; box-shadow:0 1px 1px #ffffff18; }
+#view-study .study-clock-card:fullscreen .study-flap-separator { color:#fff; }
+#view-study .study-clock-card:fullscreen .study-clock-status { color:#a3a3a3; margin-top:clamp(10px,2vh,18px); font-size:14px; }
 #view-study .study-clock-card:fullscreen .study-clock-actions {
-  width: min(100%, 760px);
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 0;
+  width:min(100%,900px); display:flex; justify-content:center; align-items:center;
+  flex-wrap:wrap; gap:clamp(6px,1vw,12px); margin:0;
 }
-
 #view-study .study-clock-card:fullscreen .study-clock-actions .btn {
-  min-width: 112px;
-  min-height: 48px;
-  padding: 12px 18px;
-  border: 1px solid #454545;
-  border-radius: 12px;
-  background: #202020;
-  color: #fff;
-  box-shadow: none;
-  font-weight: 800;
+  flex:0 1 auto; min-width:clamp(88px,12vw,150px); min-height:clamp(38px,5.5vh,52px);
+  padding:clamp(8px,1.2vh,12px) clamp(10px,1.5vw,20px); border-radius:10px;
+  color:#fff; font-size:clamp(12px,1.25vw,16px); font-weight:800;
+  box-shadow:0 0 9px var(--clock-glow),0 0 18px color-mix(in srgb,var(--clock-glow) 55%,transparent);
+  border:1px solid var(--clock-color); background:linear-gradient(135deg,var(--clock-color),var(--clock-dark));
+  transition:filter .18s ease, transform .18s ease;
 }
+#view-study .study-clock-card:fullscreen #studyClockStartBtn { --clock-color:#3b82f6; --clock-dark:#1d4ed8; --clock-glow:#2563ebaa; }
+#view-study .study-clock-card:fullscreen #studyClockPauseBtn { --clock-color:#fbbf24; --clock-dark:#d97706; --clock-glow:#f59e0baa; color:#111827; }
+#view-study .study-clock-card:fullscreen #studyClockResumeBtn { --clock-color:#2dd4bf; --clock-dark:#0f766e; --clock-glow:#14b8a6aa; }
+#view-study .study-clock-card:fullscreen #studyClockFinishBtn { --clock-color:#4ade80; --clock-dark:#15803d; --clock-glow:#22c55eaa; }
+#view-study .study-clock-card:fullscreen #studyClockResetBtn { --clock-color:#fb7185; --clock-dark:#9f1239; --clock-glow:#e11d48aa; }
+#view-study .study-clock-card:fullscreen .study-clock-actions .btn:not(:disabled):hover { filter:brightness(1.15); transform:translateY(-1px); }
+#view-study .study-clock-card:fullscreen .study-clock-actions .btn:disabled { opacity:.38; box-shadow:none; cursor:not-allowed; }
 
-#view-study .study-clock-card:fullscreen .study-clock-actions #studyClockStartBtn {
-  background: #2563eb;
-  border-color: #2563eb;
-}
-
-#view-study .study-clock-card:fullscreen .study-clock-actions #studyClockFinishBtn {
-  background: #168653;
-  border-color: #168653;
-}
-
-#view-study .study-clock-card:fullscreen .study-clock-actions #studyClockResetBtn {
-  background: #a8323e;
-  border-color: #a8323e;
-}
-
-#view-study .study-clock-card:fullscreen .study-clock-actions .btn:disabled {
-  opacity: .35;
-}
-
-/* If Android/browser cannot lock orientation, rotate the clock stage in portrait. */
-@media (max-width: 900px) and (orientation: portrait) {
+/* Portrait phones: use a landscape clock stage when fullscreen */
+@media (max-width:900px) and (orientation:portrait) {
   #view-study .study-clock-card:fullscreen .study-fullscreen-stage {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 100vh;
-    width: 100dvh;
-    height: 100vw;
-    min-height: 0;
-    padding: 10px 18px;
-    transform: translate(-50%, -50%) rotate(90deg);
-    transform-origin: center center;
-    gap: 5px;
+    position:absolute; top:50%; left:50%; width:100vh; height:100vw; height:100vw;
+    padding:8px 16px; transform:translate(-50%,-50%) rotate(90deg);
+    transform-origin:center center; gap:5px;
   }
-
-  #view-study .study-clock-card:fullscreen .study-fullscreen-subject {
-    font-size: clamp(18px, 3.4vw, 30px);
-  }
-
-  #view-study .study-clock-card:fullscreen .study-flap-digit {
-    width: clamp(32px, 7vw, 68px);
-    height: clamp(48px, 10vw, 86px);
-    font-size: clamp(32px, 7vw, 66px);
-  }
-
-  #view-study .study-clock-card:fullscreen .study-clock-actions {
-    flex-wrap: nowrap;
-    gap: 6px;
-  }
-
+  #view-study .study-clock-card:fullscreen .study-fullscreen-subject { font-size:clamp(17px,3.2vw,28px); }
+  #view-study .study-clock-card:fullscreen .study-clock-label { margin-bottom:7px; font-size:9px; }
+  #view-study .study-clock-card:fullscreen .study-flap-clock { gap:4px; font-size:clamp(34px,7vw,70px); }
+  #view-study .study-clock-card:fullscreen .study-flap-digit { width:clamp(34px,7vw,72px); height:clamp(48px,10vw,88px); font-size:clamp(34px,7vw,68px); }
+  #view-study .study-clock-card:fullscreen .study-clock-status { margin-top:7px; font-size:11px; }
+  #view-study .study-clock-card:fullscreen .study-clock-actions { flex-wrap:nowrap; gap:6px; width:100%; }
   #view-study .study-clock-card:fullscreen .study-clock-actions .btn {
-    min-width: 0;
-    min-height: 40px;
-    padding: 8px 10px;
-    font-size: 12px;
+    min-width:0; min-height:34px; flex:1 1 0; padding:6px 7px; font-size:clamp(10px,1.8vw,13px);
   }
 }
-#studyClockPauseBtn {
-    background: #f59e0b !important;
-    color: #111827 !important;
-    border: 1px solid #fbbf24 !important;
-}
-
-#studyClockResumeBtn {
-    background: #0d9488 !important;
-    color: #ffffff !important;
-    border: 1px solid #2dd4bf !important;
-}
-/* FINISH & SAVE - Vibrant Green Glow */
-#studyClockFinishBtn {
-    background: linear-gradient(135deg, #22c55e, #15803d) !important;
-    color: #ffffff !important;
-    border: 1px solid #4ade80 !important;
-    box-shadow:
-        0 0 8px rgba(34, 197, 94, 0.8),
-        0 0 18px rgba(34, 197, 94, 0.7),
-        0 0 30px rgba(34, 197, 94, 0.45) !important;
-}
-
-/* FOURTH BUTTON - Vibrant Teal Glow */
-#studyClockResumeBtn {
-    background: linear-gradient(135deg, #14b8a6, #0f766e) !important;
-    color: #ffffff !important;
-    border: 1px solid #2dd4bf !important;
-    box-shadow:
-        0 0 8px rgba(20, 184, 166, 0.8),
-        0 0 18px rgba(20, 184, 166, 0.7),
-        0 0 30px rgba(20, 184, 166, 0.45) !important;
-}
-
-/* Smooth hover effect */
-#studyClockFinishBtn,
-#studyClockResumeBtn {
-    transition: all 0.25s ease !important;
-}
-
-#studyClockFinishBtn:not(:disabled):hover,
-#studyClockResumeBtn:not(:disabled):hover {
-    transform: translateY(-2px);
-    filter: brightness(1.2);
+@media(max-width:600px) and (orientation:portrait) {
+  #view-study .study-subject-table { min-width:540px; }
 }
 </style>
 </head>
@@ -652,15 +544,14 @@
 
   <!-- Shared study clock -->
   <div class="card study-card study-clock-card">
-   <div class="section-head">
-     <div>
-       <h2>Study Clock</h2>
-       <p>Choose a subject and start your focused session.</p>
-     </div>
-     <button class="btn secondary" id="studyClockFullscreenBtn" type="button">
-       ⛶ Full Screen
-     </button>
-   </div>
+    <div class="section-head">
+      <div>
+        <h2>Study Clock</h2>
+        <p>Choose a subject and start your focused session.</p>
+      </div>
+      <button class="btn secondary" id="studyClockFullscreenBtn" type="button">⛶ Full Screen</button>
+    </div>
+
     <div class="study-clock-controls">
       <div>
         <label for="studyClockSubject">Subject</label>
@@ -668,48 +559,34 @@
           <option value="">Select a subject</option>
         </select>
       </div>
-
       <div class="study-mode-switch">
-        <button type="button" class="btn btn-primary"
-                id="studyStopwatchMode" data-study-mode="stopwatch">
-          Stopwatch
-        </button>
-        <button type="button" class="btn"
-                id="studyCountdownMode" data-study-mode="countdown">
-          Countdown
-        </button>
+        <button type="button" class="btn btn-primary" id="studyStopwatchMode" data-study-mode="stopwatch">Stopwatch</button>
+        <button type="button" class="btn" id="studyCountdownMode" data-study-mode="countdown">Countdown</button>
       </div>
-
       <div id="studyCountdownSettings" class="hidden">
         <label for="studyClockDuration">Target duration (minutes)</label>
-        <input type="number" id="studyClockDuration"
-               class="btn" min="1" value="60">
+        <input type="number" id="studyClockDuration" class="btn" min="1" value="60">
       </div>
     </div>
 
     <div class="study-fullscreen-stage">
       <div class="study-fullscreen-subject" id="studyFullscreenSubject">Select a subject</div>
       <div class="study-clock-display" aria-live="off">
-      <div class="study-clock-label" id="studyClockLabel">STOPWATCH</div>
-      <div class="study-flap-clock" id="studyClockDisplay">
-        <span class="study-flap-digit">0</span>
-        <span class="study-flap-digit">0</span>
-        <span class="study-flap-separator">:</span>
-        <span class="study-flap-digit">0</span>
-        <span class="study-flap-digit">0</span>
-        <span class="study-flap-separator">:</span>
-        <span class="study-flap-digit">0</span>
-        <span class="study-flap-digit">0</span>
-      </div>
-      <div class="study-clock-status" id="studyClockStatus">Ready to begin</div>
-    </div>
-
+        <div class="study-clock-label" id="studyClockLabel">STOPWATCH</div>
+        <div class="study-flap-clock" id="studyClockDisplay">
+          <span class="study-flap-digit">0</span><span class="study-flap-digit">0</span>
+          <span class="study-flap-separator">:</span>
+          <span class="study-flap-digit">0</span><span class="study-flap-digit">0</span>
+          <span class="study-flap-separator">:</span>
+          <span class="study-flap-digit">0</span><span class="study-flap-digit">0</span>
+        </div>
+        <div class="study-clock-status" id="studyClockStatus">Ready to begin</div>
       </div>
       <div class="study-clock-actions">
-        <button class="btn btn-primary" id="studyClockStartBtn">Start</button>
-        <button class="btn" id="studyClockPauseBtn">Pause</button>
-        <button class="btn" id="studyClockResumeBtn">Resume</button>
-        <button class="btn" id="studyClockFinishBtn">Finish &amp; Save</button>
+        <button class="btn btn-primary" id="studyClockStartBtn" type="button">Start</button>
+        <button class="btn" id="studyClockPauseBtn" type="button">Pause</button>
+        <button class="btn" id="studyClockResumeBtn" type="button">Resume</button>
+        <button class="btn" id="studyClockFinishBtn" type="button">Finish &amp; Save</button>
         <button class="btn danger" id="studyClockResetBtn" type="button">Reset</button>
       </div>
     </div>
