@@ -153,63 +153,45 @@
   margin-bottom: 18px;
 }
 
-/* Real 3D split-flap digits: upper leaf falls away, lower leaf flips into place. */
+/* Simple digital clock digits (no flip or transition animation) */
 .study-flap-clock {
-  display:flex; align-items:center; justify-content:center;
+  display:flex;
+  align-items:center;
+  justify-content:center;
   gap:clamp(3px,1vw,10px);
-  font-family:Manrope,Arial,sans-serif; font-weight:800;
-  font-size:clamp(30px,6vw,66px); font-variant-numeric:tabular-nums;
+  font-family:Manrope,Arial,sans-serif;
+  font-weight:800;
+  font-size:clamp(30px,6vw,66px);
+  font-variant-numeric:tabular-nums;
 }
 .study-flap-digit {
-  position:relative; display:grid; place-items:center;
-  width:clamp(34px,6vw,66px); height:clamp(52px,8vw,88px);
-  border-radius:7px; color:#f8fafc;
+  position:relative;
+  display:grid;
+  place-items:center;
+  width:clamp(34px,6vw,66px);
+  height:clamp(52px,8vw,88px);
+  border-radius:7px;
+  color:#f8fafc;
   background:linear-gradient(to bottom,#35465d 0%,#25354a 49%,#172438 50%,#26364b 100%);
-  border:1px solid #53647a; box-shadow:0 5px 9px #0005;
-  text-shadow:0 2px 3px #0008; overflow:hidden;
-  perspective:800px; transform-style:preserve-3d; isolation:isolate;
+  border:1px solid #53647a;
+  box-shadow:0 5px 9px #0005;
+  text-shadow:0 2px 3px #0008;
+  overflow:hidden;
+  font-family:Manrope,Arial,sans-serif;
+  font-variant-numeric:lining-nums tabular-nums;
 }
 .study-flap-digit::after {
-  content:''; position:absolute; z-index:6; left:0; right:0; top:50%; height:1px;
-  background:#101b2a; box-shadow:0 1px 1px #ffffff20; pointer-events:none;
-}
-.study-flap-digit .digit-value {
-  position:relative; z-index:1; display:block; line-height:1;
-  font-family:Manrope,Arial,sans-serif; font-variant-numeric:lining-nums tabular-nums;
-  font-feature-settings:'zero' 0;
+  content:'';
+  position:absolute;
+  left:0;
+  right:0;
+  top:50%;
+  height:1px;
+  background:#101b2a;
+  box-shadow:0 1px 1px #ffffff20;
+  pointer-events:none;
 }
 .study-flap-separator { color:#cbd5e1; padding:0 2px; }
-.study-flap-digit .flip-half {
-  position:absolute; left:0; right:0; height:50%; overflow:hidden;
-  display:block; color:#f8fafc; font:inherit; line-height:1;
-  background:linear-gradient(to bottom,#35465d,#25354a);
-  backface-visibility:hidden; -webkit-backface-visibility:hidden;
-  transform-style:preserve-3d; pointer-events:none;
-}
-.study-flap-digit .flip-half span {
-  position:absolute; left:0; width:100%; height:200%;
-  display:flex; align-items:center; justify-content:center;
-  line-height:1; font:inherit; font-size:inherit;
-}
-.study-flap-digit .flip-top {
-  z-index:4; top:0; transform-origin:50% 100%;
-  border-radius:6px 6px 0 0; animation:study-flip-top .32s cubic-bezier(.4,0,.8,.3) forwards;
-}
-.study-flap-digit .flip-top span { top:0; }
-.study-flap-digit .flip-bottom {
-  z-index:3; bottom:0; transform-origin:50% 0%;
-  transform:rotateX(90deg); border-radius:0 0 6px 6px;
-  animation:study-flip-bottom .32s .16s cubic-bezier(.2,.7,.2,1) forwards;
-}
-.study-flap-digit .flip-bottom span { top:-100%; }
-@keyframes study-flip-top {
-  0% { transform:rotateX(0deg); filter:brightness(1); }
-  100% { transform:rotateX(-90deg); filter:brightness(.72); }
-}
-@keyframes study-flip-bottom {
-  0% { transform:rotateX(90deg); filter:brightness(.72); }
-  100% { transform:rotateX(0deg); filter:brightness(1); }
-}
 
 .study-clock-status {
   margin-top: 16px;
@@ -460,168 +442,7 @@
   #view-study .study-subject-table tbody td:first-child::before { content:"Subject"; }
   #view-study .study-subject-table tbody td[colspan] { grid-column:1 / -1; }
 }
-@media(prefers-reduced-motion:reduce) {
-  .study-flap-digit .flip-top { animation-duration:.12s; }
-  .study-flap-digit .flip-bottom { animation-duration:.12s; animation-delay:.04s; }
-}
 
-/* Study Clock visual correction: readable digits and consistent button states */
-#view-study .study-flap-clock {
-  font-family: Manrope, Arial, sans-serif !important;
-  font-weight: 800;
-  font-variant-numeric: lining-nums tabular-nums;
-  font-feature-settings: "zero" 0;
-}
-#view-study .study-flap-digit { isolation:isolate; }
-#view-study .study-flap-digit .digit-value {
-  display:block; position:relative; z-index:1; line-height:1;
-  font-family:Manrope, Arial, sans-serif !important;
-  font-variant-numeric:lining-nums tabular-nums;
-  font-feature-settings:"zero" 0;
-}
-#view-study .study-flap-digit .flip-half {
-  display:flex; justify-content:center; align-items:center;
-  font-family:Manrope, Arial, sans-serif !important;
-  font-variant-numeric:lining-nums tabular-nums;
-}
-#view-study .study-flap-digit .flip-half span {
-  display:flex; align-items:center; justify-content:center;
-  width:100%; height:200%; line-height:1;
-  font:inherit; font-size:inherit;
-}
-#view-study .study-flap-digit .flip-top { align-items:flex-start; }
-#view-study .study-flap-digit .flip-bottom { align-items:flex-end; }
-#view-study .study-clock-actions .btn:disabled {
-  opacity:1 !important; filter:none !important; cursor:not-allowed;
-}
-#view-study #studyClockStartBtn { background:#2563eb !important; color:#fff !important; border-color:#2563eb !important; }
-#view-study #studyClockPauseBtn { background:#d97706 !important; color:#fff !important; border-color:#d97706 !important; }
-#view-study #studyClockResumeBtn { background:#0f9488 !important; color:#fff !important; border-color:#0f9488 !important; }
-#view-study #studyClockFinishBtn { background:#15803d !important; color:#fff !important; border-color:#15803d !important; }
-#view-study #studyClockResetBtn { background:#dc3545 !important; color:#fff !important; border-color:#dc3545 !important; }
-#view-study .study-clock-card:fullscreen .study-clock-actions .btn:disabled {
-  opacity:1 !important;
-  box-shadow:0 0 7px color-mix(in srgb,var(--clock-color) 38%,transparent),
-             0 0 13px color-mix(in srgb,var(--clock-color) 20%,transparent) !important;
-}
-@media(prefers-reduced-motion:reduce) {
-  #view-study .study-flap-digit .flip-top { animation-duration:.12s; }
-  #view-study .study-flap-digit .flip-bottom { animation-duration:.12s; animation-delay:.04s; }
-}
-
-
-
-/* Stable split-flap rendering for Android WebView and desktop browsers.
-   Each animated leaf inherits the digit's own face colour, never a fixed blue. */
-#view-study .study-flap-digit {
-  position:relative !important;
-  display:grid !important;
-  place-items:center !important;
-  overflow:hidden !important;
-  isolation:isolate !important;
-  perspective:900px !important;
-  transform-style:preserve-3d !important;
-  -webkit-transform-style:preserve-3d !important;
-  background:linear-gradient(to bottom,#35465d 0%,#25354a 49.5%,#172438 50.5%,#26364b 100%) !important;
-}
-#view-study .study-flap-digit .digit-value {
-  position:relative !important;
-  z-index:1 !important;
-  display:block !important;
-  width:100% !important;
-  text-align:center !important;
-  line-height:1 !important;
-}
-#view-study .study-flap-digit .flip-half {
-  position:absolute !important;
-  left:0 !important;
-  right:0 !important;
-  width:100% !important;
-  height:50% !important;
-  min-height:0 !important;
-  display:block !important;
-  overflow:hidden !important;
-  margin:0 !important;
-  padding:0 !important;
-  color:#f8fafc !important;
-  background:inherit !important;
-  transform-style:preserve-3d !important;
-  -webkit-transform-style:preserve-3d !important;
-  backface-visibility:hidden !important;
-  -webkit-backface-visibility:hidden !important;
-  pointer-events:none !important;
-}
-#view-study .study-flap-digit .flip-half > span {
-  position:absolute !important;
-  left:0 !important;
-  width:100% !important;
-  height:200% !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  margin:0 !important;
-  padding:0 !important;
-  line-height:1 !important;
-  font:inherit !important;
-  font-size:inherit !important;
-  color:inherit !important;
-  white-space:nowrap !important;
-}
-#view-study .study-flap-digit .flip-top {
-  z-index:5 !important;
-  top:0 !important;
-  bottom:auto !important;
-  transform-origin:50% 100% !important;
-  -webkit-transform-origin:50% 100% !important;
-  border-radius:6px 6px 0 0 !important;
-  animation:study-flip-top .34s ease-in forwards !important;
-  -webkit-animation:study-flip-top .34s ease-in forwards !important;
-}
-#view-study .study-flap-digit .flip-top > span { top:0 !important; }
-#view-study .study-flap-digit .flip-bottom {
-  z-index:4 !important;
-  top:auto !important;
-  bottom:0 !important;
-  transform:rotateX(90deg) !important;
-  -webkit-transform:rotateX(90deg) !important;
-  transform-origin:50% 0 !important;
-  -webkit-transform-origin:50% 0 !important;
-  border-radius:0 0 6px 6px !important;
-  animation:study-flip-bottom .34s .17s ease-out forwards !important;
-  -webkit-animation:study-flip-bottom .34s .17s ease-out forwards !important;
-}
-#view-study .study-flap-digit .flip-bottom > span { top:-100% !important; }
-@keyframes study-flip-top {
-  from { transform:rotateX(0deg); filter:brightness(1); }
-  to { transform:rotateX(-90deg); filter:brightness(.78); }
-}
-@-webkit-keyframes study-flip-top {
-  from { -webkit-transform:rotateX(0deg); filter:brightness(1); }
-  to { -webkit-transform:rotateX(-90deg); filter:brightness(.78); }
-}
-@keyframes study-flip-bottom {
-  from { transform:rotateX(90deg); filter:brightness(.78); }
-  to { transform:rotateX(0deg); filter:brightness(1); }
-}
-@-webkit-keyframes study-flip-bottom {
-  from { -webkit-transform:rotateX(90deg); filter:brightness(.78); }
-  to { -webkit-transform:rotateX(0deg); filter:brightness(1); }
-}
-#view-study .study-clock-card:fullscreen .study-flap-digit {
-  background:linear-gradient(to bottom,#242424 0%,#171717 49.5%,#090909 50.5%,#1b1b1b 100%) !important;
-}
-#view-study .study-clock-card:fullscreen .study-flap-digit .flip-half {
-  background:inherit !important;
-}
-@media(prefers-reduced-motion:reduce) {
-  #view-study .study-flap-digit .flip-top,
-  #view-study .study-flap-digit .flip-bottom {
-    animation-duration:.01ms !important;
-    animation-delay:0ms !important;
-    -webkit-animation-duration:.01ms !important;
-    -webkit-animation-delay:0ms !important;
-  }
-}
 
 </style>
 </head>
@@ -1299,42 +1120,13 @@ function renderStudyClock(){
   if(display){
     const digits=(hh+mm+ss).split('');
     let digitNodes=[...display.querySelectorAll('.study-flap-digit')];
-    if(digitNodes.length!==6 || digitNodes.some(node=>!node.querySelector('.digit-value'))){
-      display.innerHTML=digits.map((digit,i)=>`${i===2||i===4?'<span class="study-flap-separator">:</span>':''}<span class="study-flap-digit" data-value="${digit}"><span class="digit-value">${digit}</span></span>`).join('');
+    if(digitNodes.length!==6){
+      display.innerHTML=digits.map((digit,i)=>`${i===2||i===4?'<span class="study-flap-separator">:</span>':''}<span class="study-flap-digit">${digit}</span>`).join('');
       digitNodes=[...display.querySelectorAll('.study-flap-digit')];
-    }else{
-      digits.forEach((digit,i)=>{
-        const node=digitNodes[i];
-        const previous=node.dataset.value ?? node.querySelector('.digit-value')?.textContent ?? digit;
-        if(previous===digit){node.dataset.value=digit;return;}
-        node.dataset.value=digit;
-        node.querySelectorAll('.flip-half').forEach(el=>el.remove());
-        const top=document.createElement('span');
-        top.className='flip-half flip-top';
-        const topValue=document.createElement('span');
-        topValue.textContent=previous;
-        top.append(topValue);
-        const bottom=document.createElement('span');
-        bottom.className='flip-half flip-bottom';
-        const bottomValue=document.createElement('span');
-        bottomValue.textContent=digit;
-        bottom.append(bottomValue);
-        node.append(top,bottom);
-        const current=node.querySelector('.digit-value');
-        if(current)current.textContent=digit;
-        // Force the initial 3D transform to be committed before the browser advances the flap.
-        void top.offsetWidth;
-        let cleaned=false;
-        const cleanup=()=>{
-          if(cleaned)return;
-          cleaned=true;
-          top.remove(); bottom.remove();
-        };
-        bottom.addEventListener('animationend',cleanup,{once:true});
-        // Safety fallback for browsers/webviews that do not dispatch animationend.
-        window.setTimeout(cleanup,700);
-      });
     }
+    digits.forEach((digit,i)=>{
+      if(digitNodes[i] && digitNodes[i].textContent!==digit) digitNodes[i].textContent=digit;
+    });
   }
   const label=$('studyClockLabel');
   if(label)label.textContent=mode==='countdown'?'COUNTDOWN':'STOPWATCH';
