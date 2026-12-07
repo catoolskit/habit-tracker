@@ -990,7 +990,8 @@ function startStudyClockRefresh(){
 
   studyClockInterval=setInterval(updateStudyClock,250);
 }
-
+let studyClockMode='stopwatch';
+let studyClockInterval=null;
 function setStudyClockMode(mode){
   if(data.studyActiveTimer){
     toast('Finish or pause your current session first.');
