@@ -342,7 +342,7 @@
 #view-study #studyClockResumeBtn { background:#0d9488; color:#fff; border:1px solid #0d9488; }
 #view-study #studyClockFinishBtn { background:#168653; color:#fff; border:1px solid #168653; }
 #view-study #studyClockResetBtn { background:#fff0f0; color:#b83b48; border:1px solid #ffd6d9; }
-#view-study .study-clock-actions .btn:disabled { opacity:.42; cursor:not-allowed; }
+#view-study .study-clock-actions .btn:disabled { opacity:1 !important; cursor:not-allowed; }
 
 /* Fullscreen: black canvas, large clock, compact horizontal controls */
 #view-study .study-clock-card:fullscreen {
@@ -399,7 +399,7 @@
 #view-study .study-clock-card:fullscreen #studyClockFinishBtn { --clock-color:#4ade80; --clock-dark:#15803d; --clock-glow:#22c55eaa; }
 #view-study .study-clock-card:fullscreen #studyClockResetBtn { --clock-color:#fb7185; --clock-dark:#9f1239; --clock-glow:#e11d48aa; }
 #view-study .study-clock-card:fullscreen .study-clock-actions .btn:not(:disabled):hover { filter:brightness(1.15); transform:translateY(-1px); }
-#view-study .study-clock-card:fullscreen .study-clock-actions .btn:disabled { opacity:.38; box-shadow:none; cursor:not-allowed; }
+#view-study .study-clock-card:fullscreen .study-clock-actions .btn:disabled { opacity:1 !important; cursor:not-allowed; }
 
 /* Portrait phones: use a landscape clock stage when fullscreen */
 @media (max-width:900px) and (orientation:portrait) {
