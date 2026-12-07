@@ -187,6 +187,11 @@ function normalizeData(d){
   if(!d.dailyEntries||typeof d.dailyEntries!=='object'||Array.isArray(d.dailyEntries))d.dailyEntries={};
   if(Number(d._dailyMigrationVersion||0)<1){migrateLegacyData(d);d._dailyMigrationVersion=1;d._dailyMigrationPending=true;}
   Object.values(d.dailyEntries).forEach(entry=>{if(!entry||typeof entry!=='object')return;if(!Array.isArray(entry.tasks))entry.tasks=[];entry.tasks=entry.tasks.filter(t=>t&&typeof t==='object').map(t=>{const target=Math.max(1,Math.min(99,Number.parseInt(t.target,10)||1));const done=Math.max(0,Math.min(target,Number.parseInt(t.done,10)||0));const missed=Math.max(0,Math.min(target-done,Number.parseInt(t.missed,10)||0));return {...t,target,done,missed,name:String(t.name||''),detail:String(t.detail||'')};});});
+  // Study Time data
+  if(!Array.isArray(d.studySubjects))d.studySubjects=[];
+  if(!Array.isArray(d.studySessions))d.studySessions=[];
+  if(!d.studyActiveTimer||typeof d.studyActiveTimer!=='object')d.studyActiveTimer=null;
+  if(typeof d.studyDailyTargetMinutes!=='number')d.studyDailyTargetMinutes=0;
   return d;
 }
 function migrateLegacyData(d){
