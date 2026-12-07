@@ -990,6 +990,30 @@ function startStudyClockRefresh(){
 
   studyClockInterval=setInterval(updateStudyClock,250);
 }
+
+function setStudyClockMode(mode){
+  if(data.studyActiveTimer){
+    toast('Finish or pause your current session first.');
+    return;
+  }
+
+  studyClockMode=mode;
+
+  $('studyStopwatchMode').classList.toggle(
+    'btn-primary',mode==='stopwatch'
+  );
+
+  $('studyCountdownMode').classList.toggle(
+    'btn-primary',mode==='countdown'
+  );
+
+  $('studyCountdownSettings').classList.toggle(
+    'hidden',mode!=='countdown'
+  );
+
+  renderStudyClock();
+}
+
 function startApp(){
 
   document.querySelectorAll('[data-view]').forEach(b=>{
