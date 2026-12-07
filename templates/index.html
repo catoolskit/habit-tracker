@@ -44,6 +44,109 @@
 </div>
 <div class="card" id="legacyStreakCard"><div class="section-head"><div><h2>Original habit streak history</h2><p>Old monthly 🔥 completed and ❄️ missed streaks are retained as an archive. Old ❄️ values may include auto-filled misses; new daily task streaks are shown beside each task.</p></div></div><div id="legacyStreakList" class="legacy-streak-list"></div></div>
 </section>
+<section class="view" id="view-study">
+  <div class="section-head">
+    <div>
+      <h2>Study Time</h2>
+      <p>Track your study sessions and build consistency.</p>
+    </div>
+  </div>
+
+  <div class="insights-kpis">
+    <div class="card kpi">
+      <div class="kpi-label">Today's study</div>
+      <div class="kpi-value" id="studyTodayTotal">0h 0m</div>
+      <div class="kpi-note">total focused time</div>
+    </div>
+    <div class="card kpi">
+      <div class="kpi-label">This week</div>
+      <div class="kpi-value" id="studyWeekTotal">0h 0m</div>
+      <div class="kpi-note">weekly study time</div>
+    </div>
+    <div class="card kpi">
+      <div class="kpi-label">Study days</div>
+      <div class="kpi-value" id="studyDays">0</div>
+      <div class="kpi-note">days with study activity</div>
+    </div>
+    <div class="card kpi">
+      <div class="kpi-label">Daily target</div>
+      <div class="kpi-value" id="studyTarget">0h</div>
+      <div class="kpi-note">your study goal</div>
+    </div>
+  </div>
+
+  <div class="insight-grid">
+    <div class="card">
+      <div class="section-head">
+        <div>
+          <h2>Stopwatch</h2>
+          <p>Track an open-ended study session.</p>
+        </div>
+      </div>
+      <label>Subject</label>
+      <select id="studyStopwatchSubject" class="btn">
+        <option value="FR">FR</option>
+        <option value="AFM">AFM</option>
+        <option value="IDT">IDT</option>
+        <option value="Other">Other</option>
+      </select>
+      <h2 id="studyStopwatchDisplay">00:00:00</h2>
+      <button class="btn btn-primary" id="studyStopwatchStart">Start</button>
+      <button class="btn" id="studyStopwatchPause">Pause</button>
+      <button class="btn" id="studyStopwatchFinish">Finish & Save</button>
+    </div>
+
+    <div class="card">
+      <div class="section-head">
+        <div>
+          <h2>Countdown timer</h2>
+          <p>Set a target duration for your study session.</p>
+        </div>
+      </div>
+      <label>Subject</label>
+      <select id="studyTimerSubject" class="btn">
+        <option value="FR">FR</option>
+        <option value="AFM">AFM</option>
+        <option value="IDT">IDT</option>
+        <option value="Other">Other</option>
+      </select>
+      <label>Duration (minutes)</label>
+      <input type="number" id="studyTimerDuration" class="btn" min="1" value="60">
+      <h2 id="studyTimerDisplay">60:00</h2>
+      <button class="btn btn-primary" id="studyTimerStart">Start timer</button>
+      <button class="btn" id="studyTimerPause">Pause</button>
+      <button class="btn" id="studyTimerFinish">Finish & Save</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Manual study entry</h2>
+    <label>Date</label>
+    <input type="date" id="studyManualDate">
+    <label>Subject</label>
+    <select id="studyManualSubject" class="btn">
+      <option value="FR">FR</option>
+      <option value="AFM">AFM</option>
+      <option value="IDT">IDT</option>
+      <option value="Other">Other</option>
+    </select>
+    <label>Hours</label>
+    <input type="number" id="studyManualHours" class="btn" min="0" value="0">
+    <label>Minutes</label>
+    <input type="number" id="studyManualMinutes" class="btn" min="0" max="59" value="0">
+    <button class="btn btn-primary" id="studyManualSave">Save study time</button>
+  </div>
+
+  <div class="card">
+    <div class="section-head">
+      <div>
+        <h2>Study history</h2>
+        <p>Your recorded study sessions.</p>
+      </div>
+    </div>
+    <div id="studyHistory"></div>
+  </div>
+</section>
 <section class="view" id="view-friends"><div class="section-head"><div><h2>Friends leaderboard</h2><p>Monthly completion rate, active-day streak and test average. Your task names and notes are never shared.</p></div><button class="btn secondary small" id="refreshFriendsBtn">Refresh</button></div><div id="friendsList" class="friend-grid"></div></section>
 <section class="view" id="view-tests"><div class="tests-toolbar"><div><h2 style="font:800 18px Manrope;margin:0">Test log</h2><p class="muted" style="font-size:12px;margin:5px 0 0">Track marks, topics and mistakes so revision stays focused.</p></div><div style="display:flex;gap:8px"><button class="btn secondary small" id="exportTestsBtn">Export PDF</button><button class="btn small" id="addTestBtn">+ Add test</button></div></div><div class="test-stats"><div class="card test-item"><h3 id="testCount">0</h3><p>Tests logged</p></div><div class="card test-item"><h3 id="testAverage">—</h3><p>Average score</p></div><div class="card test-item"><h3 id="testBest">—</h3><p>Best score</p></div><div class="card test-item"><h3 id="mistakeCount">0</h3><p>Mistakes saved</p></div></div><div class="insight-grid test-analytics"><div class="card"><div class="section-head"><div><h2>Tests by subject</h2><p>Share of logged tests</p></div></div><div id="testSubjectMix" class="subject-mix"></div></div><div class="card"><div class="section-head"><div><h2>Score trend</h2><p>Percentage scored in date order</p></div></div><svg id="testTrendChart" class="chart-area" viewBox="0 0 720 250" preserveAspectRatio="none" role="img" aria-label="Test score trend"></svg></div></div><div class="card" style="margin-bottom:16px"><div class="section-head"><div><h2>Subject averages</h2><p>Average score by subject</p></div></div><div id="testSubjectAverages" class="subject-averages"></div></div><div class="card"><div class="section-head"><div><h2>Recent tests</h2><p>Filter by subject or show only tests with mistakes.</p></div><div style="display:flex;gap:7px;flex-wrap:wrap"><select id="testSubjectFilter" style="border:1px solid var(--line);border-radius:9px;padding:8px"><option value="">All subjects</option></select><label class="muted" style="font-size:11px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="mistakesOnly"> Mistakes only</label></div></div><div class="test-list" id="testList"></div></div></section>
 <section class="view" id="view-profile"><div class="section-head"><div><h2>My Profile</h2><p>Manage your account, app preferences and access.</p></div></div><div class="card" style="max-width:760px"><div style="display:flex;align-items:center;gap:14px;margin-bottom:18px"><div class="avatar" style="width:48px;height:48px;font-size:20px" id="profileAvatar">U</div><div><h2 id="profileName" style="margin:0">User</h2><p class="muted" style="margin:4px 0 0">Personal account</p></div></div><div class="profile-actions"><button class="btn secondary" id="profileChangePinBtn">Change PIN</button><button class="btn secondary" id="profileExportBtn">Export my data</button><a class="btn secondary" style="text-decoration:none" href="/static/downloads/habit-tracker.apk">Download Android app</a><button class="btn secondary" id="adminSignInBtn">Administrator sign-in</button><button class="btn danger" id="profileLogoutBtn">Log out</button></div><p class="muted" style="margin-top:14px;font-size:12px">Administrator access requires a separate password and is not part of your normal account PIN.</p></div></section>
