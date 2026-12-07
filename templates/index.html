@@ -44,15 +44,18 @@
 </div>
 <div class="card" id="legacyStreakCard"><div class="section-head"><div><h2>Original habit streak history</h2><p>Old monthly 🔥 completed and ❄️ missed streaks are retained as an archive. Old ❄️ values may include auto-filled misses; new daily task streaks are shown beside each task.</p></div></div><div id="legacyStreakList" class="legacy-streak-list"></div></div>
 </section>
+
 <section class="view" id="view-study">
+
   <div class="section-head">
     <div>
       <h2>Study Time</h2>
-      <p>Track your study sessions and build consistency.</p>
+      <p>Plan your subjects. Track every study session.</p>
     </div>
   </div>
 
-  <div class="insights-kpis">
+  <!-- Daily summary -->
+  <div class="insights-kpis study-kpis">
     <div class="card kpi">
       <div class="kpi-label">Today's study</div>
       <div class="kpi-value" id="studyTodayTotal">0h 0m</div>
@@ -71,81 +74,181 @@
     <div class="card kpi">
       <div class="kpi-label">Daily target</div>
       <div class="kpi-value" id="studyTarget">0h</div>
-      <div class="kpi-note">your study goal</div>
+      <div class="kpi-note">your daily study goal</div>
     </div>
   </div>
 
-  <div class="insight-grid">
-    <div class="card">
-      <div class="section-head">
-        <div>
-          <h2>Stopwatch</h2>
-          <p>Track an open-ended study session.</p>
-        </div>
-      </div>
-      <label>Subject</label>
-      <select id="studyStopwatchSubject" class="btn">
-        <option value="FR">FR</option>
-        <option value="AFM">AFM</option>
-        <option value="IDT">IDT</option>
-        <option value="Other">Other</option>
-      </select>
-      <h2 id="studyStopwatchDisplay">00:00:00</h2>
-      <button class="btn btn-primary" id="studyStopwatchStart">Start</button>
-      <button class="btn" id="studyStopwatchPause">Pause</button>
-      <button class="btn" id="studyStopwatchFinish">Finish & Save</button>
-    </div>
-
-    <div class="card">
-      <div class="section-head">
-        <div>
-          <h2>Countdown timer</h2>
-          <p>Set a target duration for your study session.</p>
-        </div>
-      </div>
-      <label>Subject</label>
-      <select id="studyTimerSubject" class="btn">
-        <option value="FR">FR</option>
-        <option value="AFM">AFM</option>
-        <option value="IDT">IDT</option>
-        <option value="Other">Other</option>
-      </select>
-      <label>Duration (minutes)</label>
-      <input type="number" id="studyTimerDuration" class="btn" min="1" value="60">
-      <h2 id="studyTimerDisplay">60:00</h2>
-      <button class="btn btn-primary" id="studyTimerStart">Start timer</button>
-      <button class="btn" id="studyTimerPause">Pause</button>
-      <button class="btn" id="studyTimerFinish">Finish & Save</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <h2>Manual study entry</h2>
-    <label>Date</label>
-    <input type="date" id="studyManualDate">
-    <label>Subject</label>
-    <select id="studyManualSubject" class="btn">
-      <option value="FR">FR</option>
-      <option value="AFM">AFM</option>
-      <option value="IDT">IDT</option>
-      <option value="Other">Other</option>
-    </select>
-    <label>Hours</label>
-    <input type="number" id="studyManualHours" class="btn" min="0" value="0">
-    <label>Minutes</label>
-    <input type="number" id="studyManualMinutes" class="btn" min="0" max="59" value="0">
-    <button class="btn btn-primary" id="studyManualSave">Save study time</button>
-  </div>
-
-  <div class="card">
+  <!-- Subject planner -->
+  <div class="card study-card">
     <div class="section-head">
       <div>
-        <h2>Study history</h2>
-        <p>Your recorded study sessions.</p>
+        <h2>My Study Subjects</h2>
+        <p>Set your daily plan and track actual study time.</p>
+      </div>
+      <button class="btn btn-primary" id="studyAddSubjectBtn">+ Add subject</button>
+    </div>
+
+    <div id="studySubjectForm" class="hidden">
+      <label for="studyNewSubjectName">Subject name</label>
+      <input id="studyNewSubjectName" class="btn" type="text"
+             placeholder="e.g. Financial Reporting">
+
+      <label for="studyNewSubjectPlan">Daily planned time (minutes)</label>
+      <input id="studyNewSubjectPlan" class="btn" type="number"
+             min="1" value="60">
+
+      <button class="btn btn-primary" id="studySaveSubjectBtn">Save subject</button>
+      <button class="btn" id="studyCancelSubjectBtn">Cancel</button>
+    </div>
+
+    <div class="study-table-wrap">
+      <table class="study-subject-table">
+        <thead>
+          <tr>
+            <th>Subject</th>
+            <th>Daily plan</th>
+            <th>Studied today</th>
+            <th>Progress</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="studySubjectsBody">
+          <tr>
+            <td colspan="5">No subjects added yet. Add your first subject.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Shared study clock -->
+  <div class="card study-card study-clock-card">
+    <div class="section-head">
+      <div>
+        <h2>Study Clock</h2>
+        <p>Choose a subject and start your focused session.</p>
+      </div>
+    </div>
+
+    <div class="study-clock-controls">
+      <div>
+        <label for="studyClockSubject">Subject</label>
+        <select id="studyClockSubject" class="btn">
+          <option value="">Select a subject</option>
+        </select>
+      </div>
+
+      <div class="study-mode-switch">
+        <button type="button" class="btn btn-primary"
+                id="studyStopwatchMode" data-study-mode="stopwatch">
+          Stopwatch
+        </button>
+        <button type="button" class="btn"
+                id="studyCountdownMode" data-study-mode="countdown">
+          Countdown
+        </button>
+      </div>
+
+      <div id="studyCountdownSettings" class="hidden">
+        <label for="studyClockDuration">Target duration (minutes)</label>
+        <input type="number" id="studyClockDuration"
+               class="btn" min="1" value="60">
+      </div>
+    </div>
+
+    <div class="study-clock-display" aria-live="off">
+      <div class="study-clock-label" id="studyClockLabel">STOPWATCH</div>
+      <div class="study-flap-clock" id="studyClockDisplay">
+        <span class="study-flap-digit">0</span>
+        <span class="study-flap-digit">0</span>
+        <span class="study-flap-separator">:</span>
+        <span class="study-flap-digit">0</span>
+        <span class="study-flap-digit">0</span>
+        <span class="study-flap-separator">:</span>
+        <span class="study-flap-digit">0</span>
+        <span class="study-flap-digit">0</span>
+      </div>
+      <div class="study-clock-status" id="studyClockStatus">Ready to begin</div>
+    </div>
+
+    <div class="study-clock-actions">
+      <button class="btn btn-primary" id="studyClockStartBtn">Start</button>
+      <button class="btn" id="studyClockPauseBtn">Pause</button>
+      <button class="btn" id="studyClockResumeBtn">Resume</button>
+      <button class="btn" id="studyClockFinishBtn">Finish &amp; Save</button>
+    </div>
+  </div>
+
+  <!-- Manual entry -->
+  <div class="card study-card">
+    <div class="section-head">
+      <div>
+        <h2>Manual Study Entry</h2>
+        <p>Record study time if you did not use the clock.</p>
+      </div>
+    </div>
+
+    <div class="study-manual-grid">
+      <div>
+        <label for="studyManualDate">Date</label>
+        <input type="date" id="studyManualDate" class="btn">
+      </div>
+      <div>
+        <label for="studyManualSubject">Subject</label>
+        <select id="studyManualSubject" class="btn">
+          <option value="">Select a subject</option>
+        </select>
+      </div>
+      <div>
+        <label for="studyManualHours">Hours</label>
+        <input type="number" id="studyManualHours"
+               class="btn" min="0" value="0">
+      </div>
+      <div>
+        <label for="studyManualMinutes">Minutes</label>
+        <input type="number" id="studyManualMinutes"
+               class="btn" min="0" max="59" value="0">
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="studyManualSave">
+      Save study time
+    </button>
+  </div>
+
+  <!-- Study insights -->
+  <div class="card study-card">
+    <div class="section-head">
+      <div>
+        <h2>Study Insights</h2>
+        <p>Understand your study consistency and progress.</p>
+      </div>
+    </div>
+
+    <div class="study-insight-switch">
+      <button class="btn btn-primary" data-study-period="daily">Daily</button>
+      <button class="btn" data-study-period="weekly">Weekly</button>
+      <button class="btn" data-study-period="monthly">Monthly</button>
+    </div>
+
+    <div id="studyInsightsContent">
+      Your study insights will appear here.
+    </div>
+
+    <div id="studySubjectInsights"></div>
+  </div>
+
+  <!-- Study history -->
+  <div class="card study-card">
+    <div class="section-head">
+      <div>
+        <h2>Study History</h2>
+        <p>Your previously recorded study sessions.</p>
       </div>
     </div>
     <div id="studyHistory"></div>
   </div>
+
 </section>
 <section class="view" id="view-friends"><div class="section-head"><div><h2>Friends leaderboard</h2><p>Monthly completion rate, active-day streak and test average. Your task names and notes are never shared.</p></div><button class="btn secondary small" id="refreshFriendsBtn">Refresh</button></div><div id="friendsList" class="friend-grid"></div></section>
 <section class="view" id="view-tests"><div class="tests-toolbar"><div><h2 style="font:800 18px Manrope;margin:0">Test log</h2><p class="muted" style="font-size:12px;margin:5px 0 0">Track marks, topics and mistakes so revision stays focused.</p></div><div style="display:flex;gap:8px"><button class="btn secondary small" id="exportTestsBtn">Export PDF</button><button class="btn small" id="addTestBtn">+ Add test</button></div></div><div class="test-stats"><div class="card test-item"><h3 id="testCount">0</h3><p>Tests logged</p></div><div class="card test-item"><h3 id="testAverage">—</h3><p>Average score</p></div><div class="card test-item"><h3 id="testBest">—</h3><p>Best score</p></div><div class="card test-item"><h3 id="mistakeCount">0</h3><p>Mistakes saved</p></div></div><div class="insight-grid test-analytics"><div class="card"><div class="section-head"><div><h2>Tests by subject</h2><p>Share of logged tests</p></div></div><div id="testSubjectMix" class="subject-mix"></div></div><div class="card"><div class="section-head"><div><h2>Score trend</h2><p>Percentage scored in date order</p></div></div><svg id="testTrendChart" class="chart-area" viewBox="0 0 720 250" preserveAspectRatio="none" role="img" aria-label="Test score trend"></svg></div></div><div class="card" style="margin-bottom:16px"><div class="section-head"><div><h2>Subject averages</h2><p>Average score by subject</p></div></div><div id="testSubjectAverages" class="subject-averages"></div></div><div class="card"><div class="section-head"><div><h2>Recent tests</h2><p>Filter by subject or show only tests with mistakes.</p></div><div style="display:flex;gap:7px;flex-wrap:wrap"><select id="testSubjectFilter" style="border:1px solid var(--line);border-radius:9px;padding:8px"><option value="">All subjects</option></select><label class="muted" style="font-size:11px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="mistakesOnly"> Mistakes only</label></div></div><div class="test-list" id="testList"></div></div></section>
