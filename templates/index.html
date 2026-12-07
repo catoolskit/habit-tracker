@@ -847,8 +847,287 @@ while(day<=daysInMonth){
       }).join('')
     : '<p class="muted">No habits found for this month yet.</p>';
 }
-function activateView(view){if(view==='admin'&&!adminToken){toast('Sign in as administrator first.');view='profile'}document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+view));document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));const labels={today:['Today','Small actions. Consistent progress.'],insights:['Insights','See the pattern, not just the individual days.'],study:['Study Time','Plan your subjects. Track every study session.'],friends:['Friends','A little friendly accountability.'],tests:['Tests','Keep your scores and revision notes together.'],profile:['My Profile','Your account and app settings.'],admin:['Administrator','Manage accounts and access.']};$('greetingTitle').textContent=labels[view][0];$('greetingSub').textContent=labels[view][1];if(view==='insights')renderInsights();if(view==='friends')loadFriends();if(view==='tests')renderTests();if(view==='admin')loadAdmin();window.scrollTo({top:0,behavior:'smooth'})}
-function startApp(){document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>activateView(b.dataset.view)));$('dayPicker').addEventListener('change',e=>{if(e.target.value){selectedDate=e.target.value;ensureDailyEntry(selectedDate);renderToday();if($('view-insights').classList.contains('active'))renderInsights()}});$('prevDateBtn').onclick=()=>changeDate(-1);$('nextDateBtn').onclick=()=>changeDate(1);$('todayBtn').onclick=()=>{selectedDate=localDateString(new Date());ensureDailyEntry(selectedDate);renderToday()};$('addTaskBtn').onclick=()=>{$('addTaskRow').classList.remove('hidden');$('newTaskName').focus()};$('cancelAddTask').onclick=()=>{$('addTaskRow').classList.add('hidden');$('newTaskName').value=''};$('confirmAddTask').onclick=addTask;$('newTaskName').addEventListener('keydown',e=>{if(e.key==='Enter')addTask()});$('taskList').addEventListener('click',taskClick);$('taskList').addEventListener('change',taskChange);$('weekGrid').addEventListener('click',e=>{const b=e.target.closest('[data-date]');if(b){selectedDate=b.dataset.date;ensureDailyEntry(selectedDate);renderToday()}});$('insightMonthPicker').value=monthKeyFromDate(selectedDate);$('insightMonthPicker').addEventListener('change',renderInsights);$('refreshFriendsBtn').onclick=loadFriends;$('addTestBtn').onclick=()=>openModal('testModal');$('saveTestBtn').onclick=saveTest;$('testSubjectFilter').onchange=renderTestList;$('mistakesOnly').onchange=renderTestList;$('exportTestsBtn').onclick=exportTestsPDF;$('toggleGoalsBtn').onclick=()=>{$('goalsPanel').classList.toggle('hidden');$('toggleGoalsBtn').textContent=$('goalsPanel').classList.contains('hidden')?'Show goals':'Hide goals';renderGoals()};$('addGoalBtn').onclick=()=>{editingGoalId=null;$('goalName').value='';$('goalTarget').value=100;$('goalDate').value='';openModal('goalModal')};$('saveGoalBtn').onclick=saveGoal;$('editCountdownBtn').onclick=openCountdown;$('mobileEditCountdownBtn').onclick=openCountdown;$('mobileEditCountdownBtn').onclick=openCountdown;$('saveCountdownBtn').onclick=saveCountdown;$('removeCountdownBtn').onclick=removeCountdown;$('reminderTime').value=localStorage.getItem('habitTrackerReminderTime')||'20:00';$('reminderEnabled').checked=localStorage.getItem('habitTrackerReminderEnabled')==='true';$('reminderTime').onchange=saveReminder;$('reminderEnabled').onchange=saveReminder;$('profileExportBtn').onclick=exportData;$('profileChangePinBtn').onclick=()=>{['pinOld','pinNew','pinNew2'].forEach(id=>$(id).value='');$('pinModalMsg').textContent='';openModal('pinModal')};$('savePinBtn').onclick=changePin;$('profileLogoutBtn').onclick=()=>logout(true);$('profileTopBtn').onclick=()=>activateView('profile');$('adminSignInBtn').onclick=()=>{$('adminPassword').value='';$('adminLoginMessage').textContent='';openModal('adminLoginModal')};$('adminLoginSubmit').onclick=adminLogin;$('adminPassword').addEventListener('keydown',e=>{if(e.key==='Enter')adminLogin()});$('adminSignOutBtn').onclick=adminLogout;$('refreshAdminBtn').onclick=loadAdmin;document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeModal(b.dataset.close));renderToday();renderGoals();renderCountdown();checkReminder();setInterval(checkReminder,30000)}
+function activateView(view){if(view==='admin'&&!adminToken){toast('Sign in as administrator first.');view='profile'}document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+view));document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));const labels={today:['Today','Small actions. Consistent progress.'],insights:['Insights','See the pattern, not just the individual days.'],study:['Study Time','Plan your subjects. Track every study session.'],friends:['Friends','A little friendly accountability.'],tests:['Tests','Keep your scores and revision notes together.'],profile:['My Profile','Your account and app settings.'],admin:['Administrator','Manage accounts and access.']};$('greetingTitle').textContent=labels[view][0];$('greetingSub').textContent=labels[view][1];if(view==='study')renderStudySubjects();if(view==='insights')renderInsights();if(view==='friends')loadFriends();if(view==='tests')renderTests();if(view==='admin')loadAdmin();window.scrollTo({top:0,behavior:'smooth'})}
+
+function formatStudyDuration(seconds){
+  const totalMinutes=Math.floor(Math.max(0,Number(seconds)||0)/60);
+  const hours=Math.floor(totalMinutes/60);
+  const minutes=totalMinutes%60;
+  return `${hours}h ${minutes}m`;
+}
+
+function refreshStudySubjectOptions(){
+  const subjects=Array.isArray(data.studySubjects)?data.studySubjects:[];
+  ['studyClockSubject','studyManualSubject'].forEach(id=>{
+    const select=$(id);
+    if(!select)return;
+    const previous=select.value;
+    select.innerHTML='<option value="">Select a subject</option>'+
+      subjects.map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+    if(subjects.some(s=>String(s.id)===String(previous))){
+      select.value=previous;
+    }
+  });
+}
+
+function renderStudySubjects(){
+  const body=$('studySubjectsBody');
+  if(!body)return;
+
+  const subjects=Array.isArray(data.studySubjects)?data.studySubjects:[];
+  const today=localDateString(new Date());
+
+  if(!subjects.length){
+    body.innerHTML='<tr><td colspan="5">No subjects added yet. Add your first subject.</td></tr>';
+    refreshStudySubjectOptions();
+    return;
+  }
+
+  body.innerHTML=subjects.map(subject=>{
+    const studiedSeconds=(data.studySessions||[])
+      .filter(session=>
+        String(session.subjectId)===String(subject.id)&&
+        session.date===today
+      )
+      .reduce((total,session)=>total+Math.max(0,Number(session.seconds)||0),0);
+
+    const plannedMinutes=Math.max(0,Number(subject.plannedMinutes)||0);
+    const studiedMinutes=studiedSeconds/60;
+    const progress=plannedMinutes
+      ?Math.min(100,Math.round(studiedMinutes/plannedMinutes*100))
+      :0;
+
+    return `
+      <tr>
+        <td><strong>${esc(subject.name)}</strong></td>
+        <td>${formatStudyDuration(plannedMinutes*60)}</td>
+        <td>${formatStudyDuration(studiedSeconds)}</td>
+        <td>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${progress}%"></div>
+          </div>
+          <small>${progress}%</small>
+        </td>
+        <td>—</td>
+      </tr>`;
+  }).join('');
+
+  refreshStudySubjectOptions();
+}
+
+function saveStudySubject(){
+  const name=$('studyNewSubjectName').value.trim();
+  const plannedMinutes=Number($('studyNewSubjectPlan').value);
+
+  if(!name){
+    toast('Please enter a subject name.');
+    $('studyNewSubjectName').focus();
+    return;
+  }
+
+  if(!Number.isInteger(plannedMinutes)||plannedMinutes<1){
+    toast('Enter a valid daily plan in minutes.');
+    return;
+  }
+
+  if(data.studySubjects.some(s=>
+    String(s.name).trim().toLowerCase()===name.toLowerCase()
+  )){
+    toast('This subject already exists.');
+    return;
+  }
+
+  data.studySubjects.push({
+    id:'study-subject-'+Date.now(),
+    name,
+    plannedMinutes
+  });
+
+  saveData();
+
+  $('studyNewSubjectName').value='';
+  $('studyNewSubjectPlan').value=60;
+  $('studySubjectForm').classList.add('hidden');
+
+  renderStudySubjects();
+  toast('Subject added successfully.');
+}
+
+async function toggleStudyClockFullscreen(){
+  const clock=document.querySelector('#view-study .study-clock-card');
+  if(!clock)return;
+
+  try{
+    if(document.fullscreenElement===clock){
+      await document.exitFullscreen();
+    }else{
+      if(document.fullscreenElement){
+        await document.exitFullscreen();
+      }
+      await clock.requestFullscreen();
+    }
+  }catch(error){
+    toast('Full screen is not available in this browser.');
+  }
+}
+
+function startApp(){
+
+  document.querySelectorAll('[data-view]').forEach(b=>{
+    b.addEventListener('click',()=>activateView(b.dataset.view));
+  });
+
+  $('dayPicker').addEventListener('change',e=>{
+    if(e.target.value){
+      selectedDate=e.target.value;
+      ensureDailyEntry(selectedDate);
+      renderToday();
+      if($('view-insights').classList.contains('active'))renderInsights();
+    }
+  });
+
+  $('prevDateBtn').onclick=()=>changeDate(-1);
+  $('nextDateBtn').onclick=()=>changeDate(1);
+
+  $('todayBtn').onclick=()=>{
+    selectedDate=localDateString(new Date());
+    ensureDailyEntry(selectedDate);
+    renderToday();
+  };
+
+  $('addTaskBtn').onclick=()=>{
+    $('addTaskRow').classList.remove('hidden');
+    $('newTaskName').focus();
+  };
+
+  $('cancelAddTask').onclick=()=>{
+    $('addTaskRow').classList.add('hidden');
+    $('newTaskName').value='';
+  };
+
+  $('confirmAddTask').onclick=addTask;
+
+  $('newTaskName').addEventListener('keydown',e=>{
+    if(e.key==='Enter')addTask();
+  });
+
+  $('taskList').addEventListener('click',taskClick);
+  $('taskList').addEventListener('change',taskChange);
+
+  $('weekGrid').addEventListener('click',e=>{
+    const b=e.target.closest('[data-date]');
+    if(b){
+      selectedDate=b.dataset.date;
+      ensureDailyEntry(selectedDate);
+      renderToday();
+    }
+  });
+
+  $('insightMonthPicker').value=monthKeyFromDate(selectedDate);
+  $('insightMonthPicker').addEventListener('change',renderInsights);
+
+  $('refreshFriendsBtn').onclick=loadFriends;
+  $('addTestBtn').onclick=()=>openModal('testModal');
+  $('saveTestBtn').onclick=saveTest;
+  $('testSubjectFilter').onchange=renderTestList;
+  $('mistakesOnly').onchange=renderTestList;
+  $('exportTestsBtn').onclick=exportTestsPDF;
+
+  $('toggleGoalsBtn').onclick=()=>{
+    $('goalsPanel').classList.toggle('hidden');
+    $('toggleGoalsBtn').textContent=$('goalsPanel').classList.contains('hidden')
+      ?'Show goals':'Hide goals';
+    renderGoals();
+  };
+
+  $('addGoalBtn').onclick=()=>{
+    editingGoalId=null;
+    $('goalName').value='';
+    $('goalTarget').value=100;
+    $('goalDate').value='';
+    openModal('goalModal');
+  };
+
+  $('saveGoalBtn').onclick=saveGoal;
+
+  $('editCountdownBtn').onclick=openCountdown;
+  $('mobileEditCountdownBtn').onclick=openCountdown;
+  $('saveCountdownBtn').onclick=saveCountdown;
+  $('removeCountdownBtn').onclick=removeCountdown;
+
+  $('reminderTime').value=localStorage.getItem('habitTrackerReminderTime')||'20:00';
+  $('reminderEnabled').checked=localStorage.getItem('habitTrackerReminderEnabled')==='true';
+  $('reminderTime').onchange=saveReminder;
+  $('reminderEnabled').onchange=saveReminder;
+
+  $('profileExportBtn').onclick=exportData;
+
+  $('profileChangePinBtn').onclick=()=>{
+    ['pinOld','pinNew','pinNew2'].forEach(id=>$(id).value='');
+    $('pinModalMsg').textContent='';
+    openModal('pinModal');
+  };
+
+  $('savePinBtn').onclick=changePin;
+  $('profileLogoutBtn').onclick=()=>logout(true);
+  $('profileTopBtn').onclick=()=>activateView('profile');
+
+  $('adminSignInBtn').onclick=()=>{
+    $('adminPassword').value='';
+    $('adminLoginMessage').textContent='';
+    openModal('adminLoginModal');
+  };
+
+  $('adminLoginSubmit').onclick=adminLogin;
+
+  $('adminPassword').addEventListener('keydown',e=>{
+    if(e.key==='Enter')adminLogin();
+  });
+
+  $('adminSignOutBtn').onclick=adminLogout;
+  $('refreshAdminBtn').onclick=loadAdmin;
+
+  // Study Time controls
+  $('studyAddSubjectBtn').onclick=()=>{
+    $('studySubjectForm').classList.remove('hidden');
+    $('studyNewSubjectName').focus();
+  };
+
+  $('studySaveSubjectBtn').onclick=saveStudySubject;
+
+  $('studyCancelSubjectBtn').onclick=()=>{
+    $('studySubjectForm').classList.add('hidden');
+    $('studyNewSubjectName').value='';
+    $('studyNewSubjectPlan').value=60;
+  };
+
+  $('studyNewSubjectName').addEventListener('keydown',e=>{
+    if(e.key==='Enter')saveStudySubject();
+  });
+
+  $('studyClockFullscreenBtn').onclick=toggleStudyClockFullscreen;
+
+  document.addEventListener('fullscreenchange',()=>{
+    const btn=$('studyClockFullscreenBtn');
+    if(btn){
+      btn.textContent=document.fullscreenElement
+        ?'Exit Full Screen'
+        :'⛶ Full Screen';
+    }
+  });
+
+  document.querySelectorAll('[data-close]').forEach(b=>{
+    b.onclick=()=>closeModal(b.dataset.close);
+  });
+
+  renderToday();
+  renderGoals();
+  renderCountdown();
+  renderStudySubjects();
+  checkReminder();
+
+  setInterval(checkReminder,30000);
+}
 function changeDate(n){const next=addDays(selectedDate,n);if(next>localDateString(new Date()))return;selectedDate=next;ensureDailyEntry(selectedDate);renderToday()}
 function addTask(){if(selectedDate<localDateString(new Date())){toast('Past dates are read-only.');return}const name=$('newTaskName').value.trim(),target=Number($('newTaskTarget').value)||1;if(!name){$('newTaskName').focus();return}currentEntry().tasks.push(blankTask(name,target));$('newTaskName').value='';$('addTaskRow').classList.add('hidden');saveData();renderToday()}
 function taskClick(e){if(selectedDate<localDateString(new Date())){toast('Past dates are read-only.');return}const b=e.target.closest('[data-action]');if(!b)return;const i=Number(b.dataset.index),task=currentEntry().tasks[i];if(!task)return;const target=Math.max(1,Number(task.target)||1),accounted=(Number(task.done)||0)+(Number(task.missed)||0);if(b.dataset.action==='done'&&accounted<target)task.done=(Number(task.done)||0)+1;else if(b.dataset.action==='missed'&&accounted<target)task.missed=(Number(task.missed)||0)+1;else if(b.dataset.action==='undo-done')task.done=Math.max(0,(Number(task.done)||0)-1);else if(b.dataset.action==='undo-missed')task.missed=Math.max(0,(Number(task.missed)||0)-1);else if(b.dataset.action==='delete'){if(!confirm(`Remove “${task.name}” from ${dateLabel(selectedDate,{day:'numeric',month:'short'})}?`))return;currentEntry().tasks.splice(i,1)}saveData();renderToday()}
