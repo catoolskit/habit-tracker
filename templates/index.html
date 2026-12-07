@@ -512,6 +512,16 @@
     color: #ffffff !important;
     border: 1px solid #2dd4bf !important;
 }
+#studyClockFinishBtn {
+    box-shadow: 0 0 10px rgba(22, 163, 74, 0.6),
+                0 0 22px rgba(22, 163, 74, 0.4) !important;
+    transition: box-shadow 0.25s ease, transform 0.25s ease;
+}
+
+#studyClockFinishBtn:not(:disabled):hover {
+    transform: translateY(-2px);
+    filter: brightness(1.15);
+}
 </style>
 </head>
 <body>
