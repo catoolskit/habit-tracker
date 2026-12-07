@@ -970,7 +970,26 @@ async function toggleStudyClockFullscreen(){
     toast('Full screen is not available in this browser.');
   }
 }
+function updateStudyClock(){
+  const timer=data.studyActiveTimer;
 
+  if(timer&&timer.status==='running'){
+    const elapsed=getStudyElapsedSeconds();
+
+    if(timer.mode==='countdown'&&elapsed>=timer.targetSeconds){
+      finishStudyClock();
+      return;
+    }
+  }
+
+  renderStudyClock();
+}
+
+function startStudyClockRefresh(){
+  if(studyClockInterval)clearInterval(studyClockInterval);
+
+  studyClockInterval=setInterval(updateStudyClock,250);
+}
 function startApp(){
 
   document.querySelectorAll('[data-view]').forEach(b=>{
@@ -1106,7 +1125,17 @@ function startApp(){
   });
 
   $('studyClockFullscreenBtn').onclick=toggleStudyClockFullscreen;
+  // Study Clock controls
+  $('studyStopwatchMode').onclick=()=>setStudyClockMode('stopwatch');
+  $('studyCountdownMode').onclick=()=>setStudyClockMode('countdown');
 
+  $('studyClockStartBtn').onclick=startStudyClock;
+  $('studyClockPauseBtn').onclick=pauseStudyClock;
+  $('studyClockResumeBtn').onclick=resumeStudyClock;
+  $('studyClockFinishBtn').onclick=finishStudyClock;
+
+  renderStudyClock();
+  startStudyClockRefresh();
   document.addEventListener('fullscreenchange',()=>{
     const btn=$('studyClockFullscreenBtn');
     if(btn){
