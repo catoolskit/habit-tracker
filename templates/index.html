@@ -218,20 +218,22 @@ function renderInsightWeek(month){
   const [year,monthNum]=month.split('-').map(Number);
   const daysInMonth=new Date(year,monthNum,0).getDate();
   const firstDay=(new Date(year,monthNum-1,1).getDay()+6)%7;
-  const weeks=[];
-  let day=1;
+const weeks=[];
+let day=1;
+let firstWeek=true;
 
-  while(day<=daysInMonth){
-    const week=[];
-    for(let i=0;i<7;i++){
-      const current=day-firstDay+i;
-      week.push(current>=1&&current<=daysInMonth
-        ? `${month}-${String(current).padStart(2,'0')}`
-        : null);
-    }
-    weeks.push(week);
-    day+=7-firstDay;
+while(day<=daysInMonth){
+  const week=Array(7).fill(null);
+  const startCol=firstWeek?firstDay:0;
+
+  for(let col=startCol;col<7&&day<=daysInMonth;col++){
+    week[col]=`${month}-${String(day).padStart(2,'0')}`;
+    day++;
   }
+
+  weeks.push(week);
+  firstWeek=false;
+}
 
   $('insightWeekDetail').innerHTML=`
     <div style="display:grid;gap:14px">
