@@ -8,6 +8,13 @@ from datetime import datetime, timedelta, date
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
+@app.route('/.well-known/assetlinks.json')
+def digital_asset_links():
+    return send_from_directory(
+        os.path.join(app.root_path, 'static'),
+        'assetlinks.json',
+        mimetype='application/json'
+    )
 
 DATABASE_URL = os.environ.get('DATABASE_URL', '')
 SESSION_DAYS = 30
