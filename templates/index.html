@@ -469,6 +469,50 @@
 @media(prefers-reduced-motion:reduce) {
   .study-flap-digit .flip-half { animation:none !important; display:none !important; }
 }
+
+/* Study Clock visual correction: readable digits and consistent button states */
+#view-study .study-flap-clock {
+  font-family: Manrope, Arial, sans-serif !important;
+  font-weight: 800;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "zero" 0;
+}
+#view-study .study-flap-digit { isolation:isolate; }
+#view-study .study-flap-digit .digit-value {
+  display:block; position:relative; z-index:1; line-height:1;
+  font-family:Manrope, Arial, sans-serif !important;
+  font-variant-numeric:lining-nums tabular-nums;
+  font-feature-settings:"zero" 0;
+}
+#view-study .study-flap-digit .flip-half {
+  display:flex; justify-content:center; align-items:center;
+  font-family:Manrope, Arial, sans-serif !important;
+  font-variant-numeric:lining-nums tabular-nums;
+}
+#view-study .study-flap-digit .flip-half span {
+  display:flex; align-items:center; justify-content:center;
+  width:100%; height:200%; line-height:1;
+  font:inherit; font-size:inherit;
+}
+#view-study .study-flap-digit .flip-top { align-items:flex-start; }
+#view-study .study-flap-digit .flip-bottom { align-items:flex-end; }
+#view-study .study-clock-actions .btn:disabled {
+  opacity:1 !important; filter:none !important; cursor:not-allowed;
+}
+#view-study #studyClockStartBtn { background:#2563eb !important; color:#fff !important; border-color:#2563eb !important; }
+#view-study #studyClockPauseBtn { background:#d97706 !important; color:#fff !important; border-color:#d97706 !important; }
+#view-study #studyClockResumeBtn { background:#0f9488 !important; color:#fff !important; border-color:#0f9488 !important; }
+#view-study #studyClockFinishBtn { background:#15803d !important; color:#fff !important; border-color:#15803d !important; }
+#view-study #studyClockResetBtn { background:#dc3545 !important; color:#fff !important; border-color:#dc3545 !important; }
+#view-study .study-clock-card:fullscreen .study-clock-actions .btn:disabled {
+  opacity:1 !important;
+  box-shadow:0 0 7px color-mix(in srgb,var(--clock-color) 38%,transparent),
+             0 0 13px color-mix(in srgb,var(--clock-color) 20%,transparent) !important;
+}
+@media(prefers-reduced-motion:reduce) {
+  #view-study .study-flap-digit .flip-half { animation:none !important; display:none !important; }
+}
+
 </style>
 </head>
 <body>
@@ -1115,14 +1159,28 @@ function getStudyElapsedSeconds(){
   if(!timer)return 0;
   const saved=Math.max(0,Number(timer.elapsedBeforePause)||0);
   if(timer.status!=='running'||!timer.startedAt)return saved;
-  return saved+Math.max(0,Math.floor((Date.now()-Number(timer.startedAt))/1000));
+  const startedAt=Number(timer.startedAt);
+  if(!Number.isFinite(startedAt)||startedAt<=0)return saved;
+  return saved+Math.max(0,Math.floor((Date.now()-startedAt)/1000));
+}
+
+// Older saved countdown sessions may not contain targetSeconds. Recover their
+// configured duration rather than rendering 00:00:00 or immediately finishing.
+function getStudyCountdownTargetSeconds(timer=data.studyActiveTimer){
+  if(!timer||timer.mode!=='countdown')return 0;
+  const stored=Number(timer.targetSeconds);
+  if(Number.isFinite(stored)&&stored>0)return stored;
+  const legacyMinutes=Number(timer.targetMinutes||timer.durationMinutes);
+  if(Number.isFinite(legacyMinutes)&&legacyMinutes>0)return Math.round(legacyMinutes*60);
+  const inputMinutes=Number($('studyClockDuration')?.value);
+  return Math.max(1,Number.isFinite(inputMinutes)&&inputMinutes>0?inputMinutes:60)*60;
 }
 
 function renderStudyClock(){
   const timer=data.studyActiveTimer;
   const mode=timer?.mode||studyClockMode||'stopwatch';
   const elapsed=getStudyElapsedSeconds();
-  const target=Math.max(0,Number(timer?.targetSeconds)||0);
+  const target=mode==='countdown'?(timer?getStudyCountdownTargetSeconds(timer):Math.max(1,Number($('studyClockDuration')?.value)||60)*60):0;
   const shown=timer&&mode==='countdown'?Math.max(0,target-elapsed):elapsed;
   const hh=String(Math.floor(shown/3600)).padStart(2,'0');
   const mm=String(Math.floor((shown%3600)/60)).padStart(2,'0');
@@ -1131,26 +1189,30 @@ function renderStudyClock(){
   if(display){
     const digits=(hh+mm+ss).split('');
     let digitNodes=[...display.querySelectorAll('.study-flap-digit')];
-    if(digitNodes.length!==6){
+    if(digitNodes.length!==6 || digitNodes.some(node=>!node.querySelector('.digit-value'))){
       display.innerHTML=digits.map((digit,i)=>`${i===2||i===4?'<span class="study-flap-separator">:</span>':''}<span class="study-flap-digit" data-value="${digit}"><span class="digit-value">${digit}</span></span>`).join('');
       digitNodes=[...display.querySelectorAll('.study-flap-digit')];
     }else{
       digits.forEach((digit,i)=>{
         const node=digitNodes[i];
-        const previous=node.dataset.value;
-        if(previous===digit)return;
+        const previous=node.dataset.value ?? node.querySelector('.digit-value')?.textContent ?? digit;
+        if(previous===digit){node.dataset.value=digit;return;}
         node.dataset.value=digit;
-        const value=node.querySelector('.digit-value');
-        if(value)value.textContent=digit;
         node.querySelectorAll('.flip-half').forEach(el=>el.remove());
         const top=document.createElement('span');
         top.className='flip-half flip-top';
-        top.innerHTML=`<span>${previous??digit}</span>`;
+        const topValue=document.createElement('span');
+        topValue.textContent=previous;
+        top.append(topValue);
         const bottom=document.createElement('span');
         bottom.className='flip-half flip-bottom';
-        bottom.innerHTML=`<span>${digit}</span>`;
+        const bottomValue=document.createElement('span');
+        bottomValue.textContent=digit;
+        bottom.append(bottomValue);
         node.append(top,bottom);
-        window.setTimeout(()=>{top.remove();bottom.remove();},460);
+        const current=node.querySelector('.digit-value');
+        if(current)current.textContent=digit;
+        window.setTimeout(()=>{top.remove();bottom.remove();},520);
       });
     }
   }
@@ -1213,7 +1275,7 @@ function finishStudyClock(){
   const timer=data.studyActiveTimer;
   if(!timer)return;
   let seconds=getStudyElapsedSeconds();
-  if(timer.mode==='countdown')seconds=Math.min(seconds,Math.max(0,Number(timer.targetSeconds)||0));
+  if(timer.mode==='countdown')seconds=Math.min(seconds,getStudyCountdownTargetSeconds(timer));
   if(seconds>0){
     if(!Array.isArray(data.studySessions))data.studySessions=[];
     data.studySessions.push({id:'study-session-'+Date.now(),subjectId:timer.subjectId,subjectName:timer.subjectName||'Study',date:timer.date||localDateString(new Date()),seconds:Math.floor(seconds),source:'timer',mode:timer.mode,createdAt:new Date().toISOString()});
@@ -1258,7 +1320,7 @@ function updateStudyClock(){
   if(timer&&timer.status==='running'){
     const elapsed=getStudyElapsedSeconds();
 
-    if(timer.mode==='countdown'&&elapsed>=timer.targetSeconds){
+    if(timer.mode==='countdown'&&elapsed>=getStudyCountdownTargetSeconds(timer)){
       finishStudyClock();
       return;
     }
