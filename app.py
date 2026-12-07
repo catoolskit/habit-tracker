@@ -412,27 +412,49 @@ def auth_logout():
     return jsonify({'ok': True})
 
 
+
 @app.route('/api/data', methods=['GET', 'POST'])
 def user_data():
+    if request.method == 'GET':
+        token = extract_token(request)
+        if not token:
+            return jsonify({'error': 'unauthorized'}), 401
+
+        row = query(
+            'SELECT s.user_name, ud.data '
+            'FROM sessions s '
+            'LEFT JOIN user_data ud ON ud.name = s.user_name '
+            'WHERE s.token=%s AND s.expires_at > NOW()',
+            (token,),
+            fetch='one'
+        )
+
+        if not row:
+            return jsonify({'error': 'unauthorized'}), 401
+
+        if row['data'] is not None:
+            try:
+                return jsonify(load_json(row['data']))
+            except (ValueError, TypeError):
+                pass
+
+        return jsonify({'dailyEntries': {}, 'tests': [], 'goals': []})
+
     name = current_user_from_request(request)
     if not name:
         return jsonify({'error': 'unauthorized'}), 401
-    if request.method == 'POST':
-        payload = request.get_json(silent=True)
-        if not isinstance(payload, dict):
-            return jsonify({'error': 'Invalid data payload'}), 400
-        query('INSERT INTO user_data (name, data) VALUES (%s, %s) '
-              'ON CONFLICT (name) DO UPDATE SET data = EXCLUDED.data',
-              (name, json.dumps(payload)), commit=True)
-        return jsonify({'ok': True})
-    row = query('SELECT data FROM user_data WHERE name=%s', (name,), fetch='one')
-    if row and row['data'] is not None:
-        try:
-            return jsonify(load_json(row['data']))
-        except (ValueError, TypeError):
-            pass
-    return jsonify({'dailyEntries': {}, 'tests': [], 'goals': []})
 
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({'error': 'Invalid data payload'}), 400
+
+    query(
+        'INSERT INTO user_data (name, data) VALUES (%s, %s) '
+        'ON CONFLICT (name) DO UPDATE SET data = EXCLUDED.data',
+        (name, json.dumps(payload)),
+        commit=True
+    )
+    return jsonify({'ok': True})
 
 @app.route('/api/friends')
 def friends():
