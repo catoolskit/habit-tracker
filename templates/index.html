@@ -253,7 +253,7 @@ while(day<=daysInMonth){
                 if(!date)return '<div></div>';
                 const p=dateStatus(date);
                 return `
-                  <div style="width:100%;min-width:0;overflow:hidden;text-align:center;background:var(--surface-2);border-radius:9px;padding:8px 1px">
+                  <div style="width:100%;min-width:0;overflow:hidden;text-align:center;background:${p===null?'var(--surface-2)':p>=80?'#DCFCE7':p>=40?'#FEF3C7':'#FEE2E2'};color:${p===null?'var(--muted)':p>=80?'#166534':p>=40?'#92400E':'#991B1B'};border-radius:9px;padding:8px 1px">
                     <div style="font-size:10px;color:var(--muted)">${weekdays[i]}</div>
                     <div style="font-size:13px;font-weight:800;margin:5px 0">${p===null?'—':p+'%'}</div>
                     <div style="font-size:10px;color:var(--muted)">${Number(date.slice(-2))}</div>
