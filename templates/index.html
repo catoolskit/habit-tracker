@@ -324,6 +324,48 @@
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 .legacy-streak-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}.legacy-streak-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}.streak-fire{color:#168653}.streak-cold{color:#64748b}.task-streak{display:inline-flex;align-items:center;margin-left:6px;font-size:11px;font-weight:700;white-space:nowrap}.streak-fire{color:#168653}.streak-cold{color:#64748b}.subject-mix{display:flex;align-items:center;gap:18px;flex-wrap:wrap;min-height:120px}.subject-donut{width:112px;height:112px;border-radius:50%;display:grid;place-items:center;position:relative;flex:none}.subject-donut:before{content:'';position:absolute;inset:15px;border-radius:50%;background:#fff}.subject-donut span{position:relative;z-index:1;font:800 18px Manrope;text-align:center}.subject-donut small{display:block;font:500 9px 'DM Sans',sans-serif;color:var(--muted)}.subject-legend{display:grid;gap:7px}.subject-chip{display:flex;align-items:center;gap:7px;font-size:11px}.subject-dot{width:9px;height:9px;border-radius:50%;flex:none}.subject-averages{display:grid;gap:10px}.subject-average-row{display:grid;grid-template-columns:minmax(80px,150px) minmax(0,1fr) 42px;align-items:center;gap:10px;font-size:12px}.subject-average-track{height:8px;background:#edf1f5;border-radius:99px;overflow:hidden}.subject-average-track span{display:block;height:100%;border-radius:99px}.test-analytics{margin:0 0 16px}.profile-actions{display:flex;gap:10px;flex-wrap:wrap}.insights-toolbar input{min-width:175px}.view.hidden{display:none!important}
 .mobile-countdown{display:none}
+#view-study .study-clock-card:fullscreen {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 35px;
+  border: 0;
+  border-radius: 0;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow-y: auto;
+}
+
+#view-study .study-clock-card:fullscreen .study-clock-display {
+  width: 100%;
+  max-width: 1100px;
+  margin: 35px auto;
+  padding: 65px 20px;
+}
+
+#view-study .study-clock-card:fullscreen .study-flap-digit {
+  width: clamp(55px, 9vw, 110px);
+  height: clamp(80px, 14vw, 145px);
+  font-size: clamp(55px, 9vw, 100px);
+}
+
+#view-study .study-clock-card:fullscreen .study-clock-actions {
+  margin-top: 15px;
+}
+
+@media(max-width:600px) {
+  #view-study .study-clock-card:fullscreen {
+    padding: 15px;
+  }
+
+  #view-study .study-clock-card:fullscreen .study-clock-display {
+    padding: 45px 5px;
+  }
+}
 </style>
 </head>
 <body>
@@ -431,13 +473,15 @@
 
   <!-- Shared study clock -->
   <div class="card study-card study-clock-card">
-    <div class="section-head">
-      <div>
-        <h2>Study Clock</h2>
-        <p>Choose a subject and start your focused session.</p>
-      </div>
-    </div>
-
+   <div class="section-head">
+     <div>
+       <h2>Study Clock</h2>
+       <p>Choose a subject and start your focused session.</p>
+     </div>
+     <button class="btn secondary" id="studyClockFullscreenBtn" type="button">
+       ⛶ Full Screen
+     </button>
+   </div>
     <div class="study-clock-controls">
       <div>
         <label for="studyClockSubject">Subject</label>
