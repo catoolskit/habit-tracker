@@ -512,18 +512,36 @@
     color: #ffffff !important;
     border: 1px solid #2dd4bf !important;
 }
+/* FINISH & SAVE - Vibrant Green Glow */
 #studyClockFinishBtn {
-    background: #16a34a !important;
+    background: linear-gradient(135deg, #22c55e, #15803d) !important;
     color: #ffffff !important;
     border: 1px solid #4ade80 !important;
     box-shadow:
         0 0 8px rgba(34, 197, 94, 0.8),
-        0 0 18px rgba(34, 197, 94, 0.65),
-        0 0 32px rgba(34, 197, 94, 0.4) !important;
-    transition: all 0.25s ease;
+        0 0 18px rgba(34, 197, 94, 0.7),
+        0 0 30px rgba(34, 197, 94, 0.45) !important;
 }
 
-#studyClockFinishBtn:not(:disabled):hover {
+/* FOURTH BUTTON - Vibrant Teal Glow */
+#studyClockResumeBtn {
+    background: linear-gradient(135deg, #14b8a6, #0f766e) !important;
+    color: #ffffff !important;
+    border: 1px solid #2dd4bf !important;
+    box-shadow:
+        0 0 8px rgba(20, 184, 166, 0.8),
+        0 0 18px rgba(20, 184, 166, 0.7),
+        0 0 30px rgba(20, 184, 166, 0.45) !important;
+}
+
+/* Smooth hover effect */
+#studyClockFinishBtn,
+#studyClockResumeBtn {
+    transition: all 0.25s ease !important;
+}
+
+#studyClockFinishBtn:not(:disabled):hover,
+#studyClockResumeBtn:not(:disabled):hover {
     transform: translateY(-2px);
     filter: brightness(1.2);
 }
