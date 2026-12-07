@@ -630,7 +630,14 @@ function adminHeaders(json=false){const h={};if(json)h['Content-Type']='applicat
 function toast(msg){$('toast').textContent=msg;$('toast').classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.add('hidden'),2200)}
 function showLogin(msg=''){ $('loginScreen').classList.remove('hidden');$('appShell').classList.add('hidden');$('loginMessage').textContent=msg; }
 async function login(){const name=$('loginName').value.trim(),pin=$('loginPin').value.trim();if(!name){$('loginMessage').textContent='Please enter your name.';return}if(!/^\d{4,8}$/.test(pin)){$('loginMessage').textContent='PIN must contain 4 to 8 digits.';return}$('loginBtn').disabled=true;$('loginBtn').textContent='Signing in…';try{const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,pin})});const out=await r.json();if(!r.ok)throw new Error(out.error||'Login failed');currentUser=out.name;authToken=out.token;localStorage.setItem(USER_KEY,currentUser);localStorage.setItem(TOKEN_KEY,authToken);data=normalizeData(await fetchData());if(data._dailyMigrationPending){delete data._dailyMigrationPending;saveData();}$('loginScreen').classList.add('hidden');$('appShell').classList.remove('hidden');$('userName').textContent=currentUser;$('userAvatar').textContent=currentUser.slice(0,1).toUpperCase();$('profileName').textContent=currentUser;$('profileAvatar').textContent=currentUser.slice(0,1).toUpperCase();selectedDate=localDateString(new Date());backfillDailyEntries(selectedDate);ensureDailyEntry(selectedDate);$('profileName').textContent=currentUser;$('profileAvatar').textContent=currentUser.slice(0,1).toUpperCase();startApp()}catch(e){$('loginMessage').textContent=e.message||'Could not sign in.'}finally{$('loginBtn').disabled=false;$('loginBtn').textContent='Continue'}}
-async function fetchData(){const r=await fetch('/api/data',{headers:authHeaders()});if(r.status===401)throw new Error('Session expired. Please sign in again.');return r.json()}
+async function fetchData(){
+  const r=await fetch('/api/data',{headers:authHeaders(),cache:'no-store'});
+  if(r.status===401)throw new Error('Session expired. Please sign in again.');
+  if(!r.ok)throw new Error('Data server returned HTTP '+r.status);
+  const payload=await r.json();
+  if(!payload||typeof payload!=='object'||Array.isArray(payload))throw new Error('The server returned invalid account data.');
+  return payload;
+}
 function normalizeData(d){
   if(!d||typeof d!=='object'||Array.isArray(d))d={};
   if(!d.months||typeof d.months!=='object')d.months={};
@@ -676,7 +683,20 @@ function migrateLegacyData(d){
     });
   });
 }
-function saveData(){clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{try{const r=await fetch('/api/data',{method:'POST',headers:authHeaders(true),body:JSON.stringify(data)});if(r.status===401){await logout(false);return}if(!r.ok)toast('Sync failed — please retry')}catch(e){toast('Offline: changes will retry when you save again')}},250)}
+function saveData(){
+  if(!currentUser||!authToken||!data||typeof data!=='object'||Array.isArray(data)){
+    console.error('Save blocked: account or data is not ready.');
+    return;
+  }
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(async()=>{
+    try{
+      const r=await fetch('/api/data',{method:'POST',headers:authHeaders(true),body:JSON.stringify(data)});
+      if(r.status===401){await logout(false);return;}
+      if(!r.ok){toast('Sync failed — please retry');console.error('Data sync failed:',r.status,await r.text());return;}
+    }catch(e){toast('Offline: changes will retry when you save again');console.error('Data sync error:',e);}
+  },250);
+}
 async function logout(remote=true){const token=authToken,admin=adminToken;if(remote&&admin){try{await fetch('/api/admin/logout',{method:'POST',headers:{'X-Admin-Token':admin}})}catch(e){}}currentUser='';authToken='';localStorage.removeItem(USER_KEY);localStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem('habitTrackerAdminToken');adminToken='';if(remote&&token){try{await fetch('/api/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+token}})}catch(e){}}showLogin('You have signed out.')}
 function blankTask(name='New task',target=1){return{id:'task-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),name,target:Math.max(1,Math.min(99,Number.parseInt(target,10)||1)),done:0,missed:0,detail:''}}
 function latestPriorEntry(date){const keys=Object.keys(data.dailyEntries).filter(k=>k<date).sort();return keys.length?data.dailyEntries[keys[keys.length-1]]:null}
@@ -970,6 +990,117 @@ async function toggleStudyClockFullscreen(){
     toast('Full screen is not available in this browser.');
   }
 }
+function getStudyElapsedSeconds(){
+  const timer=data.studyActiveTimer;
+  if(!timer)return 0;
+  const saved=Math.max(0,Number(timer.elapsedBeforePause)||0);
+  if(timer.status!=='running'||!timer.startedAt)return saved;
+  return saved+Math.max(0,Math.floor((Date.now()-Number(timer.startedAt))/1000));
+}
+
+function renderStudyClock(){
+  const timer=data.studyActiveTimer;
+  const mode=timer?.mode||studyClockMode||'stopwatch';
+  const elapsed=getStudyElapsedSeconds();
+  const target=Math.max(0,Number(timer?.targetSeconds)||0);
+  const shown=timer&&mode==='countdown'?Math.max(0,target-elapsed):elapsed;
+  const hh=String(Math.floor(shown/3600)).padStart(2,'0');
+  const mm=String(Math.floor((shown%3600)/60)).padStart(2,'0');
+  const ss=String(shown%60).padStart(2,'0');
+  const display=$('studyClockDisplay');
+  if(display){
+    const digits=(hh+mm+ss).split('');
+    display.innerHTML=digits.map((digit,i)=>`${i===2||i===4?'<span class="study-flap-separator">:</span>':''}<span class="study-flap-digit">${digit}</span>`).join('');
+  }
+  const label=$('studyClockLabel');
+  if(label)label.textContent=mode==='countdown'?'COUNTDOWN':'STOPWATCH';
+  const status=$('studyClockStatus');
+  if(status){
+    if(!timer)status.textContent='Ready to begin';
+    else if(timer.status==='paused')status.textContent='Paused · '+(timer.subjectName||'Study session');
+    else status.textContent='Studying '+(timer.subjectName||'');
+  }
+  const running=!!timer&&timer.status==='running';
+  const paused=!!timer&&timer.status==='paused';
+  if($('studyClockStartBtn'))$('studyClockStartBtn').disabled=!!timer;
+  if($('studyClockPauseBtn'))$('studyClockPauseBtn').disabled=!running;
+  if($('studyClockResumeBtn'))$('studyClockResumeBtn').disabled=!paused;
+  if($('studyClockFinishBtn'))$('studyClockFinishBtn').disabled=!timer;
+  if($('studyClockSubject'))$('studyClockSubject').disabled=!!timer;
+  if($('studyStopwatchMode'))$('studyStopwatchMode').disabled=!!timer;
+  if($('studyCountdownMode'))$('studyCountdownMode').disabled=!!timer;
+}
+
+function startStudyClock(){
+  if(data.studyActiveTimer){toast('A study session is already active.');return;}
+  const subjectId=$('studyClockSubject').value;
+  const subject=(data.studySubjects||[]).find(s=>String(s.id)===String(subjectId));
+  if(!subject){toast('Please select a subject first.');$('studyClockSubject').focus();return;}
+  const mode=studyClockMode||'stopwatch';
+  const targetSeconds=mode==='countdown'?Math.max(1,Number($('studyClockDuration').value)||60)*60:0;
+  data.studyActiveTimer={mode,subjectId:subject.id,subjectName:subject.name,date:localDateString(new Date()),status:'running',startedAt:Date.now(),elapsedBeforePause:0,targetSeconds};
+  saveData();renderStudyClock();
+}
+
+function pauseStudyClock(){
+  const timer=data.studyActiveTimer;
+  if(!timer||timer.status!=='running')return;
+  timer.elapsedBeforePause=getStudyElapsedSeconds();
+  timer.startedAt=null;
+  timer.status='paused';
+  saveData();renderStudyClock();
+}
+
+function resumeStudyClock(){
+  const timer=data.studyActiveTimer;
+  if(!timer||timer.status!=='paused')return;
+  timer.startedAt=Date.now();
+  timer.status='running';
+  saveData();renderStudyClock();
+}
+
+function finishStudyClock(){
+  const timer=data.studyActiveTimer;
+  if(!timer)return;
+  let seconds=getStudyElapsedSeconds();
+  if(timer.mode==='countdown')seconds=Math.min(seconds,Math.max(0,Number(timer.targetSeconds)||0));
+  if(seconds>0){
+    if(!Array.isArray(data.studySessions))data.studySessions=[];
+    data.studySessions.push({id:'study-session-'+Date.now(),subjectId:timer.subjectId,subjectName:timer.subjectName||'Study',date:timer.date||localDateString(new Date()),seconds:Math.floor(seconds),source:'timer',mode:timer.mode,createdAt:new Date().toISOString()});
+  }
+  data.studyActiveTimer=null;
+  saveData();
+  renderStudySubjects();renderStudyClock();renderStudyHistory();renderStudyInsights();
+  toast(seconds>0?'Study session saved.':'No study time to save.');
+}
+
+function renderStudyHistory(){
+  const el=$('studyHistory');if(!el)return;
+  const sessions=(data.studySessions||[]).slice().sort((a,b)=>String(b.createdAt||b.date).localeCompare(String(a.createdAt||a.date))).slice(0,30);
+  el.innerHTML=sessions.length?sessions.map(s=>`<div class="admin-row"><div><strong>${esc(s.subjectName||'Study')}</strong><small>${esc(s.date||'')} · ${esc(s.source||'timer')}</small></div><b>${formatStudyDuration(s.seconds)}</b></div>`).join(''):'<p class="muted">No study sessions recorded yet.</p>';
+}
+
+function renderStudyInsights(){
+  const el=$('studyInsightsContent');if(!el)return;
+  const sessions=data.studySessions||[];
+  const today=localDateString(new Date());
+  const todaySecs=sessions.filter(s=>s.date===today).reduce((n,s)=>n+(Number(s.seconds)||0),0);
+  const weekStart=new Date();weekStart.setHours(0,0,0,0);weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7));
+  const weekSecs=sessions.filter(s=>s.date&&parseDate(s.date)>=weekStart).reduce((n,s)=>n+(Number(s.seconds)||0),0);
+  const days=new Set(sessions.filter(s=>Number(s.seconds)>0).map(s=>s.date)).size;
+  if($('studyTodayTotal'))$('studyTodayTotal').textContent=formatStudyDuration(todaySecs);
+  if($('studyWeekTotal'))$('studyWeekTotal').textContent=formatStudyDuration(weekSecs);
+  if($('studyDays'))$('studyDays').textContent=days;
+  const target=(data.studySubjects||[]).reduce((n,s)=>n+(Number(s.plannedMinutes)||0),0);
+  if($('studyTarget'))$('studyTarget').textContent=formatStudyDuration(target*60);
+  el.innerHTML=`<p><strong>Today:</strong> ${formatStudyDuration(todaySecs)} · <strong>This week:</strong> ${formatStudyDuration(weekSecs)} · <strong>Recorded study days:</strong> ${days}</p>`;
+  const subjectEl=$('studySubjectInsights');
+  if(subjectEl){
+    const totals=(data.studySubjects||[]).map(s=>({name:s.name,seconds:sessions.filter(x=>String(x.subjectId)===String(s.id)).reduce((n,x)=>n+(Number(x.seconds)||0),0)}));
+    subjectEl.innerHTML=totals.length?totals.map(x=>`<div class="admin-row"><strong>${esc(x.name)}</strong><b>${formatStudyDuration(x.seconds)}</b></div>`).join(''):'<p class="muted">Add subjects to see subject-wise study time.</p>';
+  }
+}
+
 function updateStudyClock(){
   const timer=data.studyActiveTimer;
 
@@ -1149,6 +1280,23 @@ function startApp(){
     if(e.key==='Enter')saveStudySubject();
   });
 
+  $('studyClockSubject').addEventListener('change',renderStudyClock);
+  $('studyManualDate').value=localDateString(new Date());
+  $('studyManualSave').onclick=()=>{
+    const subject=(data.studySubjects||[]).find(s=>String(s.id)===$('studyManualSubject').value);
+    const minutes=Math.max(0,Number($('studyManualHours').value)||0)*60+Math.max(0,Number($('studyManualMinutes').value)||0);
+    const date=$('studyManualDate').value||localDateString(new Date());
+    if(!subject){toast('Please select a subject.');return;}
+    if(minutes<1){toast('Enter a study duration.');return;}
+    data.studySessions.push({id:'study-session-'+Date.now(),subjectId:subject.id,subjectName:subject.name,date,seconds:minutes*60,source:'manual',mode:'manual',createdAt:new Date().toISOString()});
+    saveData();renderStudySubjects();renderStudyHistory();renderStudyInsights();
+    $('studyManualHours').value=0;$('studyManualMinutes').value=0;toast('Study time saved.');
+  };
+  document.querySelectorAll('[data-study-period]').forEach(b=>b.onclick=()=>{
+    document.querySelectorAll('[data-study-period]').forEach(x=>x.classList.toggle('btn-primary',x===b));
+    renderStudyInsights();
+  });
+
   $('studyClockFullscreenBtn').onclick=toggleStudyClockFullscreen;
   // Study Clock controls
   $('studyStopwatchMode').onclick=()=>setStudyClockMode('stopwatch');
@@ -1178,6 +1326,10 @@ function startApp(){
   renderGoals();
   renderCountdown();
   renderStudySubjects();
+  renderStudyClock();
+  renderStudyHistory();
+  renderStudyInsights();
+  startStudyClockRefresh();
   checkReminder();
 
   setInterval(checkReminder,30000);
@@ -1312,8 +1464,27 @@ $('loginBtn').addEventListener('click', login);
 $('loginPin').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
 $('loginName').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginPin').focus(); });
 
-// Restore a saved session after refresh.
-(async function boot(){if(!currentUser||!authToken){showLogin();return}try{data=normalizeData(await fetchData());if(data._dailyMigrationPending){delete data._dailyMigrationPending;saveData();}$('loginScreen').classList.add('hidden');$('appShell').classList.remove('hidden');$('userName').textContent=currentUser;$('userAvatar').textContent=currentUser.slice(0,1).toUpperCase();$('profileName').textContent=currentUser;$('profileAvatar').textContent=currentUser.slice(0,1).toUpperCase();backfillDailyEntries(localDateString(new Date()));ensureDailyEntry(selectedDate);startApp()}catch(e){   if(e.message==='Session expired. Please sign in again.'){     await logout(false);   }else{     showLogin('Connection problem. Please check your internet and reopen the app.');   } }})();
+// Restore a saved session after refresh. Network failures and app-code errors are reported separately.
+(async function boot(){
+  if(!currentUser||!authToken){showLogin();return;}
+  try{
+    data=normalizeData(await fetchData());
+  }catch(e){
+    if(e.message==='Session expired. Please sign in again.')await logout(false);
+    else{console.error('Account data could not be loaded:',e);showLogin('Unable to load your saved data. Please retry.');}
+    return;
+  }
+  try{
+    if(data._dailyMigrationPending){delete data._dailyMigrationPending;saveData();}
+    $('loginScreen').classList.add('hidden');$('appShell').classList.remove('hidden');
+    $('userName').textContent=currentUser;$('userAvatar').textContent=currentUser.slice(0,1).toUpperCase();
+    $('profileName').textContent=currentUser;$('profileAvatar').textContent=currentUser.slice(0,1).toUpperCase();
+    backfillDailyEntries(localDateString(new Date()));ensureDailyEntry(selectedDate);startApp();
+  }catch(e){
+    console.error('App startup error (not a connection failure):',e);
+    toast('The app encountered an error while starting. Please share the Console error.');
+  }
+})();;
 </script>
 <script>
 if ('serviceWorker' in navigator) {
