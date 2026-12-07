@@ -153,69 +153,63 @@
   margin-bottom: 18px;
 }
 
-/* Split-flap clock digits */
+/* Real 3D split-flap digits: upper leaf falls away, lower leaf flips into place. */
 .study-flap-clock {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(3px, 1vw, 10px);
-  font-family: 'DM Mono', monospace;
-  font-weight: 700;
-  font-size: clamp(30px, 6vw, 66px);
-  font-variant-numeric: tabular-nums;
+  display:flex; align-items:center; justify-content:center;
+  gap:clamp(3px,1vw,10px);
+  font-family:Manrope,Arial,sans-serif; font-weight:800;
+  font-size:clamp(30px,6vw,66px); font-variant-numeric:tabular-nums;
 }
-
 .study-flap-digit {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: clamp(34px, 6vw, 66px);
-  height: clamp(52px, 8vw, 88px);
-  border-radius: 7px;
-  color: #f8fafc;
-  background: linear-gradient(to bottom, #35465d 0%, #25354a 49%, #172438 50%, #26364b 100%);
-  border: 1px solid #53647a;
-  box-shadow: 0 5px 9px #0005;
-  text-shadow: 0 2px 3px #0008;
-  overflow: hidden;
+  position:relative; display:grid; place-items:center;
+  width:clamp(34px,6vw,66px); height:clamp(52px,8vw,88px);
+  border-radius:7px; color:#f8fafc;
+  background:linear-gradient(to bottom,#35465d 0%,#25354a 49%,#172438 50%,#26364b 100%);
+  border:1px solid #53647a; box-shadow:0 5px 9px #0005;
+  text-shadow:0 2px 3px #0008; overflow:hidden;
+  perspective:800px; transform-style:preserve-3d; isolation:isolate;
 }
-
 .study-flap-digit::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 1px;
-  background: #101b2a;
-  box-shadow: 0 1px 1px #ffffff20;
+  content:''; position:absolute; z-index:6; left:0; right:0; top:50%; height:1px;
+  background:#101b2a; box-shadow:0 1px 1px #ffffff20; pointer-events:none;
 }
-
-.study-flap-separator {
-  color: #cbd5e1;
-  padding: 0 2px;
+.study-flap-digit .digit-value {
+  position:relative; z-index:1; display:block; line-height:1;
+  font-family:Manrope,Arial,sans-serif; font-variant-numeric:lining-nums tabular-nums;
+  font-feature-settings:'zero' 0;
 }
-
-.study-flap-digit {
-  perspective: 700px;
-  transform-style: preserve-3d;
-}
-.study-flap-digit .digit-value { position:relative; z-index:1; }
+.study-flap-separator { color:#cbd5e1; padding:0 2px; }
 .study-flap-digit .flip-half {
   position:absolute; left:0; right:0; height:50%; overflow:hidden;
-  display:flex; justify-content:center; align-items:center;
+  display:block; color:#f8fafc; font:inherit; line-height:1;
   background:linear-gradient(to bottom,#35465d,#25354a);
-  color:#f8fafc; font:inherit; line-height:1;
   backface-visibility:hidden; -webkit-backface-visibility:hidden;
-  z-index:3; pointer-events:none;
+  transform-style:preserve-3d; pointer-events:none;
 }
-.study-flap-digit .flip-top { top:0; align-items:flex-start; transform-origin:bottom; border-radius:6px 6px 0 0; animation:study-flip-top .28s ease-in forwards; }
-.study-flap-digit .flip-bottom { bottom:0; align-items:flex-end; transform-origin:top; transform:rotateX(90deg); border-radius:0 0 6px 6px; animation:study-flip-bottom .28s .12s ease-out forwards; }
-.study-flap-digit .flip-half span { display:block; height:200%; line-height:1; }
-.study-flap-digit .flip-top span { transform:translateY(0); }
-.study-flap-digit .flip-bottom span { transform:translateY(-50%); }
-@keyframes study-flip-top { from{transform:rotateX(0)} to{transform:rotateX(-90deg)} }
-@keyframes study-flip-bottom { from{transform:rotateX(90deg)} to{transform:rotateX(0)} }
+.study-flap-digit .flip-half span {
+  position:absolute; left:0; width:100%; height:200%;
+  display:flex; align-items:center; justify-content:center;
+  line-height:1; font:inherit; font-size:inherit;
+}
+.study-flap-digit .flip-top {
+  z-index:4; top:0; transform-origin:50% 100%;
+  border-radius:6px 6px 0 0; animation:study-flip-top .32s cubic-bezier(.4,0,.8,.3) forwards;
+}
+.study-flap-digit .flip-top span { top:0; }
+.study-flap-digit .flip-bottom {
+  z-index:3; bottom:0; transform-origin:50% 0%;
+  transform:rotateX(90deg); border-radius:0 0 6px 6px;
+  animation:study-flip-bottom .32s .16s cubic-bezier(.2,.7,.2,1) forwards;
+}
+.study-flap-digit .flip-bottom span { top:-100%; }
+@keyframes study-flip-top {
+  0% { transform:rotateX(0deg); filter:brightness(1); }
+  100% { transform:rotateX(-90deg); filter:brightness(.72); }
+}
+@keyframes study-flip-bottom {
+  0% { transform:rotateX(90deg); filter:brightness(.72); }
+  100% { transform:rotateX(0deg); filter:brightness(1); }
+}
 
 .study-clock-status {
   margin-top: 16px;
@@ -467,7 +461,8 @@
   #view-study .study-subject-table tbody td[colspan] { grid-column:1 / -1; }
 }
 @media(prefers-reduced-motion:reduce) {
-  .study-flap-digit .flip-half { animation:none !important; display:none !important; }
+  .study-flap-digit .flip-top { animation-duration:.12s; }
+  .study-flap-digit .flip-bottom { animation-duration:.12s; animation-delay:.04s; }
 }
 
 /* Study Clock visual correction: readable digits and consistent button states */
@@ -510,7 +505,122 @@
              0 0 13px color-mix(in srgb,var(--clock-color) 20%,transparent) !important;
 }
 @media(prefers-reduced-motion:reduce) {
-  #view-study .study-flap-digit .flip-half { animation:none !important; display:none !important; }
+  #view-study .study-flap-digit .flip-top { animation-duration:.12s; }
+  #view-study .study-flap-digit .flip-bottom { animation-duration:.12s; animation-delay:.04s; }
+}
+
+
+
+/* Stable split-flap rendering for Android WebView and desktop browsers.
+   Each animated leaf inherits the digit's own face colour, never a fixed blue. */
+#view-study .study-flap-digit {
+  position:relative !important;
+  display:grid !important;
+  place-items:center !important;
+  overflow:hidden !important;
+  isolation:isolate !important;
+  perspective:900px !important;
+  transform-style:preserve-3d !important;
+  -webkit-transform-style:preserve-3d !important;
+  background:linear-gradient(to bottom,#35465d 0%,#25354a 49.5%,#172438 50.5%,#26364b 100%) !important;
+}
+#view-study .study-flap-digit .digit-value {
+  position:relative !important;
+  z-index:1 !important;
+  display:block !important;
+  width:100% !important;
+  text-align:center !important;
+  line-height:1 !important;
+}
+#view-study .study-flap-digit .flip-half {
+  position:absolute !important;
+  left:0 !important;
+  right:0 !important;
+  width:100% !important;
+  height:50% !important;
+  min-height:0 !important;
+  display:block !important;
+  overflow:hidden !important;
+  margin:0 !important;
+  padding:0 !important;
+  color:#f8fafc !important;
+  background:inherit !important;
+  transform-style:preserve-3d !important;
+  -webkit-transform-style:preserve-3d !important;
+  backface-visibility:hidden !important;
+  -webkit-backface-visibility:hidden !important;
+  pointer-events:none !important;
+}
+#view-study .study-flap-digit .flip-half > span {
+  position:absolute !important;
+  left:0 !important;
+  width:100% !important;
+  height:200% !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  margin:0 !important;
+  padding:0 !important;
+  line-height:1 !important;
+  font:inherit !important;
+  font-size:inherit !important;
+  color:inherit !important;
+  white-space:nowrap !important;
+}
+#view-study .study-flap-digit .flip-top {
+  z-index:5 !important;
+  top:0 !important;
+  bottom:auto !important;
+  transform-origin:50% 100% !important;
+  -webkit-transform-origin:50% 100% !important;
+  border-radius:6px 6px 0 0 !important;
+  animation:study-flip-top .34s ease-in forwards !important;
+  -webkit-animation:study-flip-top .34s ease-in forwards !important;
+}
+#view-study .study-flap-digit .flip-top > span { top:0 !important; }
+#view-study .study-flap-digit .flip-bottom {
+  z-index:4 !important;
+  top:auto !important;
+  bottom:0 !important;
+  transform:rotateX(90deg) !important;
+  -webkit-transform:rotateX(90deg) !important;
+  transform-origin:50% 0 !important;
+  -webkit-transform-origin:50% 0 !important;
+  border-radius:0 0 6px 6px !important;
+  animation:study-flip-bottom .34s .17s ease-out forwards !important;
+  -webkit-animation:study-flip-bottom .34s .17s ease-out forwards !important;
+}
+#view-study .study-flap-digit .flip-bottom > span { top:-100% !important; }
+@keyframes study-flip-top {
+  from { transform:rotateX(0deg); filter:brightness(1); }
+  to { transform:rotateX(-90deg); filter:brightness(.78); }
+}
+@-webkit-keyframes study-flip-top {
+  from { -webkit-transform:rotateX(0deg); filter:brightness(1); }
+  to { -webkit-transform:rotateX(-90deg); filter:brightness(.78); }
+}
+@keyframes study-flip-bottom {
+  from { transform:rotateX(90deg); filter:brightness(.78); }
+  to { transform:rotateX(0deg); filter:brightness(1); }
+}
+@-webkit-keyframes study-flip-bottom {
+  from { -webkit-transform:rotateX(90deg); filter:brightness(.78); }
+  to { -webkit-transform:rotateX(0deg); filter:brightness(1); }
+}
+#view-study .study-clock-card:fullscreen .study-flap-digit {
+  background:linear-gradient(to bottom,#242424 0%,#171717 49.5%,#090909 50.5%,#1b1b1b 100%) !important;
+}
+#view-study .study-clock-card:fullscreen .study-flap-digit .flip-half {
+  background:inherit !important;
+}
+@media(prefers-reduced-motion:reduce) {
+  #view-study .study-flap-digit .flip-top,
+  #view-study .study-flap-digit .flip-bottom {
+    animation-duration:.01ms !important;
+    animation-delay:0ms !important;
+    -webkit-animation-duration:.01ms !important;
+    -webkit-animation-delay:0ms !important;
+  }
 }
 
 </style>
@@ -1212,7 +1322,17 @@ function renderStudyClock(){
         node.append(top,bottom);
         const current=node.querySelector('.digit-value');
         if(current)current.textContent=digit;
-        window.setTimeout(()=>{top.remove();bottom.remove();},520);
+        // Force the initial 3D transform to be committed before the browser advances the flap.
+        void top.offsetWidth;
+        let cleaned=false;
+        const cleanup=()=>{
+          if(cleaned)return;
+          cleaned=true;
+          top.remove(); bottom.remove();
+        };
+        bottom.addEventListener('animationend',cleanup,{once:true});
+        // Safety fallback for browsers/webviews that do not dispatch animationend.
+        window.setTimeout(cleanup,700);
       });
     }
   }
