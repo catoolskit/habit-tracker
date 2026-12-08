@@ -1329,13 +1329,48 @@ function getStudyInsightRange(){
 
 function shiftStudyInsightPeriod(direction){
   const anchor=parseDate(studyInsightAnchor);
-  if(studyInsightPeriod==='weekly')anchor.setDate(anchor.getDate()+direction*7);
-  else if(studyInsightPeriod==='monthly')anchor.setMonth(anchor.getMonth()+direction);
-  else anchor.setDate(anchor.getDate()+direction);
+  if(studyInsightPeriod==='weekly'){
+    anchor.setDate(anchor.getDate()+direction*7);
+  }else if(studyInsightPeriod==='monthly'){
+    // Move from the first of the month to avoid month-end date rollover.
+    anchor.setDate(1);
+    anchor.setMonth(anchor.getMonth()+direction);
+  }else{
+    anchor.setDate(anchor.getDate()+direction);
+  }
   const next=localDateString(anchor),today=localDateString(new Date());
   if(next>today)return;
   studyInsightAnchor=next;
   renderStudyInsights();
+}
+
+// Capture Study Insights clicks at document level. This survives view changes
+// and prevents an overlapping parent element from swallowing these controls.
+if(!document.documentElement.dataset.studyInsightClicksBound){
+  document.documentElement.dataset.studyInsightClicksBound='1';
+  document.addEventListener('click',event=>{
+    const target=event.target;
+    if(!(target instanceof Element))return;
+    const periodButton=target.closest('#view-study [data-study-period]');
+    if(periodButton){
+      event.preventDefault();
+      event.stopPropagation();
+      const period=periodButton.dataset.studyPeriod;
+      if(!['daily','weekly','monthly'].includes(period))return;
+      studyInsightPeriod=period;
+      studyInsightAnchor=localDateString(new Date());
+      renderStudyInsights();
+      return;
+    }
+    const previousButton=target.closest('#studyPeriodPrev');
+    const nextButton=target.closest('#studyPeriodNext');
+    if(previousButton||nextButton){
+      event.preventDefault();
+      event.stopPropagation();
+      if(nextButton&&nextButton.disabled)return;
+      shiftStudyInsightPeriod(previousButton?-1:1);
+    }
+  },true);
 }
 
 function renderStudyHistory(){
@@ -1693,25 +1728,6 @@ function startApp(){
     saveData();renderStudySubjects();renderStudyHistory();renderStudyInsights();
     $('studyManualHours').value=0;$('studyManualMinutes').value=0;toast('Study time saved.');
   };
-  // Use delegated period-button handling so Daily / Weekly / Monthly remain
-  // clickable even if the Study Insights controls are re-rendered later.
-  const studyInsightSwitch=$('view-study')?.querySelector('.study-insight-switch');
-  if(studyInsightSwitch&&!studyInsightSwitch.dataset.bound){
-    studyInsightSwitch.dataset.bound='1';
-    studyInsightSwitch.addEventListener('click',event=>{
-      const button=event.target.closest('[data-study-period]');
-      if(!button||!studyInsightSwitch.contains(button))return;
-      event.preventDefault();
-      const period=button.dataset.studyPeriod;
-      if(!['daily','weekly','monthly'].includes(period))return;
-      studyInsightPeriod=period;
-      studyInsightAnchor=localDateString(new Date());
-      renderStudyInsights();
-    });
-  }
-  $('studyPeriodPrev').onclick=()=>shiftStudyInsightPeriod(-1);
-  $('studyPeriodNext').onclick=()=>shiftStudyInsightPeriod(1);
-
   ['studyHistorySearch','studyHistorySubject','studyHistorySource','studyHistoryFrom','studyHistoryTo'].forEach(id=>{
     const control=$(id);if(!control)return;
     control.addEventListener(id==='studyHistorySearch'?'input':'change',()=>{studyHistoryLimit=30;renderStudyHistory();});
