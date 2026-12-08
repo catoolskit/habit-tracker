@@ -1040,7 +1040,20 @@ function refreshStudySubjectOptions(){
   });
 }
 
+function renderStudySummary(){
+  const today=localDateString(new Date());
+  const weekStart=addDays(today,-((parseDate(today).getDay()+6)%7)); // Monday
+  const sessions=(data.studySessions||[]).filter(s=>s.date&&s.date<=today&&Number(s.seconds)>0);
+  const sum=list=>list.reduce((n,s)=>n+Number(s.seconds),0);
+  const plannedMinutes=(data.studySubjects||[]).reduce((n,s)=>n+Math.max(0,Number(s.plannedMinutes)||0),0);
+  $('studyTodayTotal').textContent=formatStudyDuration(sum(sessions.filter(s=>s.date===today)));
+  $('studyWeekTotal').textContent=formatStudyDuration(sum(sessions.filter(s=>s.date>=weekStart)));
+  $('studyDays').textContent=new Set(sessions.map(s=>s.date)).size;
+  $('studyTarget').textContent=formatStudyDuration(plannedMinutes*60);
+}
+
 function renderStudySubjects(){
+  renderStudySummary();
   const body=$('studySubjectsBody');
   if(!body)return;
 
@@ -1423,7 +1436,7 @@ function renderStudyHistory(){
   el.querySelectorAll('[data-delete-study-session]').forEach(b=>b.onclick=()=>{
     if(!confirm('Delete this study session? This cannot be undone.'))return;
     data.studySessions=(data.studySessions||[]).filter(s=>String(s.id)!==b.dataset.deleteStudySession);
-    saveData();renderStudyHistory();renderStudyInsights();
+    saveData();renderStudySubjects();renderStudyHistory();renderStudyInsights();
     toast('Study session deleted.');
   });
   el.querySelectorAll('[data-edit-study-session]').forEach(b=>b.onclick=()=>{
@@ -1438,7 +1451,7 @@ function renderStudyHistory(){
     const duration=Number(minutes);
     if(!Number.isFinite(duration)||duration<=0||duration>100000){toast('Enter a valid duration in minutes.');return;}
     session.date=date;session.seconds=Math.round(duration*60);session.editedAt=new Date().toISOString();
-    saveData();renderStudyHistory();renderStudyInsights();toast('Study session updated.');
+    saveData();renderStudySubjects();renderStudyHistory();renderStudyInsights();toast('Study session updated.');
   });
 }
 
