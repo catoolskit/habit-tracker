@@ -1344,33 +1344,25 @@ function shiftStudyInsightPeriod(direction){
   renderStudyInsights();
 }
 
-// Capture Study Insights clicks at document level. This survives view changes
-// and prevents an overlapping parent element from swallowing these controls.
-if(!document.documentElement.dataset.studyInsightClicksBound){
-  document.documentElement.dataset.studyInsightClicksBound='1';
-  document.addEventListener('click',event=>{
-    const target=event.target;
-    if(!(target instanceof Element))return;
-    const periodButton=target.closest('#view-study [data-study-period]');
-    if(periodButton){
-      event.preventDefault();
-      event.stopPropagation();
-      const period=periodButton.dataset.studyPeriod;
+// Bind Study Insights controls directly after the signed-in app is mounted.
+// Direct handlers avoid delegated-click conflicts with the app's view/navigation layer.
+function bindStudyInsightControls(){
+  document.querySelectorAll('#view-study [data-study-period]').forEach(button=>{
+    button.onclick=()=>{
+      const period=button.dataset.studyPeriod;
       if(!['daily','weekly','monthly'].includes(period))return;
       studyInsightPeriod=period;
       studyInsightAnchor=localDateString(new Date());
       renderStudyInsights();
-      return;
-    }
-    const previousButton=target.closest('#studyPeriodPrev');
-    const nextButton=target.closest('#studyPeriodNext');
-    if(previousButton||nextButton){
-      event.preventDefault();
-      event.stopPropagation();
-      if(nextButton&&nextButton.disabled)return;
-      shiftStudyInsightPeriod(previousButton?-1:1);
-    }
-  },true);
+    };
+  });
+
+  const previousButton=$('studyPeriodPrev');
+  const nextButton=$('studyPeriodNext');
+  if(previousButton)previousButton.onclick=()=>shiftStudyInsightPeriod(-1);
+  if(nextButton)nextButton.onclick=()=>{
+    if(!nextButton.disabled)shiftStudyInsightPeriod(1);
+  };
 }
 
 function renderStudyHistory(){
@@ -1581,6 +1573,7 @@ async function toggleStudyClockFullscreen(){
   }
 }
 function startApp(){
+  bindStudyInsightControls();
 
   document.querySelectorAll('[data-view]').forEach(b=>{
     b.addEventListener('click',()=>activateView(b.dataset.view));
