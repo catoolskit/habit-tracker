@@ -256,6 +256,11 @@
 .study-activity-day .bar-value{font-size:11px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .study-activity-day small{font-size:10px;color:var(--muted);white-space:nowrap}
 .study-activity-day .bar-wrap.is-empty .bar{height:0!important}
+.study-activity-day.is-future .bar-wrap{background:transparent;border:1px dashed var(--line)}
+.study-activity-day.is-future small{opacity:.5}
+.study-activity-bars.is-monthly{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(24px,1fr);gap:3px;overflow-x:auto}
+.study-activity-bars.is-monthly .study-activity-day{height:158px}
+.study-activity-bars.is-monthly .bar-value{font-size:9px;line-height:1.3;white-space:normal;text-align:center;min-height:24px;display:flex;align-items:flex-end;justify-content:center}
 .study-insight-toolbar{position:relative;z-index:5;pointer-events:auto}
 .study-insight-switch,.study-period-navigation{position:relative;z-index:6;pointer-events:auto}
 .study-insight-switch button,.study-period-navigation button{position:relative;z-index:7;pointer-events:auto;touch-action:manipulation;cursor:pointer}
@@ -1476,20 +1481,23 @@ function renderStudyInsights(){
   if(bars){
     const dayRows=[];
     const cursor=new Date(range.start);
-    while(cursor<=range.effectiveEnd){
+    while(cursor<=range.end){
       const key=localDateString(cursor);
       const seconds=filtered.filter(s=>s.date===key).reduce((n,s)=>n+(Number(s.seconds)||0),0);
-      dayRows.push({key,seconds,label:cursor.toLocaleDateString(undefined,{weekday:'short'}),dateLabel:cursor.toLocaleDateString(undefined,{day:'numeric',month:'short'})});
+      dayRows.push({key,seconds,isFuture:key>localDateString(range.effectiveEnd),label:cursor.toLocaleDateString(undefined,{weekday:'short'}),dateLabel:cursor.toLocaleDateString(undefined,{day:'numeric',month:'short'})});
       cursor.setDate(cursor.getDate()+1);
     }
     const max=Math.max(1,...dayRows.map(x=>x.seconds));
     const isDaily=studyInsightPeriod==='daily';
     bars.classList.toggle('is-daily',isDaily);
+    bars.classList.toggle('is-monthly',studyInsightPeriod==='monthly');
     bars.innerHTML=dayRows.map(d=>{
       const height=d.seconds?Math.max(5,d.seconds/max*100):0;
-      const value=d.seconds?formatStudyDuration(d.seconds):'0m';
-      const label=isDaily?d.dateLabel:studyInsightPeriod==='monthly'?String(Number(d.key.slice(8))):d.label;
-      return `<div class="study-activity-day" title="${esc(d.dateLabel)}: ${formatStudyDuration(d.seconds)}" aria-label="${esc(d.dateLabel)}, ${formatStudyDuration(d.seconds)} studied"><div class="bar-value">${value}</div><div class="bar-wrap ${d.seconds?'':'is-empty'}"><div class="bar" style="height:${height}%"></div></div><small>${esc(label)}</small></div>`;
+      const value=d.seconds?formatStudyDuration(d.seconds):'&nbsp;';
+      const dayNumber=Number(d.key.slice(8));
+      const label=isDaily?d.dateLabel:studyInsightPeriod==='monthly'?String(dayNumber):d.label+' '+dayNumber;
+      const tip=d.dateLabel+(d.isFuture?': upcoming':': '+formatStudyDuration(d.seconds)+' studied');
+      return `<div class="study-activity-day ${d.isFuture?'is-future':''}" title="${esc(tip)}" aria-label="${esc(tip)}"><div class="bar-value">${value}</div><div class="bar-wrap ${d.seconds?'':'is-empty'}"><div class="bar" style="height:${height}%"></div></div><small>${esc(label)}</small></div>`;
     }).join('');
   }
 
