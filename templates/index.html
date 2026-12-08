@@ -249,7 +249,15 @@
 .study-activity{border:1px solid var(--line);border-radius:13px;padding:15px;margin:0 0 16px}
 .study-activity h3,.study-subject-breakdown h3{font:800 13px Manrope;margin:0 0 13px}
 .study-activity-bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(34px,1fr));gap:8px;align-items:end;min-height:154px}
-.study-activity-bars.is-daily{grid-template-columns:minmax(110px,190px);justify-content:center;min-height:170px}
+.study-activity-bars.is-daily{display:block;min-height:0}
+.study-ring-wrap{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:18px 34px;padding:8px 0}
+.study-ring{width:160px;height:160px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) var(--fill),var(--surface-2) 0)}
+.study-ring.is-complete{background:#0f9f78}
+.study-ring>div{width:128px;height:128px;border-radius:50%;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.study-ring strong{font:800 28px Manrope}
+.study-ring small,.study-ring-text span{font-size:11px;color:var(--muted)}
+.study-ring-text{display:flex;flex-direction:column;gap:5px;text-align:center}
+.study-ring-text b{font:800 18px Manrope}
 .study-activity-day{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;min-width:0;height:145px}
 .study-activity-day .bar-wrap{height:104px;width:100%;display:flex;align-items:flex-end;justify-content:center;background:var(--surface-2);border-radius:9px 9px 4px 4px;overflow:hidden}
 .study-activity-day .bar{width:min(100%,52px);min-height:0;background:linear-gradient(180deg,#60a5fa,var(--accent));border-radius:7px 7px 2px 2px;transition:height .25s ease}
@@ -1477,7 +1485,7 @@ function renderStudyInsights(){
       <div class="study-insight-card"><small>TARGET ACHIEVEMENT</small><strong>${achievement===null?'—':achievement+'%'}</strong><span>${achievement===null?'Set daily subject plans to calculate a target':formatStudyDuration(total)+' of '+formatStudyDuration(target)+' planned'}</span></div>
     </div>
     <div class="study-insight-comparison"><b>Period comparison:</b> ${comparisonText}</div>
-    <div class="study-activity"><h3>Daily study activity</h3><div class="study-activity-bars" id="studyActivityBars"></div></div>`;
+    <div class="study-activity"><h3>${studyInsightPeriod==='daily'?'Daily target progress':'Daily study activity'}</h3><div class="study-activity-bars" id="studyActivityBars"></div></div>`;
 
   const bars=$('studyActivityBars');
   if(bars){
@@ -1502,6 +1510,13 @@ function renderStudyInsights(){
       const tip=d.dateLabel+(d.isFuture?': upcoming':': '+formatStudyDuration(d.seconds)+' studied');
       return `<div class="study-activity-day ${d.isFuture?'is-future':''}" title="${esc(tip)}" aria-label="${esc(tip)}"><div class="bar-value">${value}</div><div class="bar-wrap ${d.seconds?'':'is-empty'}"><div class="bar" style="height:${height}%"></div></div><small>${esc(label)}</small></div>`;
     }).join('');
+    if(isDaily){
+      const reached=target>0&&total>=target;
+      const fill=target?Math.min(100,total/target*100):0;
+      const headline=!target?'No daily target set':reached?'Target reached 🎉':formatStudyDuration(target-total)+' to go';
+      const detail=!target?'Add planned minutes to your subjects to track progress.':formatStudyDuration(total)+' studied of '+formatStudyDuration(target)+' planned';
+      bars.innerHTML=`<div class="study-ring-wrap"><div class="study-ring ${reached?'is-complete':''}" style="--fill:${fill}%" role="img" aria-label="${esc(headline+'. '+detail)}"><div><strong>${achievement===null?formatStudyDuration(total):achievement+'%'}</strong><small>${achievement===null?'studied':'of target'}</small></div></div><div class="study-ring-text"><b>${headline}</b><span>${detail}</span></div></div>`;
+    }
     // On narrow screens, slide so the latest day up to today is visible.
     const latest=[...bars.querySelectorAll('.study-activity-day:not(.is-future)')].pop();
     if(latest&&range.isCurrent)bars.scrollLeft+=Math.max(0,latest.getBoundingClientRect().right-bars.getBoundingClientRect().right);
