@@ -233,6 +233,47 @@
   overflow-wrap: anywhere;
 }
 
+/* Study analytics and history */
+.study-insight-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.study-insight-switch{margin:0}
+.study-insight-switch .btn[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+.study-period-navigation{display:flex;align-items:center;gap:10px}
+.study-period-navigation strong{font:800 13px Manrope;min-width:150px;text-align:center}
+.study-insight-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px;margin:0 0 16px}
+.study-insight-card{border:1px solid var(--line);border-radius:13px;padding:15px;min-width:0;background:var(--surface)}
+.study-insight-card small{display:block;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.45px}
+.study-insight-card strong{display:block;font:800 22px Manrope;margin:7px 0 4px;overflow-wrap:anywhere}
+.study-insight-card span{display:block;color:var(--muted);font-size:10px;line-height:1.45}
+.study-insight-comparison{font-size:11px;color:var(--muted);padding:11px 13px;background:var(--surface-2);border-radius:10px;margin-bottom:16px}
+.study-insight-comparison b{color:var(--ink)}
+.study-activity{border:1px solid var(--line);border-radius:13px;padding:15px;margin:0 0 16px}
+.study-activity h3,.study-subject-breakdown h3{font:800 13px Manrope;margin:0 0 13px}
+.study-activity-bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(26px,1fr));gap:7px;align-items:end;min-height:125px}
+.study-activity-day{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;min-width:0;height:125px}
+.study-activity-day .bar-wrap{height:88px;width:100%;display:flex;align-items:flex-end;justify-content:center;background:var(--surface-2);border-radius:7px 7px 3px 3px;overflow:hidden}
+.study-activity-day .bar{width:100%;min-height:2px;background:var(--accent);border-radius:6px 6px 2px 2px}
+.study-activity-day small{font-size:9px;color:var(--muted);white-space:nowrap}
+.study-subject-breakdown{border:1px solid var(--line);border-radius:13px;padding:15px;margin-top:16px}
+.study-subject-row{margin:13px 0}
+.study-subject-row-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;margin-bottom:7px}
+.study-subject-row-head strong{overflow-wrap:anywhere}
+.study-subject-row-head span{color:var(--muted);white-space:nowrap;font-size:11px}
+.study-subject-track{height:8px;border-radius:20px;background:var(--surface-2);overflow:hidden}
+.study-subject-track span{display:block;height:100%;border-radius:20px;background:var(--accent)}
+.study-subject-note{font-size:10px;color:var(--muted);margin-top:5px}
+.study-history-filters{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr 1fr auto;gap:8px;margin-bottom:13px}
+.study-history-filters input,.study-history-filters select{min-width:0;width:100%;border:1px solid var(--line);border-radius:9px;padding:9px;background:#fff;color:var(--ink);font-size:11px}
+.study-history-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px;border:1px solid var(--line);border-radius:12px;margin-top:9px}
+.study-history-item-main{min-width:0}
+.study-history-item strong{display:block;overflow-wrap:anywhere}
+.study-history-item small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.study-history-item-side{display:flex;align-items:center;gap:10px;flex:none}
+.study-history-item-side>b{white-space:nowrap}
+.study-history-actions{display:flex;gap:5px}
+.study-history-more{text-align:center;margin-top:12px}
+@media(max-width:900px){.study-insight-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.study-history-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.study-insight-toolbar{align-items:stretch}.study-period-navigation{justify-content:space-between}.study-period-navigation strong{flex:1}.study-insight-card{padding:12px}.study-insight-card strong{font-size:19px}.study-history-item{align-items:flex-start}.study-history-item-side{flex-direction:column;align-items:flex-end;gap:6px}.study-history-actions{flex-wrap:wrap;justify-content:flex-end}}
+
 /* Tablet */
 @media (max-width: 1100px) {
   #view-study .study-kpis {
@@ -646,10 +687,17 @@
       </div>
     </div>
 
-    <div class="study-insight-switch">
-      <button class="btn btn-primary" data-study-period="daily">Daily</button>
-      <button class="btn" data-study-period="weekly">Weekly</button>
-      <button class="btn" data-study-period="monthly">Monthly</button>
+    <div class="study-insight-toolbar">
+      <div class="study-insight-switch" role="group" aria-label="Study insight period">
+        <button class="btn btn-primary" type="button" data-study-period="daily" aria-pressed="true">Daily</button>
+        <button class="btn secondary" type="button" data-study-period="weekly" aria-pressed="false">Weekly</button>
+        <button class="btn secondary" type="button" data-study-period="monthly" aria-pressed="false">Monthly</button>
+      </div>
+      <div class="study-period-navigation">
+        <button class="btn secondary small" type="button" id="studyPeriodPrev" aria-label="Previous period">‹</button>
+        <strong id="studyPeriodLabel">Today</strong>
+        <button class="btn secondary small" type="button" id="studyPeriodNext" aria-label="Next period">›</button>
+      </div>
     </div>
 
     <div id="studyInsightsContent">
@@ -667,7 +715,16 @@
         <p>Your previously recorded study sessions.</p>
       </div>
     </div>
+    <div class="study-history-filters">
+      <input type="search" id="studyHistorySearch" placeholder="Search subject…" aria-label="Search study history">
+      <select id="studyHistorySubject" aria-label="Filter by subject"><option value="">All subjects</option></select>
+      <select id="studyHistorySource" aria-label="Filter by entry type"><option value="">All entry types</option><option value="timer">Timer</option><option value="manual">Manual</option></select>
+      <input type="date" id="studyHistoryFrom" aria-label="From date">
+      <input type="date" id="studyHistoryTo" aria-label="To date">
+      <button class="btn secondary small" type="button" id="studyHistoryClear">Clear filters</button>
+    </div>
     <div id="studyHistory"></div>
+    <div class="study-history-more"><button class="btn secondary small hidden" type="button" id="studyHistoryMore">Load more sessions</button></div>
   </div>
 
 </section>
@@ -687,6 +744,7 @@
 const USER_KEY='habitTrackerCurrentUser', TOKEN_KEY='habitTrackerAuthToken';
 let currentUser=localStorage.getItem(USER_KEY)||'', authToken=localStorage.getItem(TOKEN_KEY)||'', adminToken=sessionStorage.getItem('habitTrackerAdminToken')||'';
 let data={dailyEntries:{},tests:[],goals:[]}, selectedDate=localDateString(new Date()), saveTimer=null, toastTimer=null, editingGoalId=null;
+let studyInsightPeriod='daily', studyInsightAnchor=localDateString(new Date()), studyHistoryLimit=30;
 const $=id=>document.getElementById(id);
 function localDateString(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`}
 function parseDate(s){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
@@ -1243,30 +1301,164 @@ function finishStudyClock(){
   exitStudyClockFullscreen();
 }
 
+function getStudyInsightRange(){
+  const anchor=parseDate(studyInsightAnchor);
+  let start=new Date(anchor),end=new Date(anchor),label='';
+  if(studyInsightPeriod==='weekly'){
+    start.setDate(start.getDate()-((start.getDay()+6)%7));
+    end=new Date(start);end.setDate(end.getDate()+6);
+    label=dateLabel(localDateString(start),{day:'numeric',month:'short'})+' – '+dateLabel(localDateString(end),{day:'numeric',month:'short',year:'numeric'});
+  }else if(studyInsightPeriod==='monthly'){
+    start=new Date(anchor.getFullYear(),anchor.getMonth(),1);
+    end=new Date(anchor.getFullYear(),anchor.getMonth()+1,0);
+    label=start.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+  }else{
+    label=dateLabel(localDateString(start));
+  }
+  const today=localDateString(new Date());
+  const isCurrent=localDateString(start)<=today&&localDateString(end)>=today;
+  const effectiveEnd=localDateString(end)>today?parseDate(today):end;
+  const days=Math.max(1,Math.floor((effectiveEnd-start)/86400000)+1);
+  return {start,end,effectiveEnd,label,days,isCurrent};
+}
+
+function shiftStudyInsightPeriod(direction){
+  const anchor=parseDate(studyInsightAnchor);
+  if(studyInsightPeriod==='weekly')anchor.setDate(anchor.getDate()+direction*7);
+  else if(studyInsightPeriod==='monthly')anchor.setMonth(anchor.getMonth()+direction);
+  else anchor.setDate(anchor.getDate()+direction);
+  const next=localDateString(anchor),today=localDateString(new Date());
+  if(next>today)return;
+  studyInsightAnchor=next;
+  renderStudyInsights();
+}
+
 function renderStudyHistory(){
   const el=$('studyHistory');if(!el)return;
-  const sessions=(data.studySessions||[]).slice().sort((a,b)=>String(b.createdAt||b.date).localeCompare(String(a.createdAt||a.date))).slice(0,30);
-  el.innerHTML=sessions.length?sessions.map(s=>`<div class="admin-row"><div><strong>${esc(s.subjectName||'Study')}</strong><small>${esc(s.date||'')} · ${esc(s.source||'timer')}</small></div><b>${formatStudyDuration(s.seconds)}</b></div>`).join(''):'<p class="muted">No study sessions recorded yet.</p>';
+  const all=(data.studySessions||[]).slice().sort((a,b)=>String(b.createdAt||b.date).localeCompare(String(a.createdAt||a.date)));
+  const subjectFilter=$('studyHistorySubject')?.value||'';
+  const sourceFilter=$('studyHistorySource')?.value||'';
+  const search=($('studyHistorySearch')?.value||'').trim().toLowerCase();
+  const from=$('studyHistoryFrom')?.value||'',to=$('studyHistoryTo')?.value||'';
+  const filtered=all.filter(s=>{
+    const name=String(s.subjectName||'Study').toLowerCase();
+    return (!subjectFilter||String(s.subjectId)===subjectFilter) &&
+      (!sourceFilter||(s.source||'timer')===sourceFilter) &&
+      (!search||name.includes(search)) && (!from||String(s.date||'')>=from) && (!to||String(s.date||'')<=to);
+  });
+  const visible=filtered.slice(0,studyHistoryLimit);
+  if(!filtered.length){el.innerHTML='<div class="empty-state"><strong>No study sessions found</strong>Try changing or clearing your filters.</div>';}
+  else{
+    el.innerHTML=visible.map(s=>{
+      const id=esc(s.id||'');
+      const mode=s.mode==='manual'?'Manual entry':(s.mode==='countdown'?'Timer · Countdown':'Timer · Stopwatch');
+      return `<div class="study-history-item">
+        <div class="study-history-item-main"><strong>${esc(s.subjectName||'Study')}</strong><small>${esc(s.date||'')} · ${mode}</small></div>
+        <div class="study-history-item-side"><b>${formatStudyDuration(s.seconds)}</b><div class="study-history-actions">
+          <button class="btn secondary small" type="button" data-edit-study-session="${id}">Edit</button>
+          <button class="btn danger small" type="button" data-delete-study-session="${id}">Delete</button>
+        </div></div>
+      </div>`;
+    }).join('');
+  }
+  const more=$('studyHistoryMore');
+  if(more){more.classList.toggle('hidden',filtered.length<=visible.length);more.textContent=`Load more sessions (${filtered.length-visible.length} remaining)`;}
+  const subjectSelect=$('studyHistorySubject');
+  if(subjectSelect){
+    const current=subjectSelect.value;
+    const options='<option value="">All subjects</option>'+(data.studySubjects||[]).map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+    if(subjectSelect.dataset.optionsKey!==options){subjectSelect.innerHTML=options;subjectSelect.dataset.optionsKey=options;subjectSelect.value=current;}
+  }
+  el.querySelectorAll('[data-delete-study-session]').forEach(b=>b.onclick=()=>{
+    if(!confirm('Delete this study session? This cannot be undone.'))return;
+    data.studySessions=(data.studySessions||[]).filter(s=>String(s.id)!==b.dataset.deleteStudySession);
+    saveData();renderStudyHistory();renderStudyInsights();
+    toast('Study session deleted.');
+  });
+  el.querySelectorAll('[data-edit-study-session]').forEach(b=>b.onclick=()=>{
+    const session=(data.studySessions||[]).find(s=>String(s.id)===b.dataset.editStudySession);
+    if(!session)return;
+    const date=prompt('Study date (YYYY-MM-DD):',session.date||localDateString(new Date()));
+    if(date===null)return;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(parseDate(date).getTime())){toast('Enter a valid date in YYYY-MM-DD format.');return;}
+    const currentMinutes=Math.round((Number(session.seconds)||0)/60);
+    const minutes=prompt('Study duration in minutes:',String(currentMinutes));
+    if(minutes===null)return;
+    const duration=Number(minutes);
+    if(!Number.isFinite(duration)||duration<=0||duration>100000){toast('Enter a valid duration in minutes.');return;}
+    session.date=date;session.seconds=Math.round(duration*60);session.editedAt=new Date().toISOString();
+    saveData();renderStudyHistory();renderStudyInsights();toast('Study session updated.');
+  });
 }
 
 function renderStudyInsights(){
   const el=$('studyInsightsContent');if(!el)return;
-  const sessions=data.studySessions||[];
-  const today=localDateString(new Date());
-  const todaySecs=sessions.filter(s=>s.date===today).reduce((n,s)=>n+(Number(s.seconds)||0),0);
-  const weekStart=new Date();weekStart.setHours(0,0,0,0);weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7));
-  const weekSecs=sessions.filter(s=>s.date&&parseDate(s.date)>=weekStart).reduce((n,s)=>n+(Number(s.seconds)||0),0);
-  const days=new Set(sessions.filter(s=>Number(s.seconds)>0).map(s=>s.date)).size;
-  if($('studyTodayTotal'))$('studyTodayTotal').textContent=formatStudyDuration(todaySecs);
-  if($('studyWeekTotal'))$('studyWeekTotal').textContent=formatStudyDuration(weekSecs);
-  if($('studyDays'))$('studyDays').textContent=days;
-  const target=(data.studySubjects||[]).reduce((n,s)=>n+(Number(s.plannedMinutes)||0),0);
-  if($('studyTarget'))$('studyTarget').textContent=formatStudyDuration(target*60);
-  el.innerHTML=`<p><strong>Today:</strong> ${formatStudyDuration(todaySecs)} · <strong>This week:</strong> ${formatStudyDuration(weekSecs)} · <strong>Recorded study days:</strong> ${days}</p>`;
+  const sessions=Array.isArray(data.studySessions)?data.studySessions:[];
+  const subjects=Array.isArray(data.studySubjects)?data.studySubjects:[];
+  const range=getStudyInsightRange();
+  const startKey=localDateString(range.start),endKey=localDateString(range.effectiveEnd);
+  const filtered=sessions.filter(s=>s.date&&s.date>=startKey&&s.date<=endKey&&Number(s.seconds)>0);
+  const total=filtered.reduce((n,s)=>n+(Number(s.seconds)||0),0);
+  const studyDays=new Set(filtered.map(s=>s.date)).size;
+  const average=total/range.days;
+  const dailyTarget=subjects.reduce((n,s)=>n+Math.max(0,Number(s.plannedMinutes)||0),0)*60;
+  const target=dailyTarget*range.days;
+  const achievement=target?Math.round(total/target*100):null;
+  const periodName=studyInsightPeriod==='daily'?'day':studyInsightPeriod==='weekly'?'week':'month';
+
+  const previousStart=new Date(range.start),previousEnd=new Date(range.start);
+  if(studyInsightPeriod==='weekly'){previousStart.setDate(previousStart.getDate()-7);previousEnd=new Date(previousStart);previousEnd.setDate(previousEnd.getDate()+range.days-1);}
+  else if(studyInsightPeriod==='monthly'){previousStart.setDate(1);previousStart.setMonth(previousStart.getMonth()-1);previousEnd=new Date(previousStart);previousEnd.setDate(Math.min(range.days,new Date(previousStart.getFullYear(),previousStart.getMonth()+1,0).getDate()));}
+  else{previousStart.setDate(previousStart.getDate()-1);previousEnd.setTime(previousStart.getTime());}
+  const previousStartKey=localDateString(previousStart),previousEndKey=localDateString(previousEnd);
+  const previousTotal=sessions.filter(s=>s.date&&s.date>=previousStartKey&&s.date<=previousEndKey&&Number(s.seconds)>0).reduce((n,s)=>n+(Number(s.seconds)||0),0);
+  const delta=total-previousTotal;
+  const deltaPct=previousTotal?Math.round(delta/previousTotal*100):(total?100:0);
+  const comparisonText=previousTotal===0&&total===0?'No study time recorded in either period.':
+    previousTotal===0?`You recorded ${formatStudyDuration(total)}; there was no study time in the previous ${periodName}.`:
+    `${delta>=0?'Up':'Down'} ${Math.abs(deltaPct)}% (${formatStudyDuration(Math.abs(delta))}) compared with the previous ${periodName}.`;
+
+  const periodLabel=$('studyPeriodLabel');if(periodLabel)periodLabel.textContent=range.label;
+  const next=$('studyPeriodNext');if(next){const current=new Date(),anchor=parseDate(studyInsightAnchor);const atCurrent=studyInsightPeriod==='monthly'?(anchor.getFullYear()===current.getFullYear()&&anchor.getMonth()===current.getMonth()):studyInsightPeriod==='weekly'?localDateString(range.start)<=localDateString(current)&&localDateString(range.end)>=localDateString(current):studyInsightAnchor>=localDateString(current);next.disabled=atCurrent;next.style.opacity=next.disabled?'.45':'1';}
+  document.querySelectorAll('[data-study-period]').forEach(b=>{
+    const active=b.dataset.studyPeriod===studyInsightPeriod;
+    b.classList.toggle('btn-primary',active);b.classList.toggle('secondary',!active);b.setAttribute('aria-pressed',String(active));
+  });
+
+  el.innerHTML=`
+    <div class="study-insight-summary">
+      <div class="study-insight-card"><small>TOTAL STUDY TIME</small><strong>${formatStudyDuration(total)}</strong><span>Recorded during this ${periodName}</span></div>
+      <div class="study-insight-card"><small>STUDY DAYS</small><strong>${studyDays} / ${range.days}</strong><span>Days with at least one session</span></div>
+      <div class="study-insight-card"><small>DAILY AVERAGE</small><strong>${formatStudyDuration(average)}</strong><span>Based on ${range.days} elapsed calendar day${range.days===1?'':'s'}</span></div>
+      <div class="study-insight-card"><small>TARGET ACHIEVEMENT</small><strong>${achievement===null?'—':achievement+'%'}</strong><span>${achievement===null?'Set daily subject plans to calculate a target':formatStudyDuration(total)+' of '+formatStudyDuration(target)+' planned'}</span></div>
+    </div>
+    <div class="study-insight-comparison"><b>Period comparison:</b> ${comparisonText}</div>
+    <div class="study-activity"><h3>Daily study activity</h3><div class="study-activity-bars" id="studyActivityBars"></div></div>`;
+
+  const bars=$('studyActivityBars');
+  if(bars){
+    const dayRows=[];
+    const cursor=new Date(range.start);
+    while(cursor<=range.effectiveEnd){
+      const key=localDateString(cursor);
+      const seconds=filtered.filter(s=>s.date===key).reduce((n,s)=>n+(Number(s.seconds)||0),0);
+      dayRows.push({key,seconds,label:cursor.toLocaleDateString(undefined,{weekday:'short'}),dateLabel:cursor.toLocaleDateString(undefined,{day:'numeric',month:'short'})});
+      cursor.setDate(cursor.getDate()+1);
+    }
+    const max=Math.max(1,...dayRows.map(x=>x.seconds));
+    bars.innerHTML=dayRows.map(d=>`<div class="study-activity-day" title="${esc(d.dateLabel)}: ${formatStudyDuration(d.seconds)}"><div class="bar-wrap"><div class="bar" style="height:${d.seconds?Math.max(3,d.seconds/max*100):0}%"></div></div><small>${esc(studyInsightPeriod==='daily'?'Today':d.label)}</small></div>`).join('');
+  }
+
   const subjectEl=$('studySubjectInsights');
   if(subjectEl){
-    const totals=(data.studySubjects||[]).map(s=>({name:s.name,seconds:sessions.filter(x=>String(x.subjectId)===String(s.id)).reduce((n,x)=>n+(Number(x.seconds)||0),0)}));
-    subjectEl.innerHTML=totals.length?totals.map(x=>`<div class="admin-row"><strong>${esc(x.name)}</strong><b>${formatStudyDuration(x.seconds)}</b></div>`).join(''):'<p class="muted">Add subjects to see subject-wise study time.</p>';
+    const totals=subjects.map(subject=>{
+      const seconds=filtered.filter(s=>String(s.subjectId)===String(subject.id)).reduce((n,s)=>n+(Number(s.seconds)||0),0);
+      const subjectTarget=Math.max(0,Number(subject.plannedMinutes)||0)*60*range.days;
+      const pct=subjectTarget?Math.round(seconds/subjectTarget*100):null;
+      return {name:subject.name,seconds,target:subjectTarget,pct};
+    }).sort((a,b)=>b.seconds-a.seconds);
+    const max=Math.max(1,...totals.map(x=>x.seconds));
+    subjectEl.innerHTML=`<div class="study-subject-breakdown"><h3>Subject-wise study time</h3>${totals.length?totals.map(x=>`<div class="study-subject-row"><div class="study-subject-row-head"><strong>${esc(x.name)}</strong><span>${formatStudyDuration(x.seconds)}${x.pct===null?'':' · '+x.pct+'% of plan'}</span></div><div class="study-subject-track"><span style="width:${x.seconds/max*100}%"></span></div><div class="study-subject-note">${x.pct===null?'No daily target set':formatStudyDuration(x.target)+' planned for this period'}</div></div>`).join(''):'<p class="muted">Add subjects to see subject-wise study time.</p>'}</div>`;
   }
 }
 
@@ -1490,9 +1682,21 @@ function startApp(){
     $('studyManualHours').value=0;$('studyManualMinutes').value=0;toast('Study time saved.');
   };
   document.querySelectorAll('[data-study-period]').forEach(b=>b.onclick=()=>{
-    document.querySelectorAll('[data-study-period]').forEach(x=>x.classList.toggle('btn-primary',x===b));
+    studyInsightPeriod=b.dataset.studyPeriod;
+    studyInsightAnchor=localDateString(new Date());
     renderStudyInsights();
   });
+  $('studyPeriodPrev').onclick=()=>shiftStudyInsightPeriod(-1);
+  $('studyPeriodNext').onclick=()=>shiftStudyInsightPeriod(1);
+
+  ['studyHistorySearch','studyHistorySubject','studyHistorySource','studyHistoryFrom','studyHistoryTo'].forEach(id=>{
+    const control=$(id);if(!control)return;
+    control.addEventListener(id==='studyHistorySearch'?'input':'change',()=>{studyHistoryLimit=30;renderStudyHistory();});
+  });
+  $('studyHistoryClear').onclick=()=>{
+    $('studyHistorySearch').value='';$('studyHistorySubject').value='';$('studyHistorySource').value='';$('studyHistoryFrom').value='';$('studyHistoryTo').value='';studyHistoryLimit=30;renderStudyHistory();
+  };
+  $('studyHistoryMore').onclick=()=>{studyHistoryLimit+=30;renderStudyHistory();};
 
   $('studyClockFullscreenBtn').onclick=toggleStudyClockFullscreen;
   // Study Clock controls
