@@ -1488,7 +1488,7 @@ function renderStudyInsights(){
     bars.innerHTML=dayRows.map(d=>{
       const height=d.seconds?Math.max(5,d.seconds/max*100):0;
       const value=d.seconds?formatStudyDuration(d.seconds):'0m';
-      const label=isDaily?d.dateLabel:d.label;
+      const label=isDaily?d.dateLabel:studyInsightPeriod==='monthly'?String(Number(d.key.slice(8))):d.label;
       return `<div class="study-activity-day" title="${esc(d.dateLabel)}: ${formatStudyDuration(d.seconds)}" aria-label="${esc(d.dateLabel)}, ${formatStudyDuration(d.seconds)} studied"><div class="bar-value">${value}</div><div class="bar-wrap ${d.seconds?'':'is-empty'}"><div class="bar" style="height:${height}%"></div></div><small>${esc(label)}</small></div>`;
     }).join('');
   }
