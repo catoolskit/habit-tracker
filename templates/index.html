@@ -1442,7 +1442,8 @@ function renderStudyInsights(){
   const achievement=target?Math.round(total/target*100):null;
   const periodName=studyInsightPeriod==='daily'?'day':studyInsightPeriod==='weekly'?'week':'month';
 
-  const previousStart=new Date(range.start),previousEnd=new Date(range.start);
+  const previousStart=new Date(range.start);
+  let previousEnd=new Date(range.start);
   if(studyInsightPeriod==='weekly'){previousStart.setDate(previousStart.getDate()-7);previousEnd=new Date(previousStart);previousEnd.setDate(previousEnd.getDate()+range.days-1);}
   else if(studyInsightPeriod==='monthly'){previousStart.setDate(1);previousStart.setMonth(previousStart.getMonth()-1);previousEnd=new Date(previousStart);previousEnd.setDate(Math.min(range.days,new Date(previousStart.getFullYear(),previousStart.getMonth()+1,0).getDate()));}
   else{previousStart.setDate(previousStart.getDate()-1);previousEnd.setTime(previousStart.getTime());}
