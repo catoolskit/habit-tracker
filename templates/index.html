@@ -256,8 +256,9 @@
 .study-activity-day .bar-value{font-size:11px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
 .study-activity-day small{font-size:10px;color:var(--muted);white-space:nowrap}
 .study-activity-day .bar-wrap.is-empty .bar{height:0!important}
-.study-insight-switch{position:relative;z-index:2;pointer-events:auto}
-.study-insight-switch button{position:relative;z-index:2;pointer-events:auto;touch-action:manipulation}
+.study-insight-toolbar{position:relative;z-index:5;pointer-events:auto}
+.study-insight-switch,.study-period-navigation{position:relative;z-index:6;pointer-events:auto}
+.study-insight-switch button,.study-period-navigation button{position:relative;z-index:7;pointer-events:auto;touch-action:manipulation;cursor:pointer}
 .study-subject-breakdown{border:1px solid var(--line);border-radius:13px;padding:15px;margin-top:16px}
 .study-subject-row{margin:13px 0}
 .study-subject-row-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;margin-bottom:7px}
@@ -1344,12 +1345,15 @@ function shiftStudyInsightPeriod(direction){
   renderStudyInsights();
 }
 
-// Bind Study Insights controls directly after the signed-in app is mounted.
-// Direct handlers avoid delegated-click conflicts with the app's view/navigation layer.
+// Bind each Study Insights control directly after the signed-in app starts.
+// These controls are static markup, so direct handlers are simpler and reliable.
 function bindStudyInsightControls(){
-  document.querySelectorAll('#view-study [data-study-period]').forEach(button=>{
+  const view=$('view-study');
+  if(!view)return;
+
+  view.querySelectorAll('[data-study-period]').forEach(button=>{
     button.onclick=()=>{
-      const period=button.dataset.studyPeriod;
+      const period=button.getAttribute('data-study-period');
       if(!['daily','weekly','monthly'].includes(period))return;
       studyInsightPeriod=period;
       studyInsightAnchor=localDateString(new Date());
