@@ -1314,7 +1314,33 @@ function setStudyClockMode(mode){
 
   renderStudyClock();
 }
+async function toggleStudyClockFullscreen(){
+  const clock=document.querySelector('#view-study .study-clock-card');
+  if(!clock)return;
 
+  try{
+    if(document.fullscreenElement===clock){
+      await document.exitFullscreen();
+      return;
+    }
+
+    if(document.fullscreenElement){
+      await document.exitFullscreen();
+    }
+
+    await clock.requestFullscreen();
+
+    try{
+      if(screen.orientation && screen.orientation.lock){
+        await screen.orientation.lock('landscape');
+      }
+    }catch(orientationError){
+      // Orientation lock is not supported in every browser.
+    }
+  }catch(error){
+    toast('Full screen is not available in this browser.');
+  }
+}
 function startApp(){
 
   document.querySelectorAll('[data-view]').forEach(b=>{
