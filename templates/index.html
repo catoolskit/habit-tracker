@@ -517,6 +517,7 @@
     </div>
 
     <div id="studySubjectForm" class="hidden">
+    <input type="hidden" id="studyEditingSubjectId" value="">
       <label for="studyNewSubjectName">Subject name</label>
       <input id="studyNewSubjectName" class="btn" type="text"
              placeholder="e.g. Financial Reporting">
@@ -998,16 +999,48 @@ function renderStudySubjects(){
           </div>
           <small>${progress}%</small>
         </td>
-        <td data-label="Actions">—</td>
+        <td data-label="Actions">
+          <button class="btn btn-primary" type="button"
+            onclick="editStudySubject('${esc(subject.id)}')">
+            Edit
+          </button>
+         </td>
       </tr>`;
   }).join('');
 
   refreshStudySubjectOptions();
 }
 
+function editStudySubject(subjectId){
+  const subject=(data.studySubjects||[]).find(
+    s=>String(s.id)===String(subjectId)
+  );
+
+  if(!subject){
+    toast('Subject not found.');
+    return;
+  }
+
+  if(data.studyActiveTimer &&
+     String(data.studyActiveTimer.subjectId)===String(subjectId)){
+    toast('Pause or finish the active session before editing this subject.');
+    return;
+  }
+
+  $('studyEditingSubjectId').value=subject.id;
+  $('studyNewSubjectName').value=subject.name;
+  $('studyNewSubjectPlan').value=subject.plannedMinutes||60;
+
+  $('studySaveSubjectBtn').textContent='Update subject';
+  $('studySubjectForm').classList.remove('hidden');
+
+  $('studyNewSubjectName').focus();
+}
+
 function saveStudySubject(){
   const name=$('studyNewSubjectName').value.trim();
   const plannedMinutes=Number($('studyNewSubjectPlan').value);
+  const editingId=$('studyEditingSubjectId').value;
 
   if(!name){
     toast('Please enter a subject name.');
@@ -1020,58 +1053,69 @@ function saveStudySubject(){
     return;
   }
 
-  if(data.studySubjects.some(s=>
+  const duplicate=(data.studySubjects||[]).some(s=>
+    String(s.id)!==String(editingId) &&
     String(s.name).trim().toLowerCase()===name.toLowerCase()
-  )){
+  );
+
+  if(duplicate){
     toast('This subject already exists.');
     return;
   }
 
-  data.studySubjects.push({
-    id:'study-subject-'+Date.now(),
-    name,
-    plannedMinutes
-  });
+  if(editingId){
+    const subject=data.studySubjects.find(
+      s=>String(s.id)===String(editingId)
+    );
 
-  saveData();
+    if(!subject){
+      toast('Subject not found.');
+      return;
+    }
 
+    const oldName=subject.name;
+
+    subject.name=name;
+    subject.plannedMinutes=plannedMinutes;
+
+    // Update names in previously saved study sessions.
+    (data.studySessions||[]).forEach(session=>{
+      if(String(session.subjectId)===String(editingId)){
+        session.subjectName=name;
+      }
+    });
+
+    // Keep an active timer's displayed subject name consistent.
+    if(data.studyActiveTimer &&
+       String(data.studyActiveTimer.subjectId)===String(editingId)){
+      data.studyActiveTimer.subjectName=name;
+    }
+
+    saveData();
+
+    toast('Subject updated successfully.');
+  }else{
+    data.studySubjects.push({
+      id:'study-subject-'+Date.now(),
+      name,
+      plannedMinutes
+    });
+
+    saveData();
+
+    toast('Subject added successfully.');
+  }
+
+  $('studyEditingSubjectId').value='';
   $('studyNewSubjectName').value='';
   $('studyNewSubjectPlan').value=60;
+  $('studySaveSubjectBtn').textContent='Save subject';
   $('studySubjectForm').classList.add('hidden');
 
   renderStudySubjects();
-  toast('Subject added successfully.');
-}
-
-async function toggleStudyClockFullscreen(){
-  const clock=document.querySelector('#view-study .study-clock-card');
-  if(!clock)return;
-
-  try{
-    if(document.fullscreenElement===clock){
-      await document.exitFullscreen();
-      return;
-    }
-    if(document.fullscreenElement)await document.exitFullscreen();
-    await clock.requestFullscreen();
-
-    // Prefer a real landscape orientation on Android. CSS rotation is the fallback.
-    try{
-      if(screen.orientation && screen.orientation.lock){
-        await screen.orientation.lock('landscape');
-      }
-    }catch(orientationError){
-      // Some browsers do not allow orientation locking; the portrait CSS fallback handles it.
-    }
-  }catch(error){
-    toast('Full screen is not available in this browser.');
-  }
-}
-
-async function exitStudyClockFullscreen(){
-  if(document.fullscreenElement){
-    try{await document.exitFullscreen();}catch(error){}
-  }
+  renderStudyClock();
+  renderStudyHistory();
+  renderStudyInsights();
 }
 
 function resetStudyClock(){
@@ -1397,8 +1441,10 @@ function startApp(){
 
   $('studyCancelSubjectBtn').onclick=()=>{
     $('studySubjectForm').classList.add('hidden');
+    $('studyEditingSubjectId').value='';
     $('studyNewSubjectName').value='';
     $('studyNewSubjectPlan').value=60;
+    $('studySaveSubjectBtn').textContent='Save subject';
   };
 
   $('studyNewSubjectName').addEventListener('keydown',e=>{
