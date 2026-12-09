@@ -2,11 +2,15 @@ const fs = require('fs');
 const vm = require('vm');
 const html = fs.readFileSync(require('path').join(__dirname, '..', 'templates', 'index.html'), 'utf8');
 const scripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)].map(m => m[1]).filter(s => s.trim());
+const premium = fs.readFileSync(require('path').join(__dirname, '..', 'static', 'premium.js'), 'utf8');
+new vm.Script(premium, { filename: 'premium.js' });
 if (!scripts.length) throw new Error('No inline application script found');
 for (const script of scripts) new vm.Script(script, { filename: 'index-inline.js' });
 
-const ids = new Set([...html.matchAll(/\bid=["']([^"']+)["']/g)].map(m => m[1]));
-for (const id of ['loginScreen','appShell','taskList','weekGrid','insightWeekGrid','legacyStreakList','friendsList','testList','testSubjectMix','testTrendChart','testSubjectAverages','adminList','reminderTime','countdownDisplay','profileExportBtn','profileChangePinBtn','adminSignInBtn','insightMonthPicker']) {
+const ids = new Set([...html.matchAll(/\sid=["']([^"']+)["']/g)].map(m => m[1]));
+const allIds = [...html.matchAll(/\sid=["']([^"']+)["']/g)].map(m => m[1]);
+if (new Set(allIds).size !== allIds.length) throw new Error('Duplicate HTML IDs detected');
+for (const id of ['loginScreen','appShell','taskList','weekGrid','insightWeekGrid','legacyStreakList','friendsList','testList','testSubjectMix','testTrendChart','testSubjectAverages','adminList','reminderTime','countdownDisplay','profileExportBtn','profileChangePinBtn','adminSignInBtn','insightMonthPicker','studyClockStartBtn','studyClockPauseBtn','studyClockResumeBtn','studyClockFinishBtn','studyClockResetBtn','themeToggleBtn','habitLibraryName','habitLibraryCategory','habitLibraryFrequency','habitLibraryAdd','habitLibraryList','habitCustomDays','view-tasks','view-planner','view-focus','view-reports','view-notifications','premiumTaskList','premiumCalendarList','premiumFocusClock','premiumReportSummary','premiumNotificationList']) {
   if (!ids.has(id)) throw new Error(`Missing required UI element: ${id}`);
 }
 
@@ -16,7 +20,8 @@ const end = html.indexOf('function openModal', start);
 if (start < 0 || end < 0) throw new Error('Could not locate daily model functions');
 const localDateString = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const addDays = (s,n) => { const d=new Date(Number(s.slice(0,4)),Number(s.slice(5,7))-1,Number(s.slice(8,10))); d.setDate(d.getDate()+n); return localDateString(d); };
-const context = { console, Date, Math, Number, Object, Array, String, JSON, parseInt, setTimeout, clearTimeout, localDateString, addDays };
+const parseDate = s => new Date(Number(s.slice(0,4)),Number(s.slice(5,7))-1,Number(s.slice(8,10)));
+const context = { console, Date, Math, Number, Object, Array, String, JSON, parseInt, setTimeout, clearTimeout, localDateString, addDays, parseDate };
 vm.createContext(context);
 vm.runInContext(html.slice(start, end), context);
 context.saveData = () => {};
@@ -79,4 +84,15 @@ action('missed'); if (context.data.dailyEntries[context.selectedDate].tasks[0].m
 action('undo-missed'); if (context.data.dailyEntries[context.selectedDate].tasks[0].missed !== 0) throw new Error('Missed counter could not be reversed');
 action('done'); action('missed'); action('missed');
 if (context.data.dailyEntries[context.selectedDate].tasks[0].done !== 1 || context.data.dailyEntries[context.selectedDate].tasks[0].missed !== 1) throw new Error('Counters exceeded the daily target');
-console.log('Frontend syntax and daily-model checks passed.');
+for (const required of ['habitHeatmapGrid','studyHeatmapGrid','profileThemeSelect','profileAccentColor','studyNewSubjectColor','studyManualNotes']) {
+  if (!ids.has(required)) throw new Error(`Missing premium feature control: ${required}`);
+}
+context.data = { dailyEntries: { [localDateString(new Date())]: { tasks: [] } }, habitLibrary: [{id:'h-daily',name:'Read',target:1,frequency:'daily',archived:false},{id:'h-archived',name:'Old',target:1,frequency:'daily',archived:true}], habitDayStates: {} };
+const todayKey=localDateString(new Date());
+context.syncHabitLibraryForDate(todayKey);
+if(context.data.dailyEntries[todayKey].tasks.length!==1 || context.data.dailyEntries[todayKey].tasks[0].habitId!=='h-daily') throw new Error('Scheduled habit library entry was not synced into today');
+context.data.habitDayStates[todayKey]={'h-daily':'rest'};
+context.syncHabitLibraryForDate(todayKey);
+if(context.data.dailyEntries[todayKey].tasks.length!==0) throw new Error('Rest day did not suppress the scheduled habit');
+if(!context.habitScheduledOn({frequency:'weekdays'},'2026-12-09') || context.habitScheduledOn({frequency:'weekdays'},'2026-12-12')) throw new Error('Weekday schedule rules are incorrect');
+console.log('Frontend syntax, daily model, habit schedules and premium UI checks passed.');

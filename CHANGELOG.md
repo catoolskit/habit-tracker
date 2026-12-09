@@ -1,3 +1,16 @@
+## Premium productivity upgrade
+
+- Added a premium visual layer with persistent dark/light themes and refreshed navigation.
+- Added a compact mobile bottom navigation with a More menu and retained the desktop sidebar.
+- Added an independent Task Manager with priorities, due dates, completion, editing and recurring task generation.
+- Added a monthly calendar and date-based agenda for events and due tasks.
+- Added a separate Focus Centre with custom, Pomodoro and deep-work intervals; optionally links completed focus intervals to existing Study Time subjects and sessions.
+- Added combined productivity reports and study-session CSV export.
+- Added account-scoped in-app notification history, browser/Android service-worker notification support, and optional VAPID Web Push delivery through a secured scheduled endpoint.
+- Added merge-based JSON backup import that preserves existing records, alongside the existing full JSON export.
+- Kept Flask + PostgreSQL, existing authentication, user JSONB records, current Study Time clock markup and all five timer control IDs. The existing APK binary and Android wrapper are retained unchanged.
+- Added idempotent push-subscription and notification-delivery tables; no existing user or data table is dropped or reset.
+
 # Changelog
 
 ## Daily revamp release
@@ -35,3 +48,15 @@ Legacy dates with only old `missed` values are intentionally not imported becaus
 - Corrected the GitHub Actions Gradle working directory to `android/`.
 - Added explicit Android SDK setup and live Digital Asset Links validation against the release signing certificate.
 - Added `.gitignore` rules for local secrets and generated build files.
+
+## Premium completion pass — 2026-12-09
+
+- Added separate 12-month GitHub-style habit-activity and study-time heatmaps, with daily intensity, keyboard-focusable cells, hover/tap titles, active-day counts and study-time totals.
+- Added System / Light / Dark appearance selection and a persistent user-selected accent colour.
+- Added per-subject colour selection and colour markers in the Study Time subject table.
+- Added optional notes to manual study entries and editable study-session notes in Study History.
+- Added completed break-session records for Pomodoro / Deep Work break intervals and included break totals in combined reports and PDF exports.
+- Preserved the existing Study Time clock markup, controls, IDs and timer implementation.
+- Mirrored all updated static assets into Vercel's `public/` tree and updated the service-worker cache version.
+
+- Added a separate Habit Library for reusable categorized/icon habits, daily/weekday/weekend/custom-day schedules, automatic Today insertion, archive/restore, and per-day skip/rest states. Existing daily entries and historical completion counters remain intact.

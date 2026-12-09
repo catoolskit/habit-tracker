@@ -507,22 +507,25 @@
 
 
 </style>
+<link rel="stylesheet" href="/static/premium.css">
+<script>try{const savedTheme=localStorage.getItem("habitTrackerTheme")||"system";if(savedTheme==="dark"||(savedTheme==="system"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.dataset.theme="dark";}catch(e){}</script>
 </head>
 <body>
 <div id="loginScreen" class="login-screen"><div class="login-card"><div class="brand"><div class="brand-mark">D</div><div><div class="brand-name">Habit Tracker</div><div class="brand-sub">A little better, every day</div></div></div><h1>Welcome back</h1><p>Sign in with your name and PIN. New names will create an account automatically.</p><input id="loginName" autocomplete="username" placeholder="Your name" maxlength="40"><input id="loginPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="4–8 digit PIN" maxlength="8"><button class="btn" id="loginBtn">Continue</button><div id="loginMessage" class="message"></div><a class="btn secondary" style="display:block;text-align:center;text-decoration:none;margin-top:14px" href="/static/downloads/habit-tracker.apk">Download Android app</a></div></div>
 <div id="appShell" class="app-shell hidden">
-<aside class="sidebar"><div class="brand"><div class="brand-mark">D</div><div><div class="brand-name">Habit Tracker</div><div class="brand-sub">Build your consistency</div></div></div><div class="nav-label">Workspace</div><button class="nav-btn active" data-view="today"><span class="nav-icon">☀</span>Today</button><button class="nav-btn" data-view="insights"><span class="nav-icon">▥</span>Insights</button><button class="nav-btn" data-view="study"><span class="nav-icon">◷</span>Study Time</button><button class="nav-btn" data-view="friends"><span class="nav-icon">♧</span>Friends</button><button class="nav-btn" data-view="tests"><span class="nav-icon">▤</span>Tests</button><button class="nav-btn" data-view="profile"><span class="nav-icon">♙</span>My Profile</button><div class="sidebar-bottom">Your progress is private.<br>Only monthly aggregate stats are shared with friends.</div></aside>
-<main class="main"><header class="topbar"><div class="greeting"><h1 id="greetingTitle">Today</h1><p id="greetingSub">Small actions. Consistent progress.</p></div><div class="top-actions"><div class="user-chip"><div class="avatar" id="userAvatar">U</div><span id="userName">User</span></div><button class="btn ghost small" id="profileTopBtn" title="My Profile" aria-label="My Profile">⚙</button></div></header>
+<aside class="sidebar"><div class="brand"><div class="brand-mark">D</div><div><div class="brand-name">Habit Tracker</div><div class="brand-sub">Build your consistency</div></div></div><div class="nav-label">Workspace</div><button class="nav-btn active" data-view="today"><span class="nav-icon">☀</span>Today</button><button class="nav-btn" data-view="insights"><span class="nav-icon">▥</span>Insights</button><button class="nav-btn" data-view="study"><span class="nav-icon">◷</span>Study Time</button><button class="nav-btn" data-view="tasks"><span class="nav-icon">✓</span>Task Manager</button><button class="nav-btn" data-view="planner"><span class="nav-icon">▦</span>Planner</button><button class="nav-btn" data-view="focus"><span class="nav-icon">◉</span>Focus Centre</button><button class="nav-btn" data-view="reports"><span class="nav-icon">▤</span>Reports</button><button class="nav-btn" data-view="notifications"><span class="nav-icon">♢</span>Notifications <span id="premiumNoticeCount" class="premium-count"></span></button><button class="nav-btn" data-view="friends"><span class="nav-icon">♧</span>Friends</button><button class="nav-btn" data-view="tests"><span class="nav-icon">▤</span>Tests</button><button class="nav-btn" data-view="profile"><span class="nav-icon">♙</span>My Profile</button><div class="sidebar-bottom">Your progress is private.<br>Only monthly aggregate stats are shared with friends.</div></aside>
+<main class="main"><header class="topbar"><div class="greeting"><h1 id="greetingTitle">Today</h1><p id="greetingSub">Small actions. Consistent progress.</p></div><div class="top-actions"><div class="user-chip"><div class="avatar" id="userAvatar">U</div><span id="userName">User</span></div><button class="btn secondary small" id="themeToggleBtn" type="button">☾ Dark</button><button class="btn ghost small" id="profileTopBtn" title="My Profile" aria-label="My Profile">⚙</button></div></header>
 <section class="view active" id="view-today"><div class="today-layout"><div class="today-main"><div class="card countdown-card mobile-countdown"><div class="section-head"><div><h2>Countdown</h2><p id="mobileCountdownSummary">Add an important date to count down to.</p></div><button class="btn secondary small" id="mobileEditCountdownBtn">Edit</button></div><div id="mobileCountdownDisplay" style="font:800 18px Manrope;color:var(--accent)">—</div></div><div class="card date-card"><div><div class="date-title" id="selectedDateTitle">Today</div><div class="date-sub" id="selectedDateSub">Your plan for the day</div></div><div class="date-controls"><button class="btn secondary small" id="prevDateBtn" aria-label="Previous day">‹</button><input type="date" id="dayPicker"><button class="btn secondary small" id="nextDateBtn" aria-label="Next day">›</button><button class="btn secondary small" id="todayBtn">Today</button></div></div>
 <div class="card progress-card"><div class="progress-ring" id="progressRing"><span id="progressPct">0%</span></div><div class="progress-copy"><strong id="progressTitle">Your day is just getting started</strong><small id="progressSub">Mark each occurrence as you go. Unmarked tasks stay neutral.</small><div class="progress-track"><div class="progress-fill" id="progressFill"></div></div></div></div>
 <div class="section-head"><div><h2>Today's protocol</h2><p>Set a target for each task, then record completed or missed occurrences.</p></div><button class="btn small" id="addTaskBtn">+ Add task</button></div><div class="task-list" id="taskList"></div><div class="add-task-row hidden" id="addTaskRow"><input id="newTaskName" placeholder="e.g. DT — Lecture 2" maxlength="100"><input id="newTaskTarget" type="number" min="1" max="99" value="1" style="width:76px"><button class="btn" id="confirmAddTask">Add</button><button class="btn secondary" id="cancelAddTask">Cancel</button></div>
+<div class="card habit-library-card"><div class="section-head"><div><h2>Habit Library</h2><p>Create recurring habits with categories, icons and weekly schedules. Skip or mark a rest day without recording a miss.</p></div></div><div class="habit-library-form"><input id="habitLibraryName" placeholder="Habit name" maxlength="80"><select id="habitLibraryCategory"><option>Study</option><option>Health</option><option>Fitness</option><option>Personal</option><option>Work</option><option>Mindfulness</option><option>Other</option></select><select id="habitLibraryIcon" aria-label="Habit icon"><option>📚</option><option>🏃</option><option>💧</option><option>🧘</option><option>✍️</option><option>🎯</option><option>💻</option><option>🌱</option></select><input id="habitLibraryTarget" type="number" min="1" max="99" value="1" aria-label="Daily target"><select id="habitLibraryFrequency"><option value="daily">Every day</option><option value="weekdays">Weekdays</option><option value="weekends">Weekends</option><option value="custom">Selected days</option></select><button class="btn" id="habitLibraryAdd">Add habit</button></div><div id="habitCustomDays" class="habit-custom-days hidden"><label><input type="checkbox" value="1"> Mon</label><label><input type="checkbox" value="2"> Tue</label><label><input type="checkbox" value="3"> Wed</label><label><input type="checkbox" value="4"> Thu</label><label><input type="checkbox" value="5"> Fri</label><label><input type="checkbox" value="6"> Sat</label><label><input type="checkbox" value="0"> Sun</label></div><div id="habitLibraryList" class="habit-library-list"></div></div>
 <div class="card" style="margin-top:16px"><div class="section-head"><div><h2>Long-term goals</h2><p>Optional targets carried over from your previous tracker.</p></div><button class="btn secondary small" id="toggleGoalsBtn">Show goals</button></div><div id="goalsPanel" class="hidden"><div id="goalsList" class="muted">No saved long-term goals yet.</div><button class="btn secondary small" id="addGoalBtn" style="margin-top:12px">+ Add goal</button></div></div>
 </div><aside class="today-side"><div class="card week-card"><div class="section-head"><div><h2>This week</h2><p>Tap a day to review it</p></div><span class="muted" id="weekRangeLabel" style="font-size:10px"></span></div><div class="week-grid" id="weekGrid"></div><div class="week-legend"><span><i class="legend-dot" style="background:#d9f1e4"></i>Good</span><span><i class="legend-dot" style="background:#fff0ce"></i>In progress</span><span><i class="legend-dot" style="background:#ffe0e1"></i>Low</span><span><i class="legend-dot" style="background:#edf1f5"></i>Not logged</span></div></div>
 <div class="card"><div class="section-head"><div><h2>Your rhythm</h2><p>Current month at a glance</p></div></div><div class="side-stat"><div class="mini-stat"><b id="monthRate">—</b><span>Monthly completion</span></div><div class="mini-stat"><b id="activeStreak">0</b><span>Active-day streak</span></div><div class="mini-stat"><b id="tasksDoneMonth">0</b><span>Completed counts</span></div><div class="mini-stat"><b id="daysLoggedMonth">0</b><span>Days logged</span></div></div></div>
-<div class="card"><div class="section-head"><div><h2>Daily reminder</h2><p>Choose a daily check-in time. Notifications require permission and the app to be active.</p></div></div><div class="tools-list"><div class="tool-row"><label for="reminderTime">Reminder time</label><input type="time" id="reminderTime" value="20:00"></div><div class="tool-row"><label for="reminderEnabled">Enable reminder</label><input class="toggle" type="checkbox" id="reminderEnabled"></div></div><div class="muted" id="reminderStatus" style="font-size:10px;margin-top:9px"></div></div>
+<div class="card"><div class="section-head"><div><h2>Daily reminder</h2><p>Choose a daily check-in time. Enable push in Notifications for background delivery.</p></div></div><div class="tools-list"><div class="tool-row"><label for="reminderTime">Reminder time</label><input type="time" id="reminderTime" value="20:00"></div><div class="tool-row"><label for="reminderEnabled">Enable reminder</label><input class="toggle" type="checkbox" id="reminderEnabled"></div></div><div class="muted" id="reminderStatus" style="font-size:10px;margin-top:9px"></div></div>
 <div class="card countdown-card"><div class="section-head"><div><h2>Countdown</h2><p id="countdownSummary">Add an important date to count down to.</p></div><button class="btn secondary small" id="editCountdownBtn">Edit</button></div><div id="countdownDisplay" style="font:800 18px Manrope;color:var(--accent)">—</div></div></aside></div></section>
 <section class="view" id="view-insights"><div class="insights-toolbar" style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-bottom:16px"><label for="insightMonthPicker" style="font-weight:700;color:var(--muted)">Report month</label><input type="month" id="insightMonthPicker" class="btn" style="background:var(--accent);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:700;color-scheme:dark"></div><div class="insights-kpis"><div class="card kpi"><div class="kpi-label">This month</div><div class="kpi-value" id="insightMonthPct">—</div><div class="kpi-note">completion rate</div></div><div class="card kpi"><div class="kpi-label">Occurrences done</div><div class="kpi-value" id="insightDone">0</div><div class="kpi-note">completed task counts</div></div><div class="card kpi"><div class="kpi-label">Days logged</div><div class="kpi-value" id="insightDays">0</div><div class="kpi-note">days with activity</div></div><div class="card kpi"><div class="kpi-label">Best day</div><div class="kpi-value" id="insightBest">—</div><div class="kpi-note" id="insightBestNote">no data yet</div></div></div>
-<div class="insight-grid"><div class="card"><div class="section-head"><div><h2>Monthly progress</h2><p>Daily completion percentage for the selected month.</p></div></div><svg class="chart-area" id="monthChart" viewBox="0 0 720 250" preserveAspectRatio="none" role="img" aria-label="Daily completion chart"></svg><div class="chart-legend"><span><i class="chart-key" style="background:var(--accent)"></i>This month</span><span class="compare-note" id="monthCompareText"></span></div></div><div class="card"><div class="section-head"><div><h2>Week summary</h2><p>Average completion by weekday across the selected month.</p></div></div><div class="week-detail" id="insightWeekDetail"></div><div class="compare-note" id="weekSummaryText" style="margin-top:14px"></div></div></div>
+<div class="insight-grid"><div class="card"><div class="section-head"><div><h2>Monthly progress</h2><p>Daily completion percentage for the selected month.</p></div></div><svg class="chart-area" id="monthChart" viewBox="0 0 720 250" preserveAspectRatio="none" role="img" aria-label="Daily completion chart"></svg><div class="chart-legend"><span><i class="chart-key" style="background:var(--accent)"></i>This month</span><span class="compare-note" id="monthCompareText"></span></div></div><div class="card"><div class="section-head"><div><h2>Week summary</h2><p>Average completion by weekday across the selected month.</p></div></div><div class="week-detail" id="insightWeekDetail"></div><div id="insightWeekGrid" class="hidden" aria-hidden="true"></div><div class="compare-note" id="weekSummaryText" style="margin-top:14px"></div></div></div>
 <div class="card">
   <div class="section-head">
     <div>
@@ -531,6 +534,11 @@
     </div>
   </div>
   <div id="insightHabitConsistency"></div>
+</div>
+<div class="card heatmap-card">
+  <div class="section-head"><div><h2>Habit activity heatmap</h2><p>Your daily completion intensity over the last 12 months. Hover or tap a day for details.</p></div><span class="heatmap-total" id="habitHeatmapTotal">0 active days</span></div>
+  <div class="heatmap-scroll"><div class="heatmap-months" id="habitHeatmapMonths"></div><div class="heatmap-layout"><div class="heatmap-weekdays"><span>Mon</span><span>Wed</span><span>Fri</span></div><div class="heatmap-grid" id="habitHeatmapGrid" aria-label="Habit activity heatmap"></div></div></div>
+  <div class="heatmap-legend"><span>Less</span><i class="heat-level-0"></i><i class="heat-level-1"></i><i class="heat-level-2"></i><i class="heat-level-3"></i><i class="heat-level-4"></i><span>More</span></div>
 </div>
 <div class="card" id="legacyStreakCard"><div class="section-head"><div><h2>Original habit streak history</h2><p>Old monthly 🔥 completed and ❄️ missed streaks are retained as an archive. Old ❄️ values may include auto-filled misses; new daily task streaks are shown beside each task.</p></div></div><div id="legacyStreakList" class="legacy-streak-list"></div></div>
 </section>
@@ -587,6 +595,8 @@
       <label for="studyNewSubjectPlan">Daily planned time (minutes)</label>
       <input id="studyNewSubjectPlan" class="btn" type="number"
              min="1" value="60">
+      <label for="studyNewSubjectColor">Subject colour</label>
+      <input id="studyNewSubjectColor" type="color" value="#2563eb" aria-label="Subject colour">
 
       <button class="btn btn-primary" id="studySaveSubjectBtn">Save subject</button>
       <button class="btn" id="studyCancelSubjectBtn">Cancel</button>
@@ -692,11 +702,22 @@
         <input type="number" id="studyManualMinutes"
                class="btn" min="0" max="59" value="0">
       </div>
+      <div class="study-manual-notes">
+        <label for="studyManualNotes">Session notes (optional)</label>
+        <input type="text" id="studyManualNotes" class="btn" maxlength="240" placeholder="Chapter, topic or work completed">
+      </div>
     </div>
 
     <button class="btn btn-primary" id="studyManualSave">
       Save study time
     </button>
+  </div>
+
+  <!-- Study activity heatmap -->
+  <div class="card study-card heatmap-card">
+    <div class="section-head"><div><h2>Study activity heatmap</h2><p>Daily study minutes across the last 12 months. Consistency matters more than a single long session.</p></div><span class="heatmap-total" id="studyHeatmapTotal">0h studied</span></div>
+    <div class="heatmap-scroll"><div class="heatmap-months" id="studyHeatmapMonths"></div><div class="heatmap-layout"><div class="heatmap-weekdays"><span>Mon</span><span>Wed</span><span>Fri</span></div><div class="heatmap-grid" id="studyHeatmapGrid" aria-label="Study activity heatmap"></div></div></div>
+    <div class="heatmap-legend"><span>Less</span><i class="heat-level-0"></i><i class="heat-level-1"></i><i class="heat-level-2"></i><i class="heat-level-3"></i><i class="heat-level-4"></i><span>More</span></div>
   </div>
 
   <!-- Study insights -->
@@ -751,9 +772,44 @@
 </section>
 <section class="view" id="view-friends"><div class="section-head"><div><h2>Friends leaderboard</h2><p>Monthly completion rate, active-day streak and test average. Your task names and notes are never shared.</p></div><button class="btn secondary small" id="refreshFriendsBtn">Refresh</button></div><div id="friendsList" class="friend-grid"></div></section>
 <section class="view" id="view-tests"><div class="tests-toolbar"><div><h2 style="font:800 18px Manrope;margin:0">Test log</h2><p class="muted" style="font-size:12px;margin:5px 0 0">Track marks, topics and mistakes so revision stays focused.</p></div><div style="display:flex;gap:8px"><button class="btn secondary small" id="exportTestsBtn">Export PDF</button><button class="btn small" id="addTestBtn">+ Add test</button></div></div><div class="test-stats"><div class="card test-item"><h3 id="testCount">0</h3><p>Tests logged</p></div><div class="card test-item"><h3 id="testAverage">—</h3><p>Average score</p></div><div class="card test-item"><h3 id="testBest">—</h3><p>Best score</p></div><div class="card test-item"><h3 id="mistakeCount">0</h3><p>Mistakes saved</p></div></div><div class="insight-grid test-analytics"><div class="card"><div class="section-head"><div><h2>Tests by subject</h2><p>Share of logged tests</p></div></div><div id="testSubjectMix" class="subject-mix"></div></div><div class="card"><div class="section-head"><div><h2>Score trend</h2><p>Percentage scored in date order</p></div></div><svg id="testTrendChart" class="chart-area" viewBox="0 0 720 250" preserveAspectRatio="none" role="img" aria-label="Test score trend"></svg></div></div><div class="card" style="margin-bottom:16px"><div class="section-head"><div><h2>Subject averages</h2><p>Average score by subject</p></div></div><div id="testSubjectAverages" class="subject-averages"></div></div><div class="card"><div class="section-head"><div><h2>Recent tests</h2><p>Filter by subject or show only tests with mistakes.</p></div><div style="display:flex;gap:7px;flex-wrap:wrap"><select id="testSubjectFilter" style="border:1px solid var(--line);border-radius:9px;padding:8px"><option value="">All subjects</option></select><label class="muted" style="font-size:11px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="mistakesOnly"> Mistakes only</label></div></div><div class="test-list" id="testList"></div></div></section>
-<section class="view" id="view-profile"><div class="section-head"><div><h2>My Profile</h2><p>Manage your account, app preferences and access.</p></div></div><div class="card" style="max-width:760px"><div style="display:flex;align-items:center;gap:14px;margin-bottom:18px"><div class="avatar" style="width:48px;height:48px;font-size:20px" id="profileAvatar">U</div><div><h2 id="profileName" style="margin:0">User</h2><p class="muted" style="margin:4px 0 0">Personal account</p></div></div><div class="profile-actions"><button class="btn secondary" id="profileChangePinBtn">Change PIN</button><button class="btn secondary" id="profileExportBtn">Export my data</button><a class="btn secondary" style="text-decoration:none" href="/static/downloads/habit-tracker.apk">Download Android app</a><button class="btn secondary" id="adminSignInBtn">Administrator sign-in</button><button class="btn danger" id="profileLogoutBtn">Log out</button></div><p class="muted" style="margin-top:14px;font-size:12px">Administrator access requires a separate password and is not part of your normal account PIN.</p></div></section>
+
+<section class="view premium-view" id="view-tasks">
+  <div class="premium-heading"><div><h2>Task Manager</h2><p>Keep projects, errands and one-off actions separate from your daily habits.</p></div></div>
+  <div class="card"><div class="section-head"><div><h2>Create a task</h2><p>Add a priority and optional due date.</p></div></div>
+    <div class="premium-form"><input class="grow" id="premiumTaskTitle" maxlength="140" placeholder="What needs to get done?"><input id="premiumTaskDue" type="date"><select id="premiumTaskRepeat"><option value="none">No repeat</option><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select><select id="premiumTaskPriority"><option>Normal</option><option>Low</option><option>High</option><option>Urgent</option></select><input id="premiumTaskCategory" placeholder="Category (optional)"><button class="btn" id="premiumTaskAdd">Add task</button></div>
+  </div>
+  <div class="card" style="margin-top:16px"><div class="section-head"><div><h2>Your tasks</h2><p>Completed tasks remain available in your history.</p></div><button class="btn secondary small" id="premiumQuickAddTask">Quick add</button></div><div id="premiumTaskList" class="premium-task-list"></div></div>
+</section>
+<section class="view premium-view" id="view-planner">
+  <div class="premium-heading"><div><h2>Planner & Calendar</h2><p>Schedule events and see tasks due on a selected date.</p></div></div>
+  <div class="premium-two-col"><div class="card"><div class="section-head"><div><h2>Calendar</h2><p>Choose a date to review its agenda.</p></div></div><div class="premium-calendar-toolbar"><button class="btn secondary small" id="premiumCalendarPrev">‹</button><strong id="premiumCalendarMonth"></strong><button class="btn secondary small" id="premiumCalendarNext">›</button></div><div id="premiumCalendarGrid" class="premium-calendar-grid"></div><div class="premium-form" style="margin-top:12px"><input id="premiumCalendarDate" type="date" class="grow"></div><div id="premiumCalendarList" style="margin-top:12px"></div></div>
+  <div class="card"><div class="section-head"><div><h2>Add calendar event</h2><p>Keep appointments and important dates in one place.</p></div></div><div class="field"><label for="premiumEventTitle">Event title</label><input id="premiumEventTitle" placeholder="e.g. Revision test"></div><div class="field"><label for="premiumEventTime">Time</label><input id="premiumEventTime" type="time"></div><div class="field"><label for="premiumEventNote">Notes</label><textarea id="premiumEventNote" rows="3" placeholder="Optional details"></textarea></div><button class="btn" id="premiumEventAdd">Save event</button></div></div>
+</section>
+<section class="view premium-view" id="view-focus">
+  <div class="premium-heading"><div><h2>Focus Centre</h2><p>A simple distraction-free interval timer. Your existing Study Time clock is unchanged.</p></div></div>
+  <div class="card premium-focus"><div class="muted">FOCUS SESSION</div><div id="premiumFocusClock" class="premium-focus-clock">25:00</div><div class="premium-form premium-focus-settings"><select id="premiumFocusMode"><option value="custom">Custom focus</option><option value="pomodoro">Pomodoro (25/5)</option><option value="deep">Deep work (50/10)</option></select><input id="premiumFocusMinutes" type="number" min="1" max="180" value="25" aria-label="Session length in minutes"><select id="premiumFocusSubject"><option value="">No linked subject</option></select></div><div class="premium-focus-actions"><button class="btn" id="premiumFocusStart">Start focus</button><button class="btn secondary" id="premiumFocusPause" disabled>Pause</button><button class="btn secondary" id="premiumFocusReset">Reset</button><button class="btn secondary" id="premiumFocusFullscreen">Full screen</button></div><p class="muted" style="margin-top:18px;font-size:12px">When the timer finishes, the app will show a completion notification if permission is enabled.</p></div>
+</section>
+<section class="view premium-view" id="view-reports">
+  <div class="premium-heading"><div><h2>Productivity Reports</h2><p>A combined view of your existing habit, study and task records.</p></div><div class="premium-form"><button class="btn secondary" id="premiumExportCsv">Export study CSV</button><button class="btn secondary" id="premiumExportPdf">Export report PDF</button></div></div>
+  <div id="premiumReportSummary"></div><div class="card" style="margin-top:16px"><div class="section-head"><div><h2>Study time by subject</h2><p>Based on recorded Study Time sessions.</p></div></div><div id="premiumSubjectReport"></div></div>
+</section>
+<section class="view premium-view" id="view-notifications">
+  <div class="premium-heading"><div><h2>Notifications</h2><p>Manage local reminders and review recent productivity updates.</p></div></div>
+  <div class="card"><div class="section-head"><div><h2>Notification preferences</h2><p>Browser and Android notification permission is controlled by your device.</p></div></div><div class="premium-form"><button class="btn" id="premiumEnableNotifications">Enable notifications</button><button class="btn secondary" id="premiumMarkRead">Mark all as read</button></div><div class="premium-form" style="margin-top:14px"><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="premiumReminderEnabled"> Daily reminder</label><input type="time" id="premiumReminderTime" value="20:00"><button class="btn secondary" id="premiumSaveReminder">Save reminder</button></div><p class="muted" style="font-size:11px;margin-top:12px">Notifications generated while the app is active are supported. Background push delivery while the app is fully closed requires server push credentials and a scheduled dispatcher.</p></div>
+  <div class="card" style="margin-top:16px"><div class="section-head"><div><h2>Recent updates</h2></div></div><div id="premiumNotificationList"></div></div>
+</section>
+
+<section class="view" id="view-profile"><div class="section-head"><div><h2>My Profile</h2><p>Manage your account, app preferences and access.</p></div></div><div class="card" style="max-width:760px"><div style="display:flex;align-items:center;gap:14px;margin-bottom:18px"><div class="avatar" style="width:48px;height:48px;font-size:20px" id="profileAvatar">U</div><div><h2 id="profileName" style="margin:0">User</h2><p class="muted" style="margin:4px 0 0">Personal account</p></div></div><div class="profile-preferences"><div class="field"><label for="profileThemeSelect">Appearance</label><select id="profileThemeSelect" class="btn secondary"><option value="system">System default</option><option value="light">Light</option><option value="dark">Dark</option></select></div><div class="field"><label for="profileAccentColor">Accent colour</label><input id="profileAccentColor" type="color" value="#2563eb" aria-label="Choose accent colour"></div><button class="btn secondary small" id="saveVisualPreferences">Save appearance</button></div><div class="profile-actions"><button class="btn secondary" id="profileChangePinBtn">Change PIN</button><button class="btn secondary" id="profileExportBtn">Export my data</button><button class="btn secondary" id="profileImportBtn">Import backup</button><input id="profileImportFile" type="file" accept="application/json,.json" class="hidden"><a class="btn secondary" style="text-decoration:none" href="/static/downloads/habit-tracker.apk">Download Android app</a><button class="btn secondary" id="adminSignInBtn">Administrator sign-in</button><button class="btn danger" id="profileLogoutBtn">Log out</button></div><p class="muted" style="margin-top:14px;font-size:12px">Administrator access requires a separate password and is not part of your normal account PIN.</p></div></section>
 <section class="view" id="view-admin"><div class="section-head"><div><h2>Administrator</h2><p>Manage accounts. Deleting an account permanently removes its saved data.</p></div><div style="display:flex;gap:8px"><button class="btn secondary small" id="refreshAdminBtn">Refresh</button><button class="btn danger small" id="adminSignOutBtn">Exit admin</button></div></div><div id="adminMessage" class="message"></div><div id="adminList"></div></section>
-</main><nav class="mobile-nav"><button class="active" data-view="today"><i>☀</i>Today</button><button data-view="insights"><i>▥</i>Insights</button><button data-view="study"><i>◷</i>Study Time</button><button data-view="friends"><i>♧</i>Friends</button><button data-view="tests"><i>▤</i>Tests</button><button data-view="profile"><i>♙</i>Profile</button></nav></div>
+</main><nav class="mobile-nav" aria-label="Primary navigation">
+<button class="active" data-view="today"><i>☀</i>Today</button>
+<button data-view="study"><i>◷</i>Study</button>
+<button data-view="tasks"><i>✓</i>Tasks</button>
+<button data-view="planner"><i>▦</i>Planner</button>
+<button type="button" id="mobileMoreBtn"><i>•••</i>More</button>
+<div class="mobile-more-menu" id="mobileMoreMenu">
+<button data-view="insights">Insights</button><button data-view="focus">Focus Centre</button><button data-view="reports">Reports</button><button data-view="notifications">Notifications</button><button data-view="friends">Friends</button><button data-view="tests">Tests</button><button data-view="profile">My Profile</button>
+</div></nav></div>
 <div class="modal" id="adminLoginModal"><div class="modal-card"><h3>Administrator sign-in</h3><p class="muted" style="font-size:12px">Enter the separate administrator password.</p><div class="field"><label for="adminPassword">Administrator password</label><input id="adminPassword" type="password" autocomplete="current-password"></div><div id="adminLoginMessage" class="message"></div><div class="modal-actions"><button class="btn secondary" data-close="adminLoginModal">Cancel</button><button class="btn" id="adminLoginSubmit">Sign in</button></div></div></div>
 <div class="modal" id="pinModal"><div class="modal-card"><h3>Change account PIN</h3><p class="muted" style="font-size:12px;margin:-7px 0 14px">Your PIN protects access to this tracker.</p><div class="field"><label for="pinOld">Current PIN</label><input id="pinOld" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password"></div><div class="field"><label for="pinNew">New PIN (4–8 digits)</label><input id="pinNew" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div><div class="field"><label for="pinNew2">Repeat new PIN</label><input id="pinNew2" type="password" inputmode="numeric" maxlength="8" autocomplete="new-password"></div><div id="pinModalMsg" class="message"></div><div class="modal-actions"><button class="btn secondary" data-close="pinModal">Cancel</button><button class="btn" id="savePinBtn">Change PIN</button></div></div></div>
 <div class="modal" id="testModal"><div class="modal-card"><h3>Add test result</h3><div class="field"><label>Subject</label><input id="testSubject" placeholder="e.g. Direct Tax"></div><div class="field"><label>Marks obtained</label><input id="testMarks" type="number" min="0" step="any"></div><div class="field"><label>Total marks</label><input id="testTotal" type="number" min="0.01" step="any"></div><div class="field"><label>Date</label><input id="testDate" type="date"></div><div class="field"><label>Topic (optional)</label><input id="testTopic" placeholder="Chapter / topic"></div><div class="field"><label>Mistake / revision note (optional)</label><textarea id="testMistake" rows="3" placeholder="What should you revise?"></textarea></div><div class="modal-actions"><button class="btn secondary" data-close="testModal">Cancel</button><button class="btn" id="saveTestBtn">Save test</button></div></div></div>
@@ -764,7 +820,7 @@
 'use strict';
 const USER_KEY='habitTrackerCurrentUser', TOKEN_KEY='habitTrackerAuthToken';
 let currentUser=localStorage.getItem(USER_KEY)||'', authToken=localStorage.getItem(TOKEN_KEY)||'', adminToken=sessionStorage.getItem('habitTrackerAdminToken')||'';
-let data={dailyEntries:{},tests:[],goals:[]}, selectedDate=localDateString(new Date()), saveTimer=null, toastTimer=null, editingGoalId=null;
+let data={dailyEntries:{},tests:[],goals:[]}, selectedDate=localDateString(new Date()), saveTimer=null, toastTimer=null, editingGoalId=null, reminderInterval=null;
 let studyInsightPeriod='daily', studyInsightAnchor=localDateString(new Date()), studyHistoryLimit=30;
 const $=id=>document.getElementById(id);
 function localDateString(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`}
@@ -798,6 +854,8 @@ function normalizeData(d){
   if(Number(d._dailyMigrationVersion||0)<1){migrateLegacyData(d);d._dailyMigrationVersion=1;d._dailyMigrationPending=true;}
   Object.values(d.dailyEntries).forEach(entry=>{if(!entry||typeof entry!=='object')return;if(!Array.isArray(entry.tasks))entry.tasks=[];entry.tasks=entry.tasks.filter(t=>t&&typeof t==='object').map(t=>{const target=Math.max(1,Math.min(99,Number.parseInt(t.target,10)||1));const done=Math.max(0,Math.min(target,Number.parseInt(t.done,10)||0));const missed=Math.max(0,Math.min(target-done,Number.parseInt(t.missed,10)||0));return {...t,target,done,missed,name:String(t.name||''),detail:String(t.detail||'')};});});
   // Study Time data
+  if(!Array.isArray(d.habitLibrary))d.habitLibrary=[];
+  if(!d.habitDayStates||typeof d.habitDayStates!=='object'||Array.isArray(d.habitDayStates))d.habitDayStates={};
   if(!Array.isArray(d.studySubjects))d.studySubjects=[];
   if(!Array.isArray(d.studySessions))d.studySessions=[];
   if(!d.studyActiveTimer||typeof d.studyActiveTimer!=='object')d.studyActiveTimer=null;
@@ -845,7 +903,7 @@ function saveData(){
     }catch(e){toast('Offline: changes will retry when you save again');console.error('Data sync error:',e);}
   },250);
 }
-async function logout(remote=true){const token=authToken,admin=adminToken;if(remote&&admin){try{await fetch('/api/admin/logout',{method:'POST',headers:{'X-Admin-Token':admin}})}catch(e){}}currentUser='';authToken='';localStorage.removeItem(USER_KEY);localStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem('habitTrackerAdminToken');adminToken='';if(remote&&token){try{await fetch('/api/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+token}})}catch(e){}}showLogin('You have signed out.')}
+async function logout(remote=true){if(window.stopPremiumFeatures)window.stopPremiumFeatures();if(window.unsubscribePremiumPush)await window.unsubscribePremiumPush();const token=authToken,admin=adminToken;if(remote&&admin){try{await fetch('/api/admin/logout',{method:'POST',headers:{'X-Admin-Token':admin}})}catch(e){}}currentUser='';authToken='';localStorage.removeItem(USER_KEY);localStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem('habitTrackerAdminToken');adminToken='';if(remote&&token){try{await fetch('/api/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+token}})}catch(e){}}showLogin('You have signed out.')}
 function blankTask(name='New task',target=1){return{id:'task-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),name,target:Math.max(1,Math.min(99,Number.parseInt(target,10)||1)),done:0,missed:0,detail:''}}
 function latestPriorEntry(date){const keys=Object.keys(data.dailyEntries).filter(k=>k<date).sort();return keys.length?data.dailyEntries[keys[keys.length-1]]:null}
 function ensureDailyEntry(date){if(data.dailyEntries[date])return data.dailyEntries[date];const prev=latestPriorEntry(date);const tasks=prev&&Array.isArray(prev.tasks)?prev.tasks.map(t=>({...t,id:String(t.id||('task-'+Date.now()+'-'+Math.random().toString(36).slice(2,6))),done:0,missed:0})):[];const automatic=date<localDateString(new Date());data.dailyEntries[date]={tasks,createdAt:new Date().toISOString(),...(automatic?{autoMissed:true}: {})};saveData();return data.dailyEntries[date]}
@@ -860,7 +918,46 @@ function taskStreakInfo(taskId,date){let cursor=date,state=taskDayState(cursor,t
 function entryStats(entry){const tasks=(entry?.tasks||[]).filter(t=>t&&typeof t==='object').map(taskStats);const target=tasks.reduce((n,t)=>n+t.target,0),done=tasks.reduce((n,t)=>n+t.done,0),missed=tasks.reduce((n,t)=>n+t.missed,0),accounted=done+missed;return{target,done,missed,accounted,pct:target?Math.round(done/target*100):(entry?.autoMissed?0:null),logged:accounted>0||!!entry?.autoMissed,tasks:tasks.length}}
 function dateStatus(date){if(date<habitStartDate())return null;const e=data.dailyEntries[date];if(!e)return null;const st=entryStats(e);return st.logged?st.pct:null}
 function statusClass(pct){if(pct===null||pct===undefined)return'';if(pct>=75)return'good';if(pct>=40)return'mid';return'low'}
-function renderToday(){const entry=currentEntry(),stats=entryStats(entry),isToday=selectedDate===localDateString(new Date());$('selectedDateTitle').textContent=isToday?'Today':dateLabel(selectedDate);$('selectedDateSub').textContent=isToday?'Your plan for the day':`Reviewing ${dateLabel(selectedDate,{weekday:'long',day:'numeric',month:'long'})}`;$('dayPicker').value=selectedDate;$('dayPicker').max=localDateString(new Date());$('prevDateBtn').disabled=selectedDate<=habitStartDate();$('dayPicker').min=habitStartDate();$('nextDateBtn').disabled=selectedDate>=localDateString(new Date());$('todayBtn').classList.toggle('hidden',isToday);$('addTaskBtn').disabled=!isToday;$('progressPct').textContent=(stats.pct??0)+'%';$('progressRing').style.setProperty('--pct',(stats.pct??0)+'%');$('progressFill').style.width=(stats.pct??0)+'%';$('progressTitle').textContent=stats.tasks===0?'Add your first task':stats.pct===100?'Excellent work — all targets reached':stats.logged?`${stats.done} of ${stats.target} occurrences completed`:'Your day is just getting started';$('progressSub').textContent=entry.autoMissed?'Automatically recorded as an uncompleted day because no check-in was made.':stats.tasks?`${stats.missed} marked missed · ${Math.max(0,stats.target-stats.accounted)} remaining`:'Build a small plan you can realistically finish';const list=$('taskList');list.innerHTML='';if(!entry.tasks.length){list.innerHTML='<div class="empty-state"><strong>No tasks planned yet</strong>Add the habits or study protocols you want to follow today.</div>'}entry.tasks.forEach((task,index)=>{const st=taskStats(task),pastLocked=selectedDate<localDateString(new Date()),card=document.createElement('article');card.className='task-card'+(st.pct===100?' done-task':'');const streak=taskStreakInfo(task.id,selectedDate),streakBadge=streak?`<span class="task-streak ${streak.type==='done'?'streak-fire':'streak-cold'}">${streak.type==='done'?'🔥 '+streak.count:'❄️ -'+streak.count}</span>`:'';card.innerHTML=`<div><div class="task-name">${esc(task.name||'Untitled task')} ${streakBadge}</div>${task.detail?`<div class="task-detail">${esc(task.detail)}</div>`:''}<div class="task-edit"><input class="name-input" data-field="name" data-index="${index}" value="${esc(task.name)}" ${pastLocked?'disabled':''} aria-label="Task name"><label class="muted" style="font-size:10px">Target <input class="target-input" data-field="target" data-index="${index}" ${pastLocked?'disabled':''} type="number" min="1" max="99" value="${st.target}"></label><input class="name-input" data-field="detail" data-index="${index}" ${pastLocked?'disabled':''} value="${esc(task.detail||'')}" placeholder="Notes / protocol (optional)" aria-label="Task notes"><label class="muted" style="font-size:10px">Link to goal <select class="target-input" data-field="linkedGoalId" data-index="${index}" ${pastLocked?'disabled':''}><option value="">No linked goal</option>${data.goals.map(g=>'<option value="'+esc(g.id)+'" '+(String(task.linkedGoalId||'')===String(g.id)?'selected':'')+'>'+esc(g.name)+'</option>').join('')}</select></label></div></div><div class="task-actions"><div class="count-group"><button class="count-btn plus" data-action="done" data-index="${index}" ${pastLocked||st.accounted>=st.target?'disabled':''} title="Mark one completed">+</button><button class="count-value" data-action="undo-done" data-index="${index}" ${pastLocked?'disabled':''} aria-label="Undo one completed occurrence" title="Tap to undo one completed">${st.done} ✓</button><button class="count-btn minus" data-action="missed" data-index="${index}" ${pastLocked||st.accounted>=st.target?'disabled':''} title="Mark one missed">−</button><button class="count-value" data-action="undo-missed" data-index="${index}" ${pastLocked?'disabled':''} title="Tap to undo one missed">${st.missed} ✕</button></div><div class="task-meta"><div class="task-percent">${st.pct}%</div><div class="task-status">${st.remaining?st.remaining+' left':st.accounted?'Recorded':'Not started'}</div></div><button class="task-delete" data-action="delete" data-index="${index}" ${pastLocked?'disabled':''} title="Remove task">×</button></div>`;list.appendChild(card)});renderWeek();renderRhythm();renderGoals();}
+function habitScheduledOn(habit,date){
+  const dow=parseDate(date).getDay(),frequency=habit.frequency||'daily';
+  if(frequency==='weekdays')return dow>=1&&dow<=5;
+  if(frequency==='weekends')return dow===0||dow===6;
+  if(frequency==='custom')return Array.isArray(habit.daysOfWeek)&&habit.daysOfWeek.includes(dow);
+  return true;
+}
+function syncHabitLibraryForDate(date){
+  if(date!==localDateString(new Date()))return;
+  if(!Array.isArray(data.habitLibrary))data.habitLibrary=[];
+  if(!data.habitDayStates||typeof data.habitDayStates!=='object')data.habitDayStates={};
+  const entry=currentEntry(),states=data.habitDayStates[date]||{};
+  data.habitLibrary.forEach(h=>{
+    const existing=entry.tasks.find(t=>String(t.habitId||'')===String(h.id));
+    const state=states[h.id]||'';
+    const shouldAppear=!h.archived&&!state&&habitScheduledOn(h,date);
+    if(shouldAppear&&!existing){const task=blankTask(h.name,h.target||1);task.habitId=h.id;task.category=h.category||'Personal';task.icon=h.icon||'🎯';entry.tasks.push(task);}
+    if(!shouldAppear&&existing){entry.tasks=entry.tasks.filter(t=>String(t.habitId||'')!==String(h.id));}
+  });
+}
+function renderHabitLibrary(){
+  const host=$('habitLibraryList');if(!host)return;
+  const list=Array.isArray(data.habitLibrary)?data.habitLibrary:[],date=localDateString(new Date()),states=(data.habitDayStates||{})[date]||{};
+  host.innerHTML=list.length?list.map(h=>{const state=states[h.id]||'',days=(h.frequency==='custom'?(h.daysOfWeek||[]).map(d=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d]).join(', '):({daily:'Every day',weekdays:'Weekdays',weekends:'Weekends'}[h.frequency]||'Every day'));return `<div class="habit-library-row ${h.archived?'archived':''}"><span class="habit-library-icon">${esc(h.icon||'🎯')}</span><span class="habit-library-copy"><b>${esc(h.name)}</b><small>${esc(h.category||'Personal')} · Target ${Number(h.target)||1} · ${esc(days)}${h.archived?' · Archived':''}</small>${state?`<em>${state==='rest'?'Rest day':'Skipped today'}</em>`:''}</span><span class="habit-library-actions">${h.archived?`<button class="btn secondary small" data-habit-archive="${esc(h.id)}">Restore</button>`:`<button class="btn secondary small" data-habit-state="skip" data-habit-id="${esc(h.id)}">Skip</button><button class="btn secondary small" data-habit-state="rest" data-habit-id="${esc(h.id)}">Rest</button><button class="btn secondary small" data-habit-state="resume" data-habit-id="${esc(h.id)}">Resume</button><button class="btn ghost small" data-habit-archive="${esc(h.id)}">Archive</button>`}</span></div>`;}).join(''):'<div class="empty-state"><strong>Your habit library is empty</strong>Add recurring habits here. They will appear in today’s protocol only on their scheduled days.</div>';
+}
+function addLibraryHabit(){
+  const name=$('habitLibraryName').value.trim(),frequency=$('habitLibraryFrequency').value,target=Math.max(1,Math.min(99,Number($('habitLibraryTarget').value)||1));
+  const days=[...$('habitCustomDays').querySelectorAll('input:checked')].map(x=>Number(x.value));
+  if(!name){$('habitLibraryName').focus();return;}if(frequency==='custom'&&!days.length){toast('Select at least one scheduled day.');return;}
+  if(!Array.isArray(data.habitLibrary))data.habitLibrary=[];
+  if(data.habitLibrary.some(h=>!h.archived&&h.name.toLowerCase()===name.toLowerCase())){toast('An active habit with this name already exists.');return;}
+  data.habitLibrary.push({id:'habit-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),name,category:$('habitLibraryCategory').value,icon:$('habitLibraryIcon').value,target,frequency,daysOfWeek:days,archived:false,createdAt:new Date().toISOString()});
+  $('habitLibraryName').value='';syncHabitLibraryForDate(localDateString(new Date()));saveData();renderToday();toast('Habit added to your library.');
+}
+function habitLibraryAction(e){
+  const archive=e.target.closest('[data-habit-archive]');if(archive){const h=data.habitLibrary.find(x=>String(x.id)===archive.dataset.habitArchive);if(!h)return;h.archived=!h.archived;if(!h.archived)delete (data.habitDayStates[localDateString(new Date())]||{})[h.id];syncHabitLibraryForDate(localDateString(new Date()));saveData();renderToday();return;}
+  const action=e.target.closest('[data-habit-state]');if(!action)return;const id=action.dataset.habitId,state=action.dataset.habitState,date=localDateString(new Date());if(!data.habitDayStates[date])data.habitDayStates[date]={};if(state==='resume')delete data.habitDayStates[date][id];else data.habitDayStates[date][id]=state;syncHabitLibraryForDate(date);saveData();renderToday();
+}
+
+function renderToday(){syncHabitLibraryForDate(selectedDate);const entry=currentEntry(),stats=entryStats(entry),isToday=selectedDate===localDateString(new Date());$('selectedDateTitle').textContent=isToday?'Today':dateLabel(selectedDate);$('selectedDateSub').textContent=isToday?'Your plan for the day':`Reviewing ${dateLabel(selectedDate,{weekday:'long',day:'numeric',month:'long'})}`;$('dayPicker').value=selectedDate;$('dayPicker').max=localDateString(new Date());$('prevDateBtn').disabled=selectedDate<=habitStartDate();$('dayPicker').min=habitStartDate();$('nextDateBtn').disabled=selectedDate>=localDateString(new Date());$('todayBtn').classList.toggle('hidden',isToday);$('addTaskBtn').disabled=!isToday;$('progressPct').textContent=(stats.pct??0)+'%';$('progressRing').style.setProperty('--pct',(stats.pct??0)+'%');$('progressFill').style.width=(stats.pct??0)+'%';$('progressTitle').textContent=stats.tasks===0?'Add your first task':stats.pct===100?'Excellent work — all targets reached':stats.logged?`${stats.done} of ${stats.target} occurrences completed`:'Your day is just getting started';$('progressSub').textContent=entry.autoMissed?'Automatically recorded as an uncompleted day because no check-in was made.':stats.tasks?`${stats.missed} marked missed · ${Math.max(0,stats.target-stats.accounted)} remaining`:'Build a small plan you can realistically finish';const list=$('taskList');list.innerHTML='';if(!entry.tasks.length){list.innerHTML='<div class="empty-state"><strong>No tasks planned yet</strong>Add the habits or study protocols you want to follow today.</div>'}entry.tasks.forEach((task,index)=>{const st=taskStats(task),pastLocked=selectedDate<localDateString(new Date()),card=document.createElement('article');card.className='task-card'+(st.pct===100?' done-task':'');const streak=taskStreakInfo(task.id,selectedDate),streakBadge=streak?`<span class="task-streak ${streak.type==='done'?'streak-fire':'streak-cold'}">${streak.type==='done'?'🔥 '+streak.count:'❄️ -'+streak.count}</span>`:'';card.innerHTML=`<div><div class="task-name">${task.icon?`<span class="habit-task-icon">${esc(task.icon)}</span>`:''}${esc(task.name||'Untitled task')} ${streakBadge}${task.category?`<span class="habit-category-chip">${esc(task.category)}</span>`:''}</div>${task.detail?`<div class="task-detail">${esc(task.detail)}</div>`:''}<div class="task-edit"><input class="name-input" data-field="name" data-index="${index}" value="${esc(task.name)}" ${pastLocked?'disabled':''} aria-label="Task name"><label class="muted" style="font-size:10px">Target <input class="target-input" data-field="target" data-index="${index}" ${pastLocked?'disabled':''} type="number" min="1" max="99" value="${st.target}"></label><input class="name-input" data-field="detail" data-index="${index}" ${pastLocked?'disabled':''} value="${esc(task.detail||'')}" placeholder="Notes / protocol (optional)" aria-label="Task notes"><label class="muted" style="font-size:10px">Link to goal <select class="target-input" data-field="linkedGoalId" data-index="${index}" ${pastLocked?'disabled':''}><option value="">No linked goal</option>${data.goals.map(g=>'<option value="'+esc(g.id)+'" '+(String(task.linkedGoalId||'')===String(g.id)?'selected':'')+'>'+esc(g.name)+'</option>').join('')}</select></label></div></div><div class="task-actions"><div class="count-group"><button class="count-btn plus" data-action="done" data-index="${index}" ${pastLocked||st.accounted>=st.target?'disabled':''} title="Mark one completed">+</button><button class="count-value" data-action="undo-done" data-index="${index}" ${pastLocked?'disabled':''} aria-label="Undo one completed occurrence" title="Tap to undo one completed">${st.done} ✓</button><button class="count-btn minus" data-action="missed" data-index="${index}" ${pastLocked||st.accounted>=st.target?'disabled':''} title="Mark one missed">−</button><button class="count-value" data-action="undo-missed" data-index="${index}" ${pastLocked?'disabled':''} title="Tap to undo one missed">${st.missed} ✕</button></div><div class="task-meta"><div class="task-percent">${st.pct}%</div><div class="task-status">${st.remaining?st.remaining+' left':st.accounted?'Recorded':'Not started'}</div></div><button class="task-delete" data-action="delete" data-index="${index}" ${pastLocked?'disabled':''} title="Remove task">×</button></div>`;list.appendChild(card)});renderWeek();renderRhythm();renderGoals();renderHabitLibrary();}
 function renderWeek(){const start=parseDate(selectedDate),day=start.getDay(),mondayOffset=(day+6)%7;start.setDate(start.getDate()-mondayOffset);const dates=Array.from({length:7},(_,i)=>localDateString(new Date(start.getFullYear(),start.getMonth(),start.getDate()+i)));const end=dates[6];$('weekRangeLabel').textContent=dateLabel(dates[0],{day:'numeric',month:'short'})+' – '+dateLabel(end,{day:'numeric',month:'short'});const html=dates.map(d=>{const p=dateStatus(d),cl=statusClass(p),selected=d===selectedDate,today=d===localDateString(new Date());return`<button class="week-day ${selected?'selected':''}" data-date="${d}" ${d<habitStartDate()?'disabled':''}><span>${parseDate(d).toLocaleDateString(undefined,{weekday:'short'})}</span><span class="week-cell ${cl} ${today?'today':''}">${p===null?'·':p+'%'}</span><small>${parseDate(d).getDate()}</small></button>`}).join('');$('weekGrid').innerHTML=html;}
 function monthStats(month){const keys=Object.keys(data.dailyEntries).filter(d=>d.startsWith(month)&&d>=habitStartDate()).sort();let done=0,missed=0,days=0,best=null;keys.forEach(k=>{const st=entryStats(data.dailyEntries[k]);if(!st.logged)return;days++;done+=st.done;missed+=st.missed;if(!best||st.pct>best.pct)best={date:k,pct:st.pct}});const totalTarget=keys.reduce((n,k)=>{const st=entryStats(data.dailyEntries[k]);return n+(st.logged?st.target:0)},0);return{done,missed,days,pct:totalTarget?Math.round(done/totalTarget*100):null,best}}
 function activeStreak(){let d=localDateString(new Date()),n=0;if(!data.dailyEntries[d]||!entryStats(data.dailyEntries[d]).logged)d=addDays(d,-1);for(let i=0;i<730;i++){const e=data.dailyEntries[d];if(!e||!entryStats(e).logged||entryStats(e).done===0)break;n++;d=addDays(d,-1)}return n}
@@ -1020,7 +1117,7 @@ while(day<=daysInMonth){
       }).join('')
     : '<p class="muted">No habits found for this month yet.</p>';
 }
-function activateView(view){if(view==='admin'&&!adminToken){toast('Sign in as administrator first.');view='profile'}document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+view));document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));const labels={today:['Today','Small actions. Consistent progress.'],insights:['Insights','See the pattern, not just the individual days.'],study:['Study Time','Plan your subjects. Track every study session.'],friends:['Friends','A little friendly accountability.'],tests:['Tests','Keep your scores and revision notes together.'],profile:['My Profile','Your account and app settings.'],admin:['Administrator','Manage accounts and access.']};$('greetingTitle').textContent=labels[view][0];$('greetingSub').textContent=labels[view][1];if(view==='study')renderStudySubjects();if(view==='insights')renderInsights();if(view==='friends')loadFriends();if(view==='tests')renderTests();if(view==='admin')loadAdmin();window.scrollTo({top:0,behavior:'smooth'})}
+function activateView(view){document.getElementById('mobileMoreMenu')?.classList.remove('open');if(view==='admin'&&!adminToken){toast('Sign in as administrator first.');view='profile'}document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+view));document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===view));const labels={today:['Today','Small actions. Consistent progress.'],insights:['Insights','See the pattern, not just the individual days.'],study:['Study Time','Plan your subjects. Track every study session.'],tasks:['Task Manager','Organize priorities, deadlines and one-off tasks.'],planner:['Planner','Your calendar and daily agenda.'],focus:['Focus Centre','Protect time for focused work.'],reports:['Reports','Review your combined productivity data.'],notifications:['Notifications','Your reminders and recent updates.'],friends:['Friends','A little friendly accountability.'],tests:['Tests','Keep your scores and revision notes together.'],profile:['My Profile','Your account and app settings.'],admin:['Administrator','Manage accounts and access.']};$('greetingTitle').textContent=labels[view][0];$('greetingSub').textContent=labels[view][1];if(view==='study')renderStudySubjects();if(view==='insights')renderInsights();if(view==='friends')loadFriends();if(view==='tests')renderTests();if(view==='admin')loadAdmin();if(window.renderPremiumView)window.renderPremiumView(view);window.scrollTo({top:0,behavior:'smooth'})}
 
 function formatStudyDuration(seconds){
   const totalMinutes=Math.floor(Math.max(0,Number(seconds)||0)/60);
@@ -1085,7 +1182,7 @@ function renderStudySubjects(){
 
     return `
       <tr>
-        <td data-label="Subject"><strong>${esc(subject.name)}</strong></td>
+        <td data-label="Subject"><strong><span class="study-subject-swatch" style="background:${/^#[0-9a-f]{6}$/i.test(subject.color||'')?subject.color:'#2563eb'}"></span>${esc(subject.name)}</strong></td>
         <td data-label="Daily plan">${formatStudyDuration(plannedMinutes*60)}</td>
         <td data-label="Studied today">${formatStudyDuration(studiedSeconds)}</td>
         <td data-label="Progress">
@@ -1125,6 +1222,7 @@ function editStudySubject(subjectId){
   $('studyEditingSubjectId').value=subject.id;
   $('studyNewSubjectName').value=subject.name;
   $('studyNewSubjectPlan').value=subject.plannedMinutes||60;
+  $('studyNewSubjectColor').value=/^#[0-9a-f]{6}$/i.test(subject.color||'')?subject.color:'#2563eb';
 
   $('studySaveSubjectBtn').textContent='Update subject';
   $('studySubjectForm').classList.remove('hidden');
@@ -1136,6 +1234,7 @@ function saveStudySubject(){
   const name=$('studyNewSubjectName').value.trim();
   const plannedMinutes=Number($('studyNewSubjectPlan').value);
   const editingId=$('studyEditingSubjectId').value;
+  const color=$('studyNewSubjectColor')?.value||'#2563eb';
 
   if(!name){
     toast('Please enter a subject name.');
@@ -1172,6 +1271,7 @@ function saveStudySubject(){
 
     subject.name=name;
     subject.plannedMinutes=plannedMinutes;
+    subject.color=color;
 
     // Update names in previously saved study sessions.
     (data.studySessions||[]).forEach(session=>{
@@ -1193,7 +1293,8 @@ function saveStudySubject(){
     data.studySubjects.push({
       id:'study-subject-'+Date.now(),
       name,
-      plannedMinutes
+      plannedMinutes,
+      color
     });
 
     saveData();
@@ -1204,6 +1305,7 @@ function saveStudySubject(){
   $('studyEditingSubjectId').value='';
   $('studyNewSubjectName').value='';
   $('studyNewSubjectPlan').value=60;
+  if($('studyNewSubjectColor'))$('studyNewSubjectColor').value='#2563eb';
   $('studySaveSubjectBtn').textContent='Save subject';
   $('studySubjectForm').classList.add('hidden');
 
@@ -1422,7 +1524,7 @@ function renderStudyHistory(){
       const id=esc(s.id||'');
       const mode=s.mode==='manual'?'Manual entry':(s.mode==='countdown'?'Timer · Countdown':'Timer · Stopwatch');
       return `<div class="study-history-item">
-        <div class="study-history-item-main"><strong>${esc(s.subjectName||'Study')}</strong><small>${esc(s.date||'')} · ${mode}</small></div>
+        <div class="study-history-item-main"><strong>${esc(s.subjectName||'Study')}</strong><small>${esc(s.date||'')} · ${mode}${s.notes?' · '+esc(s.notes):''}</small></div>
         <div class="study-history-item-side"><b>${formatStudyDuration(s.seconds)}</b><div class="study-history-actions">
           <button class="btn secondary small" type="button" data-edit-study-session="${id}">Edit</button>
           <button class="btn danger small" type="button" data-delete-study-session="${id}">Delete</button>
@@ -1455,7 +1557,9 @@ function renderStudyHistory(){
     if(minutes===null)return;
     const duration=Number(minutes);
     if(!Number.isFinite(duration)||duration<=0||duration>100000){toast('Enter a valid duration in minutes.');return;}
-    session.date=date;session.seconds=Math.round(duration*60);session.editedAt=new Date().toISOString();
+    const notes=prompt('Session notes:',session.notes||'');
+    if(notes===null)return;
+    session.date=date;session.seconds=Math.round(duration*60);session.notes=notes.trim().slice(0,240);session.editedAt=new Date().toISOString();
     saveData();renderStudySubjects();renderStudyHistory();renderStudyInsights();toast('Study session updated.');
   });
 }
@@ -1632,6 +1736,7 @@ function startApp(){
   document.querySelectorAll('[data-view]').forEach(b=>{
     b.addEventListener('click',()=>activateView(b.dataset.view));
   });
+  $('mobileMoreBtn')?.addEventListener('click',()=>$('mobileMoreMenu').classList.toggle('open'));
 
   $('dayPicker').addEventListener('change',e=>{
     if(e.target.value&&e.target.value>=habitStartDate()){
@@ -1713,8 +1818,10 @@ function startApp(){
   $('saveCountdownBtn').onclick=saveCountdown;
   $('removeCountdownBtn').onclick=removeCountdown;
 
-  $('reminderTime').value=localStorage.getItem('habitTrackerReminderTime')||'20:00';
-  $('reminderEnabled').checked=localStorage.getItem('habitTrackerReminderEnabled')==='true';
+  data.preferences=data.preferences||{};
+  if(typeof data.preferences.dailyReminderEnabled!=='boolean'){data.preferences.dailyReminderTime=localStorage.getItem('habitTrackerReminderTime')||'20:00';data.preferences.dailyReminderEnabled=localStorage.getItem('habitTrackerReminderEnabled')==='true';data.preferences.timezoneOffsetMinutes=-new Date().getTimezoneOffset();}
+  $('reminderTime').value=data.preferences.dailyReminderTime||'20:00';
+  $('reminderEnabled').checked=data.preferences.dailyReminderEnabled===true;
   $('reminderTime').onchange=saveReminder;
   $('reminderEnabled').onchange=saveReminder;
 
@@ -1758,6 +1865,7 @@ function startApp(){
     $('studyEditingSubjectId').value='';
     $('studyNewSubjectName').value='';
     $('studyNewSubjectPlan').value=60;
+    if($('studyNewSubjectColor'))$('studyNewSubjectColor').value='#2563eb';
     $('studySaveSubjectBtn').textContent='Save subject';
   };
 
@@ -1765,6 +1873,10 @@ function startApp(){
     if(e.key==='Enter')saveStudySubject();
   });
 
+  $('habitLibraryFrequency').addEventListener('change',()=>$('habitCustomDays').classList.toggle('hidden',$('habitLibraryFrequency').value!=='custom'));
+  $('habitLibraryAdd').onclick=addLibraryHabit;
+  $('habitLibraryName').addEventListener('keydown',e=>{if(e.key==='Enter')addLibraryHabit()});
+  $('habitLibraryList').addEventListener('click',habitLibraryAction);
   $('studyClockSubject').addEventListener('change',renderStudyClock);
   $('studyManualDate').value=localDateString(new Date());
   $('studyManualSave').onclick=()=>{
@@ -1773,9 +1885,9 @@ function startApp(){
     const date=$('studyManualDate').value||localDateString(new Date());
     if(!subject){toast('Please select a subject.');return;}
     if(minutes<1){toast('Enter a study duration.');return;}
-    data.studySessions.push({id:'study-session-'+Date.now(),subjectId:subject.id,subjectName:subject.name,date,seconds:minutes*60,source:'manual',mode:'manual',createdAt:new Date().toISOString()});
+    data.studySessions.push({id:'study-session-'+Date.now(),subjectId:subject.id,subjectName:subject.name,date,seconds:minutes*60,source:'manual',mode:'manual',notes:$('studyManualNotes')?.value.trim().slice(0,240)||'',createdAt:new Date().toISOString()});
     saveData();renderStudySubjects();renderStudyHistory();renderStudyInsights();
-    $('studyManualHours').value=0;$('studyManualMinutes').value=0;toast('Study time saved.');
+    $('studyManualHours').value=0;$('studyManualMinutes').value=0;if($('studyManualNotes'))$('studyManualNotes').value='';toast('Study time saved.');
   };
   ['studyHistorySearch','studyHistorySubject','studyHistorySource','studyHistoryFrom','studyHistoryTo'].forEach(id=>{
     const control=$(id);if(!control)return;
@@ -1823,7 +1935,8 @@ function startApp(){
   startStudyClockRefresh();
   checkReminder();
 
-  setInterval(checkReminder,30000);
+  if(!reminderInterval)reminderInterval=setInterval(checkReminder,30000);
+  if(window.initPremiumFeatures)window.initPremiumFeatures();
 }
 function changeDate(n){const next=addDays(selectedDate,n);if(next>localDateString(new Date())||next<habitStartDate())return;selectedDate=next;ensureDailyEntry(selectedDate);renderToday()}
 function addTask(){if(selectedDate<localDateString(new Date())){toast('Past dates are read-only.');return}const name=$('newTaskName').value.trim(),target=Number($('newTaskTarget').value)||1;if(!name){$('newTaskName').focus();return}currentEntry().tasks.push(blankTask(name,target));$('newTaskName').value='';$('addTaskRow').classList.add('hidden');saveData();renderToday()}
@@ -1922,8 +2035,8 @@ function renderCountdown(){   const c=data.countdown;   const summary=!c||!c.dat
 function openCountdown(){const c=data.countdown||{};$('countdownName').value=c.name||'';$('countdownDate').value=c.date||'';$('countdownTime').value=c.time||'09:00';openModal('countdownModal')}
 function saveCountdown(){const date=$('countdownDate').value;if(!date){toast('Choose a date first.');return}data.countdown={name:$('countdownName').value.trim(),date,time:$('countdownTime').value||'09:00'};saveData();closeModal('countdownModal');renderCountdown()}
 function removeCountdown(){delete data.countdown;saveData();closeModal('countdownModal');renderCountdown()}
-function saveReminder(){localStorage.setItem('habitTrackerReminderTime',$('reminderTime').value);localStorage.setItem('habitTrackerReminderEnabled',String($('reminderEnabled').checked));if($('reminderEnabled').checked&&'Notification' in window&&Notification.permission==='default'){Notification.requestPermission().then(()=>checkReminder()).catch(()=>{});}$('reminderStatus').textContent=$('reminderEnabled').checked?'Reminder enabled on this device while the app is active.':'Reminder is off.';checkReminder()}
-function checkReminder(){if(!$('reminderEnabled')?.checked)return;const now=new Date(),time=$('reminderTime').value||'20:00',key=localDateString(now)+' '+time;if(now.getHours()===Number(time.slice(0,2))&&now.getMinutes()>=Number(time.slice(3,5))&&localStorage.getItem('habitTrackerReminderLast')!==key){localStorage.setItem('habitTrackerReminderLast',key);if('Notification' in window&&Notification.permission==='granted')new Notification('Daily check-in',{body:'Take a moment to update your tasks for today.'});else toast('Time for your daily habit check-in.')}}
+function saveReminder(){const time=$('reminderTime').value||'20:00',enabled=$('reminderEnabled').checked;localStorage.setItem('habitTrackerReminderTime',time);localStorage.setItem('habitTrackerReminderEnabled',String(enabled));data.preferences=data.preferences||{};data.preferences.dailyReminderTime=time;data.preferences.dailyReminderEnabled=enabled;data.preferences.timezoneOffsetMinutes=-new Date().getTimezoneOffset();if(typeof saveData==='function')saveData();if(enabled&&'Notification' in window&&Notification.permission==='default'){Notification.requestPermission().then(()=>checkReminder()).catch(()=>{});}$('reminderStatus').textContent=enabled?'Reminder enabled. Background push requires notification setup.':'Reminder is off.';checkReminder()}
+function checkReminder(){if(window.premiumCheckReminder){window.premiumCheckReminder();return;}if(!$('reminderEnabled')?.checked)return;const now=new Date(),time=$('reminderTime').value||'20:00',key=localDateString(now)+' '+time;if(now.getHours()===Number(time.slice(0,2))&&now.getMinutes()>=Number(time.slice(3,5))&&localStorage.getItem('habitTrackerReminderLast')!==key){localStorage.setItem('habitTrackerReminderLast',key);if('Notification' in window&&Notification.permission==='granted')new Notification('Daily check-in',{body:'Take a moment to update your tasks for today.'});else toast('Time for your daily habit check-in.')}}
 async function loadFriends(){const list=$('friendsList');list.innerHTML='<div class="muted">Loading friends…</div>';try{const r=await fetch('/api/friends?month='+encodeURIComponent(monthKeyFromDate(localDateString(new Date())))+'&today='+encodeURIComponent(localDateString(new Date())),{headers:authHeaders()});if(!r.ok)throw new Error();const friends=await r.json();if(!friends.length){list.innerHTML='<div class="card muted">No friends have joined yet. Share the app link so they can create their accounts.</div>';return}list.innerHTML=friends.map(f=>`<div class="card friend-card"><div class="friend-name">${esc(f.you?'You':f.name)}</div><div class="friend-pct">${f.percent}%</div><div class="friend-track"><span style="width:${f.percent}%"></span></div><div class="friend-meta"><span class="chip">🔥 ${f.streak} active days</span>${f.test_avg===null?'':`<span class="chip">Test avg ${f.test_avg}%</span>`}</div></div>`).join('')}catch(e){list.innerHTML='<div class="card muted">Could not load friends right now.</div>'}}
 function renderTests(){const tests=data.tests.slice().sort((a,b)=>b.date.localeCompare(a.date)),pcts=tests.map(t=>Number(t.total)>0?Number(t.marks)/Number(t.total)*100:0);$('testCount').textContent=tests.length;$('testAverage').textContent=pcts.length?Math.round(pcts.reduce((a,b)=>a+b,0)/pcts.length)+'%':'—';$('testBest').textContent=pcts.length?Math.round(Math.max(...pcts))+'%':'—';$('mistakeCount').textContent=tests.filter(t=>t.mistake).length;const sel=$('testSubjectFilter'),old=sel.value,subjects=[...new Set(tests.map(t=>t.subject))].sort();sel.innerHTML='<option value="">All subjects</option>'+subjects.map(s=>`<option>${esc(s)}</option>`).join('');sel.value=old;renderTestAnalytics();renderTestList()}
 function renderTestAnalytics(){
@@ -1977,10 +2090,11 @@ $('loginName').addEventListener('keydown', e => { if (e.key === 'Enter') $('logi
   }
 })();;
 </script>
+<script src="/static/premium.js"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/static/sw.js').catch(() => {});
+    navigator.serviceWorker.register('/sw.js').catch((error) => console.warn('Service worker registration failed:', error));
   });
 }
 </script>

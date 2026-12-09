@@ -4,7 +4,9 @@ import psycopg2.extras
 import os
 import json
 import secrets
-from datetime import datetime, timedelta, date
+import hashlib
+from urllib.parse import urlparse
+from datetime import datetime, timedelta, date, timezone
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
@@ -55,6 +57,13 @@ def init_db():
                         'expires_at TIMESTAMPTZ NOT NULL)')
             cur.execute('CREATE TABLE IF NOT EXISTS admin_sessions ('
                         'token TEXT PRIMARY KEY, expires_at TIMESTAMPTZ NOT NULL)')
+            cur.execute('CREATE TABLE IF NOT EXISTS push_subscriptions ('
+                        'id BIGSERIAL PRIMARY KEY, user_name TEXT NOT NULL REFERENCES users(name) ON DELETE CASCADE, '
+                        'endpoint TEXT NOT NULL UNIQUE, subscription JSONB NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())')
+            cur.execute('CREATE INDEX IF NOT EXISTS push_subscriptions_user_idx ON push_subscriptions(user_name)')
+            cur.execute('CREATE TABLE IF NOT EXISTS notification_deliveries ('
+                        'user_name TEXT NOT NULL REFERENCES users(name) ON DELETE CASCADE, delivery_key TEXT NOT NULL, '
+                        'created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), PRIMARY KEY(user_name, delivery_key))')
         conn.commit()
     finally:
         conn.close()
@@ -340,9 +349,12 @@ def admin_delete_user(name):
     return jsonify({'ok': True})
 
 
-@app.route('/.well-known/assetlinks.json')
-def assetlinks():
-    return send_from_directory(app.static_folder, 'assetlinks.json', mimetype='application/json')
+@app.route('/sw.js')
+def service_worker():
+    response = send_from_directory(os.path.join(app.root_path, 'static'), 'sw.js', mimetype='application/javascript')
+    response.headers['Service-Worker-Allowed'] = '/'
+    response.headers['Cache-Control'] = 'no-cache'
+    return response
 
 
 @app.route('/')
@@ -462,6 +474,109 @@ def user_data():
         commit=True
     )
     return jsonify({'ok': True})
+
+
+@app.route('/api/notifications/public-key', methods=['GET'])
+def notification_public_key():
+    return jsonify({'publicKey': os.environ.get('VAPID_PUBLIC_KEY', '')})
+
+
+@app.route('/api/notifications/subscribe', methods=['POST'])
+def notification_subscribe():
+    user_name = current_user_from_request(request)
+    if not user_name:
+        return jsonify({'error': 'unauthorized'}), 401
+    payload = request.get_json(silent=True) or {}
+    endpoint = str(payload.get('endpoint') or '').strip()
+    parsed_endpoint = urlparse(endpoint)
+    host = (parsed_endpoint.hostname or '').lower()
+    try:
+        endpoint_port = parsed_endpoint.port
+    except ValueError:
+        return jsonify({'error': 'Invalid push subscription'}), 400
+    allowed_host = (host == 'fcm.googleapis.com' or host == 'web.push.apple.com'
+                    or host.endswith('.push.services.mozilla.com')
+                    or host.endswith('.notify.windows.com'))
+    keys = payload.get('keys')
+    if (parsed_endpoint.scheme != 'https' or not allowed_host or endpoint_port not in (None, 443)
+            or parsed_endpoint.username or parsed_endpoint.password
+            or not isinstance(keys, dict) or not isinstance(keys.get('p256dh'), str)
+            or not isinstance(keys.get('auth'), str) or not keys.get('p256dh') or not keys.get('auth')):
+        return jsonify({'error': 'Invalid push subscription'}), 400
+    query('INSERT INTO push_subscriptions (user_name, endpoint, subscription) VALUES (%s, %s, %s) '
+          'ON CONFLICT (endpoint) DO UPDATE SET user_name=EXCLUDED.user_name, subscription=EXCLUDED.subscription',
+          (user_name, endpoint, json.dumps(payload)), commit=True)
+    return jsonify({'ok': True})
+
+
+@app.route('/api/notifications/subscribe', methods=['DELETE'])
+def notification_unsubscribe():
+    user_name = current_user_from_request(request)
+    if not user_name:
+        return jsonify({'error': 'unauthorized'}), 401
+    payload = request.get_json(silent=True) or {}
+    endpoint = str(payload.get('endpoint') or '').strip()
+    if endpoint:
+        query('DELETE FROM push_subscriptions WHERE user_name=%s AND endpoint=%s', (user_name, endpoint), commit=True)
+    return jsonify({'ok': True})
+
+
+@app.route('/api/notifications/dispatch', methods=['GET', 'POST'])
+def notification_dispatch():
+    """Protected scheduler endpoint for Vercel Cron or an external scheduler."""
+    configured_secrets = [value for value in (os.environ.get('NOTIFICATION_CRON_SECRET', ''),
+                                               os.environ.get('CRON_SECRET', '')) if value]
+    authorization = request.headers.get('Authorization', '')
+    bearer = authorization[7:].strip() if authorization.startswith('Bearer ') else ''
+    supplied = request.headers.get('X-Cron-Secret', '') or bearer
+    if not supplied or not any(secrets.compare_digest(secret, supplied) for secret in configured_secrets):
+        return jsonify({'error': 'unauthorized'}), 401
+    vapid_private = os.environ.get('VAPID_PRIVATE_KEY', '')
+    vapid_public = os.environ.get('VAPID_PUBLIC_KEY', '')
+    claims_email = os.environ.get('VAPID_CLAIMS_EMAIL', '')
+    if not vapid_private or not vapid_public or not claims_email:
+        return jsonify({'error': 'VAPID keys and VAPID_CLAIMS_EMAIL are not configured'}), 503
+    try:
+        from pywebpush import webpush, WebPushException
+    except ImportError:
+        return jsonify({'error': 'pywebpush dependency is not installed'}), 503
+    now_utc = datetime.now(timezone.utc)
+    query("DELETE FROM notification_deliveries WHERE created_at < NOW() - INTERVAL '90 days'", commit=True)
+    rows = query('SELECT ps.user_name, ps.endpoint, ps.subscription, ud.data '
+                 'FROM push_subscriptions ps LEFT JOIN user_data ud ON ud.name=ps.user_name', fetch='all')
+    sent = 0
+    for row in rows:
+        try:
+            stored = load_json(row['data']) if row['data'] is not None else {}
+            prefs = (stored.get('preferences') or {}) if isinstance(stored, dict) else {}
+            try:
+                offset_minutes = max(-720, min(840, int(prefs.get('timezoneOffsetMinutes', 0))))
+            except (TypeError, ValueError):
+                offset_minutes = 0
+            user_now = now_utc + timedelta(minutes=offset_minutes)
+            if not prefs.get('dailyReminderEnabled') or prefs.get('dailyReminderTime', '20:00') != user_now.strftime('%H:%M'):
+                continue
+            delivery_key = 'daily-reminder-' + user_now.strftime('%Y-%m-%d-%H-%M') + '-' + hashlib.sha256(row['endpoint'].encode('utf-8')).hexdigest()[:16]
+            already = query('SELECT 1 FROM notification_deliveries WHERE user_name=%s AND delivery_key=%s',
+                            (row['user_name'], delivery_key), fetch='one')
+            if already:
+                continue
+            subscription = load_json(row['subscription'])
+            webpush(subscription_info=subscription,
+                    data=json.dumps({'title': 'Daily check-in', 'body': 'Take a moment to update your habits and study progress.'}),
+                    vapid_private_key=vapid_private,
+                    vapid_claims={'sub': claims_email if claims_email.startswith('mailto:') else 'mailto:' + claims_email})
+            query('INSERT INTO notification_deliveries (user_name, delivery_key) VALUES (%s, %s) ON CONFLICT DO NOTHING',
+                  (row['user_name'], delivery_key), commit=True)
+            sent += 1
+        except WebPushException as exc:
+            status = getattr(getattr(exc, 'response', None), 'status_code', None)
+            if status in (404, 410):
+                query('DELETE FROM push_subscriptions WHERE endpoint=%s', (row['endpoint'],), commit=True)
+        except (ValueError, TypeError, KeyError):
+            continue
+    return jsonify({'ok': True, 'sent': sent})
+
 
 @app.route('/api/friends')
 def friends():
