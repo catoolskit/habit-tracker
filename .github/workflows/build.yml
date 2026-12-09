@@ -125,7 +125,7 @@ jobs:
         working-directory: android
         run: |
           set -euo pipefail
-          gradle --no-daemon :app:assembleRelease \
+          gradle --no-daemon :app:assembleRelease --stacktrace --info \
             -PappUrl="$ANDROID_APP_URL" \
             -PapplicationId="$ANDROID_APPLICATION_ID" \
             -PversionCode="$GITHUB_RUN_NUMBER" \
