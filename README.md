@@ -4,11 +4,11 @@ A Flask + Supabase PostgreSQL habit tracker with a date-keyed daily task model, 
 
 ## What's included
 
-- Independent task lists for each date; editing one date does not change another. The Habit Library adds reusable habits with categories, icons, daily/weekday/weekend/custom schedules, archive/restore, and per-day skip/rest states; scheduled habits are added to Today without rewriting older records.
+- Independent task lists for each date; editing one date does not change another.
 - A new date copies the most recent earlier saved day's task names, targets and notes, with done/missed counters reset. If there is no earlier daily entry, the date starts empty.
 - Per-task daily target, done and missed counts, reversible counter controls, and a daily completion score.
 - Days skipped between the last saved entry and the next login are backfilled as automatic uncompleted days: prior task definitions/targets/notes carry forward, counters reset, and each missed date counts as 0% in monthly/weekly reporting and streaks. Untouched dates before a user’s first saved entry remain neutral.
-- Weekly completion strip and summary, monthly graph and previous-month percentage-point comparison, plus a 12-month habit activity heatmap.
+- Weekly completion strip and summary, monthly graph and previous-month percentage-point comparison.
 - Friends leaderboard (aggregate statistics only), test log, PDF test export, JSON data export, long-term goals, reminders and countdown. My Profile replaces the ordinary Admin navigation item; administrator sign-in requires the separate `ADMIN_KEY` password and a time-limited server-side admin session.
 - Per-task 🔥 completed / ❄️ missed streaks continue across copied daily task series; the old monthly per-habit streaks also remain visible in Insights as a read-only archive. Historical ❄️ values may include the previous app’s auto-filled misses, so they are kept separate from new daily metrics.
 - Existing Flask authentication, PIN/session handling, PostgreSQL JSONB storage, routes, PWA manifest and icon assets are retained.
@@ -29,9 +29,18 @@ A Flask + Supabase PostgreSQL habit tracker with a date-keyed daily task model, 
 - The migration is versioned and idempotent: existing daily entries are not overwritten, and the migration marker prevents repeated conversion.
 - Before a user's first sign-in after deployment, export/backup their data if possible. No live database migration or restore was run as part of producing this ZIP.
 
-## Premium productivity modules
+## Streamlined premium interface
 
-The current interface adds a premium design layer (system/light/dark theme with a saved accent colour), a mobile bottom navigation with a More menu, and separate Task Manager, Planner, Focus Centre, Reports and Notifications views. These modules are additive and store their records in the existing per-user `user_data.data` JSONB document; existing daily habit entries, Study Time sessions, tests, goals and legacy fields are retained. The original Study Time clock markup, controls and IDs are not replaced.
+The current release uses a focused navigation: Dashboard, Today, Insights, Study Time, Planner, Friends, Tests and My Profile. Long-term Goals are shown on the Dashboard rather than as a separate navigation destination.
+
+- Dashboard: daily habit progress, study time, test count, upcoming calendar events and long-term goal progress.
+- Today: create, edit and track daily habits directly; there is no separate Habit Library screen.
+- Insights: habit/study activity heatmaps begin at the first recorded activity, plus existing consistency analytics and month-scoped reports. Dates before the first saved activity are not rendered as historical activity.
+- Study Time: the existing stopwatch remains intact; Pomodoro, Deep Work and custom focus intervals are integrated into the same section and write to Study Time history.
+- Planner: calendar events, daily habit summary and study sessions. The separate Task Manager interface is removed.
+- Notifications are available from the top-bar notification control and My Profile settings.
+
+The former Task Manager and Focus Centre screens are removed from navigation. Their old JSON data is retained in the user's existing data document; it is not automatically deleted. The separate Reports screen is folded into Insights. The original Study Time clock controls and IDs are preserved.
 
 ### Background push notifications (optional deployment setup)
 

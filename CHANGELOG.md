@@ -49,14 +49,13 @@ Legacy dates with only old `missed` values are intentionally not imported becaus
 - Added explicit Android SDK setup and live Digital Asset Links validation against the release signing certificate.
 - Added `.gitignore` rules for local secrets and generated build files.
 
-## Premium completion pass — 2026-12-09
 
-- Added separate 12-month GitHub-style habit-activity and study-time heatmaps, with daily intensity, keyboard-focusable cells, hover/tap titles, active-day counts and study-time totals.
-- Added System / Light / Dark appearance selection and a persistent user-selected accent colour.
-- Added per-subject colour selection and colour markers in the Study Time subject table.
-- Added optional notes to manual study entries and editable study-session notes in Study History.
-- Added completed break-session records for Pomodoro / Deep Work break intervals and included break totals in combined reports and PDF exports.
-- Preserved the existing Study Time clock markup, controls, IDs and timer implementation.
-- Mirrored all updated static assets into Vercel's `public/` tree and updated the service-worker cache version.
+## Streamlined premium redesign
 
-- Added a separate Habit Library for reusable categorized/icon habits, daily/weekday/weekend/custom-day schedules, automatic Today insertion, archive/restore, and per-day skip/rest states. Existing daily entries and historical completion counters remain intact.
+- Added a dedicated Dashboard with daily habit/study summaries, upcoming events and long-term goal progress.
+- Removed Habit Library and Task Manager as separate destinations; daily habit management remains in Today.
+- Merged Focus Centre timer modes into Study Time while preserving the original Study Time clock controls.
+- Integrated reports into Insights and moved Notifications to the top-bar control.
+- Added habit and study activity heatmaps that begin with the first recorded activity and stop at today.
+- Scoped combined reports to the selected month and labelled occurrence denominators and reporting dates.
+- Preserved historical user data, including legacy Task Manager records, without deleting them.

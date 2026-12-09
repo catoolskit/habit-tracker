@@ -43,7 +43,7 @@ Never commit secrets to the repository. If your Supabase connection string conta
 2. Push to the production branch used by Vercel.
 3. Wait for the production deployment to finish successfully.
 4. Open `https://studytracker001.vercel.app` and sign in with an existing account.
-5. Verify Today, Insights, Study Time, Task Manager, Planner, Focus Centre, Reports, Notifications, Friends, Tests and My Profile. Confirm old habits and study sessions are still present.
+5. Verify Dashboard, Today, Insights, Study Time, Planner, Friends, Tests and My Profile. Long-term Goals should appear on Dashboard; focus modes should appear inside Study Time; reports should appear inside Insights; Notifications should open from the top-bar control. Confirm old habits and study sessions are still present.
 6. Check `https://studytracker001.vercel.app/static/premium.css`, `https://studytracker001.vercel.app/static/premium.js`, `https://studytracker001.vercel.app/sw.js`, and `https://studytracker001.vercel.app/.well-known/assetlinks.json` load successfully.
 
 ## Database safety
