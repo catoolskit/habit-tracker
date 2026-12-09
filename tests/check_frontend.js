@@ -12,7 +12,8 @@ const allIds = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(m => m[1]);
 if (new Set(allIds).size !== allIds.length) throw new Error('Duplicate HTML IDs detected');
 for (const removed of ['Task Manager','Focus Centre']) if (html.includes('>'+removed+'</button>')) throw new Error(`Removed navigation item still present: ${removed}`);
 if (!html.includes('id="view-dashboard"') || !html.includes('id="habitHeatmap"') || !html.includes('id="studyHeatmap"')) throw new Error('Dashboard or activity heatmap is missing');
-for (const id of ['loginScreen','appShell','taskList','weekGrid','insightWeekGrid','legacyStreakList','friendsList','testList','testSubjectMix','testTrendChart','testSubjectAverages','adminList','reminderTime','countdownDisplay','profileExportBtn','profileChangePinBtn','adminSignInBtn','insightMonthPicker','studyClockStartBtn','studyPomodoroMode','studyDeepMode','studyClockPauseBtn','studyClockResumeBtn','studyClockFinishBtn','studyClockResetBtn','themeToggleBtn','view-dashboard','view-today','view-planner','view-notifications','habitHeatmap','studyHeatmap','dashGoalsList','premiumCalendarList','premiumReportSummary','premiumNotificationList']) {
+if (/id="(?:reminderTime|reminderEnabled|premiumReminderEnabled|premiumReminderTime|premiumSaveReminder)"/.test(html) || /function (?:saveReminder|checkReminder)\(/.test(html)) throw new Error('Daily reminder UI or scheduling logic should be disabled');
+for (const id of ['loginScreen','appShell','taskList','weekGrid','insightWeekGrid','legacyStreakList','friendsList','testList','testSubjectMix','testTrendChart','testSubjectAverages','adminList','countdownDisplay','profileExportBtn','profileChangePinBtn','adminSignInBtn','insightMonthPicker','studyClockStartBtn','studyPomodoroMode','studyDeepMode','studyClockPauseBtn','studyClockResumeBtn','studyClockFinishBtn','studyClockResetBtn','themeToggleBtn','view-dashboard','view-today','view-planner','view-notifications','habitHeatmap','studyHeatmap','dashGoalsList','premiumCalendarList','premiumReportSummary','premiumNotificationList']) {
   if (!ids.has(id)) throw new Error(`Missing required UI element: ${id}`);
 }
 
@@ -67,6 +68,10 @@ context.data.dailyEntries['2026-12-02'] = { tasks: [{ id: 'a', name: 'Study', ta
 context.data.dailyEntries[context.selectedDate].tasks[0] = { id: 'a', name: 'Study', target: 1, done: 1, missed: 0 };
 const streak = context.taskStreakInfo('a', '2026-12-03');
 if (!streak || streak.type !== 'done' || streak.count !== 2) throw new Error('Per-task completed streak was not calculated across copied days');
+context.data.dailyEntries['2026-12-02'].tasks[0].id = 'previous-day-copy';
+context.data.dailyEntries['2026-12-03'].tasks[0].id = 'current-day-copy';
+const regeneratedIdStreak = context.taskStreakInfo('current-day-copy', '2026-12-03', 'Study');
+if (!regeneratedIdStreak || regeneratedIdStreak.type !== 'done' || regeneratedIdStreak.count !== 2) throw new Error('Completed streak did not match the same habit when daily task IDs changed');
 context.data.dailyEntries['2026-12-02'].tasks.push({ id: 'b', name: 'Review', target: 1, done: 0, missed: 1 });
 context.data.dailyEntries['2026-12-03'].tasks.push({ id: 'b', name: 'Review', target: 1, done: 0, missed: 1 });
 const cold = context.taskStreakInfo('b', '2026-12-03');

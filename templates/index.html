@@ -536,7 +536,6 @@ document.addEventListener('DOMContentLoaded',()=>{
 <div class="card" style="margin-top:16px"><div class="section-head"><div><h2>Long-term goals</h2><p>Optional targets carried over from your previous tracker.</p></div><button class="btn secondary small" id="toggleGoalsBtn">Show goals</button></div><div id="goalsPanel" class="hidden"><div id="goalsList" class="muted">No saved long-term goals yet.</div><button class="btn secondary small" id="addGoalBtn" style="margin-top:12px">+ Add goal</button></div></div>
 </div><aside class="today-side"><div class="card week-card"><div class="section-head"><div><h2>This week</h2><p>Tap a day to review it</p></div><span class="muted" id="weekRangeLabel" style="font-size:10px"></span></div><div class="week-grid" id="weekGrid"></div><div class="week-legend"><span><i class="legend-dot" style="background:#d9f1e4"></i>Good</span><span><i class="legend-dot" style="background:#fff0ce"></i>In progress</span><span><i class="legend-dot" style="background:#ffe0e1"></i>Low</span><span><i class="legend-dot" style="background:#edf1f5"></i>Not logged</span></div></div>
 <div class="card"><div class="section-head"><div><h2>Your rhythm</h2><p>Current month at a glance</p></div></div><div class="side-stat"><div class="mini-stat"><b id="monthRate">—</b><span>Monthly completion</span></div><div class="mini-stat"><b id="activeStreak">0</b><span>Active-day streak</span></div><div class="mini-stat"><b id="tasksDoneMonth">0</b><span>Completed counts</span></div><div class="mini-stat"><b id="daysLoggedMonth">0</b><span>Days logged</span></div></div></div>
-<div class="card"><div class="section-head"><div><h2>Daily reminder</h2><p>Choose a daily check-in time. Enable push in Notifications for background delivery.</p></div></div><div class="tools-list"><div class="tool-row"><label for="reminderTime">Reminder time</label><input type="time" id="reminderTime" value="20:00"></div><div class="tool-row"><label for="reminderEnabled">Enable reminder</label><input class="toggle" type="checkbox" id="reminderEnabled"></div></div><div class="muted" id="reminderStatus" style="font-size:10px;margin-top:9px"></div></div>
 <div class="card countdown-card"><div class="section-head"><div><h2>Countdown</h2><p id="countdownSummary">Add an important date to count down to.</p></div><button class="btn secondary small" id="editCountdownBtn">Edit</button></div><div id="countdownDisplay" style="font:800 18px Manrope;color:var(--accent)">—</div></div></aside></div></section>
 <section class="view" id="view-insights"><div class="insights-toolbar" style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-bottom:16px"><label for="insightMonthPicker" style="font-weight:700;color:var(--muted)">Report month</label><input type="month" id="insightMonthPicker" class="btn" style="background:var(--accent);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:700;color-scheme:dark"></div><div class="insights-kpis"><div class="card kpi"><div class="kpi-label">This month</div><div class="kpi-value" id="insightMonthPct">—</div><div class="kpi-note">completion rate</div></div><div class="card kpi"><div class="kpi-label">Occurrences done</div><div class="kpi-value" id="insightDone">0</div><div class="kpi-note">completed task counts</div></div><div class="card kpi"><div class="kpi-label">Days logged</div><div class="kpi-value" id="insightDays">0</div><div class="kpi-note">days with activity</div></div><div class="card kpi"><div class="kpi-label">Best day</div><div class="kpi-value" id="insightBest">—</div><div class="kpi-note" id="insightBestNote">no data yet</div></div></div>
 <div class="insight-grid"><div class="card"><div class="section-head"><div><h2>Monthly progress</h2><p>Daily completion percentage for the selected month.</p></div></div><svg class="chart-area" id="monthChart" viewBox="0 0 720 250" preserveAspectRatio="none" role="img" aria-label="Daily completion chart"></svg><div class="chart-legend"><span><i class="chart-key" style="background:var(--accent)"></i>This month</span><span class="compare-note" id="monthCompareText"></span></div></div><div class="card"><div class="section-head"><div><h2>Week summary</h2><p>Average completion by weekday across the selected month.</p></div></div><div class="week-detail" id="insightWeekDetail"></div><div id="insightWeekGrid" class="hidden" aria-hidden="true"></div><div class="compare-note" id="weekSummaryText" style="margin-top:14px"></div></div></div>
@@ -781,7 +780,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 
 <section class="view premium-view" id="view-notifications">
   <div class="premium-heading"><div><h2>Notifications</h2><p>Manage local reminders and review recent productivity updates.</p></div></div>
-  <div class="card"><div class="section-head"><div><h2>Notification preferences</h2><p>Browser and Android notification permission is controlled by your device.</p></div></div><div class="premium-form"><button class="btn" id="premiumEnableNotifications">Enable notifications</button><button class="btn secondary" id="premiumMarkRead">Mark all as read</button></div><div class="premium-form" style="margin-top:14px"><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="premiumReminderEnabled"> Daily reminder</label><input type="time" id="premiumReminderTime" value="20:00"><button class="btn secondary" id="premiumSaveReminder">Save reminder</button></div><p class="muted" style="font-size:11px;margin-top:12px">Notifications generated while the app is active are supported. Background push delivery while the app is fully closed requires server push credentials and a scheduled dispatcher.</p></div>
+  <div class="card"><div class="section-head"><div><h2>Notification preferences</h2><p>Control device permission for important app updates. Daily check-in reminders are disabled.</p></div></div><div class="premium-form"><button class="btn" id="premiumEnableNotifications">Enable notifications</button><button class="btn secondary" id="premiumMarkRead">Mark all as read</button></div><p class="muted" style="font-size:11px;margin-top:12px">Daily reminders and their scheduled delivery are disabled. Existing notification history is retained.</p></div>
   <div class="card" style="margin-top:16px"><div class="section-head"><div><h2>Recent updates</h2></div></div><div id="premiumNotificationList"></div></div>
 </section>
 
@@ -798,7 +797,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 'use strict';
 const USER_KEY='habitTrackerCurrentUser', TOKEN_KEY='habitTrackerAuthToken';
 let currentUser=localStorage.getItem(USER_KEY)||'', authToken=localStorage.getItem(TOKEN_KEY)||'', adminToken=sessionStorage.getItem('habitTrackerAdminToken')||'';
-let data={dailyEntries:{},tests:[],goals:[]}, selectedDate=localDateString(new Date()), saveTimer=null, toastTimer=null, editingGoalId=null, reminderInterval=null;
+let data={dailyEntries:{},tests:[],goals:[]}, selectedDate=localDateString(new Date()), saveTimer=null, toastTimer=null, editingGoalId=null;
 let studyInsightPeriod='daily', studyInsightAnchor=localDateString(new Date()), studyHistoryLimit=30, studyHistoryAllTime=false;
 const $=id=>document.getElementById(id);
 function localDateString(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`}
@@ -889,12 +888,12 @@ function habitStartDate(){return Object.keys(data.dailyEntries||{}).reduce((firs
 function firstStudyDate(){return (data.studySessions||[]).reduce((first,x)=>x.date&&Number(x.seconds)>0&&x.date<first?x.date:first,localDateString(new Date()))}
 function currentEntry(){return ensureDailyEntry(selectedDate)}
 function taskStats(task){const target=Math.max(1,Math.min(99,Number.parseInt(task.target,10)||1)),done=Math.max(0,Math.min(target,Number.parseInt(task.done,10)||0)),missed=Math.max(0,Math.min(target-done,Number.parseInt(task.missed,10)||0)),pct=Math.round(done/target*100);return{target,done,missed,remaining:Math.max(0,target-done-missed),pct,accounted:done+missed}}
-function taskDayState(date,taskId){if(date<habitStartDate())return null;const entry=data.dailyEntries[date];if(!entry||!Array.isArray(entry.tasks))return null;const task=entry.tasks.find(t=>String(t.id)===String(taskId));if(!task)return null;if(entry.autoMissed)return'missed';const st=taskStats(task);if(st.done===st.target)return'done';if(st.missed===st.target)return'missed';return null}
-function taskStreakInfo(taskId,date){let cursor=date,state=taskDayState(cursor,taskId);if(!state&&date===localDateString(new Date())){cursor=addDays(cursor,-1);state=taskDayState(cursor,taskId)}if(!state)return null;let count=0;for(let i=0;i<730;i++){if(taskDayState(cursor,taskId)!==state)break;count++;cursor=addDays(cursor,-1)}return count?{type:state,count}:null}
+function taskDayState(date,taskId,taskName){if(date<habitStartDate())return null;const entry=data.dailyEntries[date];if(!entry||!Array.isArray(entry.tasks))return null;const normalizeName=v=>String(v||'').trim().replace(/\s+/g,' ').toLocaleLowerCase();const wanted=normalizeName(taskName);let task=null;if(wanted){const matches=entry.tasks.filter(t=>normalizeName(t.name)===wanted);if(matches.length===1)task=matches[0];else if(matches.length>1){const byId=matches.find(t=>String(t.id||'')===String(taskId||''));if(byId)task=byId;}}if(!task&&taskId){const byId=entry.tasks.find(t=>String(t.id||'')===String(taskId));if(byId&&(!wanted||normalizeName(byId.name)===wanted))task=byId;}if(!task)return null;if(entry.autoMissed)return'missed';const st=taskStats(task);if(st.done===st.target)return'done';if(st.missed===st.target)return'missed';return null}
+function taskStreakInfo(taskId,date,taskName){let cursor=date,state=taskDayState(cursor,taskId,taskName);if(!state&&date===localDateString(new Date())){cursor=addDays(cursor,-1);state=taskDayState(cursor,taskId,taskName)}if(!state)return null;let count=0;for(let i=0;i<730;i++){if(taskDayState(cursor,taskId,taskName)!==state)break;count++;cursor=addDays(cursor,-1)}return count?{type:state,count}:null}
 function entryStats(entry){const tasks=(entry?.tasks||[]).filter(t=>t&&typeof t==='object').map(taskStats);const target=tasks.reduce((n,t)=>n+t.target,0),done=tasks.reduce((n,t)=>n+t.done,0),missed=tasks.reduce((n,t)=>n+t.missed,0),accounted=done+missed;return{target,done,missed,accounted,pct:target?Math.round(done/target*100):(entry?.autoMissed?0:null),logged:accounted>0||!!entry?.autoMissed,tasks:tasks.length}}
 function dateStatus(date){if(date<habitStartDate())return null;const e=data.dailyEntries[date];if(!e)return null;const st=entryStats(e);return st.logged?st.pct:null}
 function statusClass(pct){if(pct===null||pct===undefined)return'';if(pct>=75)return'good';if(pct>=40)return'mid';return'low'}
-function renderToday(){const entry=currentEntry(),stats=entryStats(entry),isToday=selectedDate===localDateString(new Date());$('selectedDateTitle').textContent=isToday?'Today':dateLabel(selectedDate);$('selectedDateSub').textContent=isToday?'Your plan for the day':`Reviewing ${dateLabel(selectedDate,{weekday:'long',day:'numeric',month:'long'})}`;$('dayPicker').value=selectedDate;$('dayPicker').max=localDateString(new Date());$('prevDateBtn').disabled=selectedDate<=habitStartDate();$('dayPicker').min=habitStartDate();$('nextDateBtn').disabled=selectedDate>=localDateString(new Date());$('todayBtn').classList.toggle('hidden',isToday);$('addTaskBtn').disabled=!isToday;$('progressPct').textContent=(stats.pct??0)+'%';$('progressRing').style.setProperty('--pct',(stats.pct??0)+'%');$('progressFill').style.width=(stats.pct??0)+'%';$('progressTitle').textContent=stats.tasks===0?'Add your first task':stats.pct===100?'Excellent work — all targets reached':stats.logged?`${stats.done} of ${stats.target} occurrences completed`:'Your day is just getting started';$('progressSub').textContent=entry.autoMissed?'Automatically recorded as an uncompleted day because no check-in was made.':stats.tasks?`${stats.missed} marked missed · ${Math.max(0,stats.target-stats.accounted)} remaining`:'Build a small plan you can realistically finish';const list=$('taskList');list.innerHTML='';if(!entry.tasks.length){list.innerHTML='<div class="empty-state"><strong>No tasks planned yet</strong>Add the habits or study protocols you want to follow today.</div>'}entry.tasks.forEach((task,index)=>{const st=taskStats(task),pastLocked=selectedDate<localDateString(new Date()),card=document.createElement('article');card.className='task-card'+(st.pct===100?' done-task':'');const streak=taskStreakInfo(task.id,selectedDate),streakBadge=streak?`<span class="task-streak ${streak.type==='done'?'streak-fire':'streak-cold'}">${streak.type==='done'?'🔥 '+streak.count:'❄️ -'+streak.count}</span>`:'';card.innerHTML=`<div><div class="task-name">${esc(task.name||'Untitled task')} ${streakBadge}</div>${task.detail?`<div class="task-detail">${esc(task.detail)}</div>`:''}<div class="task-edit"><input class="name-input" data-field="name" data-index="${index}" value="${esc(task.name)}" ${pastLocked?'disabled':''} aria-label="Task name"><label class="muted" style="font-size:10px">Target <input class="target-input" data-field="target" data-index="${index}" ${pastLocked?'disabled':''} type="number" min="1" max="99" value="${st.target}"></label><input class="name-input" data-field="detail" data-index="${index}" ${pastLocked?'disabled':''} value="${esc(task.detail||'')}" placeholder="Notes / protocol (optional)" aria-label="Task notes"><label class="muted" style="font-size:10px">Link to goal <select class="target-input" data-field="linkedGoalId" data-index="${index}" ${pastLocked?'disabled':''}><option value="">No linked goal</option>${data.goals.map(g=>'<option value="'+esc(g.id)+'" '+(String(task.linkedGoalId||'')===String(g.id)?'selected':'')+'>'+esc(g.name)+'</option>').join('')}</select></label></div></div><div class="task-actions"><div class="count-group"><button class="count-btn plus" data-action="done" data-index="${index}" ${pastLocked||st.accounted>=st.target?'disabled':''} title="Mark one completed">+</button><button class="count-value" data-action="undo-done" data-index="${index}" ${pastLocked?'disabled':''} aria-label="Undo one completed occurrence" title="Tap to undo one completed">${st.done} ✓</button><button class="count-btn minus" data-action="missed" data-index="${index}" ${pastLocked||st.accounted>=st.target?'disabled':''} title="Mark one missed">−</button><button class="count-value" data-action="undo-missed" data-index="${index}" ${pastLocked?'disabled':''} title="Tap to undo one missed">${st.missed} ✕</button></div><div class="task-meta"><div class="task-percent">${st.pct}%</div><div class="task-status">${st.remaining?st.remaining+' left':st.accounted?'Recorded':'Not started'}</div></div><button class="task-delete" data-action="delete" data-index="${index}" ${pastLocked?'disabled':''} title="Remove task">×</button></div>`;list.appendChild(card)});renderWeek();renderRhythm();renderGoals();}
+function renderToday(){const entry=currentEntry(),stats=entryStats(entry),isToday=selectedDate===localDateString(new Date());$('selectedDateTitle').textContent=isToday?'Today':dateLabel(selectedDate);$('selectedDateSub').textContent=isToday?'Your plan for the day':`Reviewing ${dateLabel(selectedDate,{weekday:'long',day:'numeric',month:'long'})}`;$('dayPicker').value=selectedDate;$('dayPicker').max=localDateString(new Date());$('prevDateBtn').disabled=selectedDate<=habitStartDate();$('dayPicker').min=habitStartDate();$('nextDateBtn').disabled=selectedDate>=localDateString(new Date());$('todayBtn').classList.toggle('hidden',isToday);$('addTaskBtn').disabled=!isToday;$('progressPct').textContent=(stats.pct??0)+'%';$('progressRing').style.setProperty('--pct',(stats.pct??0)+'%');$('progressFill').style.width=(stats.pct??0)+'%';$('progressTitle').textContent=stats.tasks===0?'Add your first task':stats.pct===100?'Excellent work — all targets reached':stats.logged?`${stats.done} of ${stats.target} occurrences completed`:'Your day is just getting started';$('progressSub').textContent=entry.autoMissed?'Automatically recorded as an uncompleted day because no check-in was made.':stats.tasks?`${stats.missed} marked missed · ${Math.max(0,stats.target-stats.accounted)} remaining`:'Build a small plan you can realistically finish';const list=$('taskList');list.innerHTML='';if(!entry.tasks.length){list.innerHTML='<div class="empty-state"><strong>No tasks planned yet</strong>Add the habits or study protocols you want to follow today.</div>'}entry.tasks.forEach((task,index)=>{const st=taskStats(task),pastLocked=selectedDate<localDateString(new Date()),card=document.createElement('article');card.className='task-card'+(st.pct===100?' done-task':'');const streak=taskStreakInfo(task.id,selectedDate,task.name),streakBadge=streak?`<span class="task-streak ${streak.type==='done'?'streak-fire':'streak-cold'}">${streak.type==='done'?'🔥 '+streak.count:'❄️ -'+streak.count}</span>`:'';card.innerHTML=`<div><div class="task-name">${esc(task.name||'Untitled task')} ${streakBadge}</div>${task.detail?`<div class="task-detail">${esc(task.detail)}</div>`:''}<div class="task-edit"><input class="name-input" data-field="name" data-index="${index}" value="${esc(task.name)}" ${pastLocked?'disabled':''} aria-label="Task name"><label class="muted" style="font-size:10px">Target <input class="target-input" data-field="target" data-index="${index}" ${pastLocked?'disabled':''} type="number" min="1" max="99" value="${st.target}"></label><input class="name-input" data-field="detail" data-index="${index}" ${pastLocked?'disabled':''} value="${esc(task.detail||'')}" placeholder="Notes / protocol (optional)" aria-label="Task notes"><label class="muted" style="font-size:10px">Link to goal <select class="target-input" data-field="linkedGoalId" data-index="${index}" ${pastLocked?'disabled':''}><option value="">No linked goal</option>${data.goals.map(g=>'<option value="'+esc(g.id)+'" '+(String(task.linkedGoalId||'')===String(g.id)?'selected':'')+'>'+esc(g.name)+'</option>').join('')}</select></label></div></div><div class="task-actions"><div class="count-group"><button class="count-btn plus" data-action="done" data-index="${index}" ${pastLocked||st.accounted>=st.target?'disabled':''} title="Mark one completed">+</button><button class="count-value" data-action="undo-done" data-index="${index}" ${pastLocked?'disabled':''} aria-label="Undo one completed occurrence" title="Tap to undo one completed">${st.done} ✓</button><button class="count-btn minus" data-action="missed" data-index="${index}" ${pastLocked||st.accounted>=st.target?'disabled':''} title="Mark one missed">−</button><button class="count-value" data-action="undo-missed" data-index="${index}" ${pastLocked?'disabled':''} title="Tap to undo one missed">${st.missed} ✕</button></div><div class="task-meta"><div class="task-percent">${st.pct}%</div><div class="task-status">${st.remaining?st.remaining+' left':st.accounted?'Recorded':'Not started'}</div></div><button class="task-delete" data-action="delete" data-index="${index}" ${pastLocked?'disabled':''} title="Remove task">×</button></div>`;list.appendChild(card)});renderWeek();renderRhythm();renderGoals();}
 function renderWeek(){const start=parseDate(selectedDate),day=start.getDay(),mondayOffset=(day+6)%7;start.setDate(start.getDate()-mondayOffset);const dates=Array.from({length:7},(_,i)=>localDateString(new Date(start.getFullYear(),start.getMonth(),start.getDate()+i)));const end=dates[6];$('weekRangeLabel').textContent=dateLabel(dates[0],{day:'numeric',month:'short'})+' – '+dateLabel(end,{day:'numeric',month:'short'});const html=dates.map(d=>{const p=dateStatus(d),cl=statusClass(p),selected=d===selectedDate,today=d===localDateString(new Date());return`<button class="week-day ${selected?'selected':''}" data-date="${d}" ${d<habitStartDate()?'disabled':''}><span>${parseDate(d).toLocaleDateString(undefined,{weekday:'short'})}</span><span class="week-cell ${cl} ${today?'today':''}">${p===null?'·':p+'%'}</span><small>${parseDate(d).getDate()}</small></button>`}).join('');$('weekGrid').innerHTML=html;}
 function monthStats(month){const keys=Object.keys(data.dailyEntries).filter(d=>d.startsWith(month)&&d>=habitStartDate()).sort();let done=0,missed=0,days=0,best=null;keys.forEach(k=>{const st=entryStats(data.dailyEntries[k]);if(!st.logged)return;days++;done+=st.done;missed+=st.missed;if(!best||st.pct>best.pct)best={date:k,pct:st.pct}});const totalTarget=keys.reduce((n,k)=>{const st=entryStats(data.dailyEntries[k]);return n+(st.logged?st.target:0)},0);return{done,missed,days,pct:totalTarget?Math.round(done/totalTarget*100):null,best}}
 function activeStreak(){let d=localDateString(new Date()),n=0;if(!data.dailyEntries[d]||!entryStats(data.dailyEntries[d]).logged)d=addDays(d,-1);for(let i=0;i<730;i++){const e=data.dailyEntries[d];if(!e||!entryStats(e).logged||entryStats(e).done===0)break;n++;d=addDays(d,-1)}return n}
@@ -938,7 +937,6 @@ function renderInsightWeek(month){
 
   const weekdays=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
   const weekdayStats=weekdays.map(()=>({total:0,count:0}));
-  const habits=new Map();
   let monthlyTotal=0,monthlyDays=0;
 
   dates.forEach(date=>{
@@ -955,33 +953,7 @@ function renderInsightWeek(month){
       monthlyDays++;
     }
 
-    (Array.isArray(entry.tasks)?entry.tasks:[]).forEach(task=>{
-      if(!task||typeof task!=='object')return;
 
-      const name=String(task.name||task.title||task.text||task.label||'Unnamed habit').trim();
-      // Daily task IDs may differ between copied day entries. Group the same
-      // habit by its normalized name so monthly consistency combines all days.
-      const key='name:'+name.toLocaleLowerCase().replace(/\\s+/g,' ').trim();
-
-      if(!habits.has(key)){
-        habits.set(key,{name,done:0,target:0,days:0});
-      }
-
-      const habit=habits.get(key);
-      const st=taskStats(task);
-      const recorded=st.done>0||st.missed>0||!!entry.autoMissed;
-
-      if(recorded){
-        habit.done+=st.done;
-        habit.target+=st.target;
-        habit.days++;
-
-        // Automatically missed historical days count as 0% completion.
-        if(entry.autoMissed&&st.accounted===0){
-          habit.done+=0;
-        }
-      }
-    });
   });
 
 
@@ -1038,21 +1010,7 @@ while(day<=daysInMonth){
     `${weeks.length} calendar weeks · ${month}`;
 
 
-  const habitList=Array.from(habits.values()).sort((a,b)=>a.name.localeCompare(b.name));
 
-  $('insightHabitConsistency').innerHTML=habitList.length
-    ? habitList.map(h=>{
-        const p=h.target?Math.round(h.done/h.target*100):null;
-        return `<div style="margin-bottom:18px">
-          <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:7px">
-            <strong>${esc(h.name)}</strong>
-            <strong>${p===null?'—':p+'%'}</strong>
-          </div>
-          <div class="tiny-bar"><span style="width:${p??0}%"></span></div>
-          <small class="muted">${h.days} recorded days · ${h.done}/${h.target} completed</small>
-        </div>`;
-      }).join('')
-    : '<p class="muted">No habits found for this month yet.</p>';
 }
 function renderActivityHeatmaps(){
   const today=localDateString(new Date());
@@ -1089,7 +1047,7 @@ function renderActivityHeatmaps(){
         const stats=habitByDate.get(key);
         if(stats){
           const pct=stats.scheduled?Math.min(100,Math.round(stats.completed/stats.scheduled*100)):0;
-          level=stats.completed===0?0:pct<25?1:pct<50?2:pct<80?3:4;
+          level=stats.completed===0?1:pct<25?1:pct<50?2:pct<80?3:4;
           tip=`${key}: ${stats.completed}/${stats.scheduled} scheduled habit occurrences completed${stats.missed?`; ${stats.missed} marked missed`:''}`;
         }else tip=`${key}: No habit activity recorded`;
       }else{
@@ -1105,7 +1063,7 @@ function renderActivityHeatmaps(){
     host.innerHTML=`<div class="heatmap-scroll"><div class="heatmap-month-label">${esc(label)}</div><div class="heatmap-calendar"><div class="heatmap-weekdays" aria-hidden="true">${weekdayLabels.map(x=>`<span>${x}</span>`).join('')}</div><div class="heatmap-cells">${dayCells.join('')}</div></div></div>`;
   };
   const habitRecords=Object.entries(data.dailyEntries||{})
-    .filter(([date,e])=>date<=today&&e&&Array.isArray(e.tasks)&&e.tasks.some(t=>(Number(t.done)||0)+(Number(t.missed)||0)>0))
+    .filter(([date,e])=>date<=today&&e&&Array.isArray(e.tasks)&&(!!e.autoMissed||e.tasks.some(t=>(Number(t.done)||0)+(Number(t.missed)||0)>0)))
     .map(([date])=>({date}));
   const studyRecords=(data.studySessions||[]).filter(x=>x.date&&Number(x.seconds)>0);
   render('habitHeatmap',habitRecords,'habit');
@@ -1840,11 +1798,6 @@ function startApp(){
   $('removeCountdownBtn').onclick=removeCountdown;
 
   data.preferences=data.preferences||{};
-  if(typeof data.preferences.dailyReminderEnabled!=='boolean'){data.preferences.dailyReminderTime=localStorage.getItem('habitTrackerReminderTime')||'20:00';data.preferences.dailyReminderEnabled=localStorage.getItem('habitTrackerReminderEnabled')==='true';data.preferences.timezoneOffsetMinutes=-new Date().getTimezoneOffset();}
-  $('reminderTime').value=data.preferences.dailyReminderTime||'20:00';
-  $('reminderEnabled').checked=data.preferences.dailyReminderEnabled===true;
-  $('reminderTime').onchange=saveReminder;
-  $('reminderEnabled').onchange=saveReminder;
 
   $('profileExportBtn').onclick=exportData;
 
@@ -1961,9 +1914,6 @@ function startApp(){
   renderStudyInsights();
   renderActivityHeatmaps();
   startStudyClockRefresh();
-  checkReminder();
-
-  if(!reminderInterval)reminderInterval=setInterval(checkReminder,30000);
   if(window.initPremiumFeatures)window.initPremiumFeatures();
   activateView('dashboard');
 }
@@ -2064,8 +2014,6 @@ function renderCountdown(){   const c=data.countdown;   const summary=!c||!c.dat
 function openCountdown(){const c=data.countdown||{};$('countdownName').value=c.name||'';$('countdownDate').value=c.date||'';$('countdownTime').value=c.time||'09:00';openModal('countdownModal')}
 function saveCountdown(){const date=$('countdownDate').value;if(!date){toast('Choose a date first.');return}data.countdown={name:$('countdownName').value.trim(),date,time:$('countdownTime').value||'09:00'};saveData();closeModal('countdownModal');renderCountdown()}
 function removeCountdown(){delete data.countdown;saveData();closeModal('countdownModal');renderCountdown()}
-function saveReminder(){const time=$('reminderTime').value||'20:00',enabled=$('reminderEnabled').checked;localStorage.setItem('habitTrackerReminderTime',time);localStorage.setItem('habitTrackerReminderEnabled',String(enabled));data.preferences=data.preferences||{};data.preferences.dailyReminderTime=time;data.preferences.dailyReminderEnabled=enabled;data.preferences.timezoneOffsetMinutes=-new Date().getTimezoneOffset();if(typeof saveData==='function')saveData();if(enabled&&'Notification' in window&&Notification.permission==='default'){Notification.requestPermission().then(()=>checkReminder()).catch(()=>{});}$('reminderStatus').textContent=enabled?'Reminder enabled. Background push requires notification setup.':'Reminder is off.';checkReminder()}
-function checkReminder(){if(window.premiumCheckReminder){window.premiumCheckReminder();return;}if(!$('reminderEnabled')?.checked)return;const now=new Date(),time=$('reminderTime').value||'20:00',key=localDateString(now)+' '+time;if(now.getHours()===Number(time.slice(0,2))&&now.getMinutes()>=Number(time.slice(3,5))&&localStorage.getItem('habitTrackerReminderLast')!==key){localStorage.setItem('habitTrackerReminderLast',key);if('Notification' in window&&Notification.permission==='granted')new Notification('Daily check-in',{body:'Take a moment to update your tasks for today.'});else toast('Time for your daily habit check-in.')}}
 async function loadFriends(){const list=$('friendsList');list.innerHTML='<div class="muted">Loading friends…</div>';try{const r=await fetch('/api/friends?month='+encodeURIComponent(monthKeyFromDate(localDateString(new Date())))+'&today='+encodeURIComponent(localDateString(new Date())),{headers:authHeaders()});if(!r.ok)throw new Error();const friends=await r.json();if(!friends.length){list.innerHTML='<div class="card muted">No friends have joined yet. Share the app link so they can create their accounts.</div>';return}list.innerHTML=friends.map(f=>`<div class="card friend-card"><div class="friend-name">${esc(f.you?'You':f.name)}</div><div class="friend-pct">${f.percent}%</div><div class="friend-track"><span style="width:${f.percent}%"></span></div><div class="friend-meta"><span class="chip">🔥 ${f.streak} active days</span>${f.test_avg===null?'':`<span class="chip">Test avg ${f.test_avg}%</span>`}</div></div>`).join('')}catch(e){list.innerHTML='<div class="card muted">Could not load friends right now.</div>'}}
 function renderTests(){const tests=data.tests.slice().sort((a,b)=>b.date.localeCompare(a.date)),pcts=tests.map(t=>Number(t.total)>0?Number(t.marks)/Number(t.total)*100:0);$('testCount').textContent=tests.length;$('testAverage').textContent=pcts.length?Math.round(pcts.reduce((a,b)=>a+b,0)/pcts.length)+'%':'—';$('testBest').textContent=pcts.length?Math.round(Math.max(...pcts))+'%':'—';$('mistakeCount').textContent=tests.filter(t=>t.mistake).length;const sel=$('testSubjectFilter'),old=sel.value,subjects=[...new Set(tests.map(t=>t.subject))].sort();sel.innerHTML='<option value="">All subjects</option>'+subjects.map(s=>`<option>${esc(s)}</option>`).join('');sel.value=old;renderTestAnalytics();renderTestList()}
 function renderTestAnalytics(){

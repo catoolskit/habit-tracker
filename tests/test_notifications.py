@@ -27,6 +27,14 @@ class NotificationRouteTests(unittest.TestCase):
         response = self.client.post('/api/notifications/dispatch')
         self.assertEqual(response.status_code, 401)
 
+    def test_dispatch_is_disabled_even_when_scheduler_is_authorized(self):
+        from unittest.mock import patch
+        with patch.dict(os.environ, {'NOTIFICATION_CRON_SECRET': 'test-secret'}, clear=False):
+            response = self.client.post('/api/notifications/dispatch', headers={'X-Cron-Secret': 'test-secret'})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.get_json()['disabled'])
+        self.assertEqual(response.get_json()['sent'], 0)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -4,9 +4,8 @@ import psycopg2.extras
 import os
 import json
 import secrets
-import hashlib
 from urllib.parse import urlparse
-from datetime import datetime, timedelta, date, timezone
+from datetime import datetime, timedelta, date
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__)
@@ -523,7 +522,7 @@ def notification_unsubscribe():
 
 @app.route('/api/notifications/dispatch', methods=['GET', 'POST'])
 def notification_dispatch():
-    """Protected scheduler endpoint for Vercel Cron or an external scheduler."""
+    """Compatibility endpoint: scheduled daily reminders are intentionally disabled."""
     configured_secrets = [value for value in (os.environ.get('NOTIFICATION_CRON_SECRET', ''),
                                                os.environ.get('CRON_SECRET', '')) if value]
     authorization = request.headers.get('Authorization', '')
@@ -531,51 +530,8 @@ def notification_dispatch():
     supplied = request.headers.get('X-Cron-Secret', '') or bearer
     if not supplied or not any(secrets.compare_digest(secret, supplied) for secret in configured_secrets):
         return jsonify({'error': 'unauthorized'}), 401
-    vapid_private = os.environ.get('VAPID_PRIVATE_KEY', '')
-    vapid_public = os.environ.get('VAPID_PUBLIC_KEY', '')
-    claims_email = os.environ.get('VAPID_CLAIMS_EMAIL', '')
-    if not vapid_private or not vapid_public or not claims_email:
-        return jsonify({'error': 'VAPID keys and VAPID_CLAIMS_EMAIL are not configured'}), 503
-    try:
-        from pywebpush import webpush, WebPushException
-    except ImportError:
-        return jsonify({'error': 'pywebpush dependency is not installed'}), 503
-    now_utc = datetime.now(timezone.utc)
-    query("DELETE FROM notification_deliveries WHERE created_at < NOW() - INTERVAL '90 days'", commit=True)
-    rows = query('SELECT ps.user_name, ps.endpoint, ps.subscription, ud.data '
-                 'FROM push_subscriptions ps LEFT JOIN user_data ud ON ud.name=ps.user_name', fetch='all')
-    sent = 0
-    for row in rows:
-        try:
-            stored = load_json(row['data']) if row['data'] is not None else {}
-            prefs = (stored.get('preferences') or {}) if isinstance(stored, dict) else {}
-            try:
-                offset_minutes = max(-720, min(840, int(prefs.get('timezoneOffsetMinutes', 0))))
-            except (TypeError, ValueError):
-                offset_minutes = 0
-            user_now = now_utc + timedelta(minutes=offset_minutes)
-            if not prefs.get('dailyReminderEnabled') or prefs.get('dailyReminderTime', '20:00') != user_now.strftime('%H:%M'):
-                continue
-            delivery_key = 'daily-reminder-' + user_now.strftime('%Y-%m-%d-%H-%M') + '-' + hashlib.sha256(row['endpoint'].encode('utf-8')).hexdigest()[:16]
-            already = query('SELECT 1 FROM notification_deliveries WHERE user_name=%s AND delivery_key=%s',
-                            (row['user_name'], delivery_key), fetch='one')
-            if already:
-                continue
-            subscription = load_json(row['subscription'])
-            webpush(subscription_info=subscription,
-                    data=json.dumps({'title': 'Daily check-in', 'body': 'Take a moment to update your habits and study progress.'}),
-                    vapid_private_key=vapid_private,
-                    vapid_claims={'sub': claims_email if claims_email.startswith('mailto:') else 'mailto:' + claims_email})
-            query('INSERT INTO notification_deliveries (user_name, delivery_key) VALUES (%s, %s) ON CONFLICT DO NOTHING',
-                  (row['user_name'], delivery_key), commit=True)
-            sent += 1
-        except WebPushException as exc:
-            status = getattr(getattr(exc, 'response', None), 'status_code', None)
-            if status in (404, 410):
-                query('DELETE FROM push_subscriptions WHERE endpoint=%s', (row['endpoint'],), commit=True)
-        except (ValueError, TypeError, KeyError):
-            continue
-    return jsonify({'ok': True, 'sent': sent})
+    return jsonify({'ok': True, 'sent': 0, 'disabled': True,
+                    'message': 'Scheduled daily reminders are disabled.'})
 
 
 @app.route('/api/friends')

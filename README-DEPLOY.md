@@ -54,20 +54,9 @@ The app's user records remain in the existing `user_data.data` JSONB column. The
 
 ## Notifications and scheduling
 
-In-app and foreground browser notifications work without a scheduler. Closed-app Web Push requires all three VAPID environment variables above, a saved device subscription, user permission, and a scheduler that calls `/api/notifications/dispatch` with either `Authorization: Bearer <secret>` (Vercel Cron) or `X-Cron-Secret: <secret>` (external scheduler). The Enable notifications button now reports missing VAPID configuration instead of claiming background push is enabled. A successful subscription alone does not send reminders. The endpoint accepts GET and POST and checks the secret.
+Daily check-in reminders are intentionally disabled and their controls have been removed from Today and Notifications. Existing reminder preference values, notification history, push subscriptions, and database tables are retained; the app simply no longer reads or dispatches daily reminders. The protected `/api/notifications/dispatch` endpoint remains as a compatibility endpoint and returns `disabled: true` after authenticating the scheduler request. Do not configure Vercel Cron or an external scheduler for daily reminders.
 
-The reminder dispatcher checks users' saved local timezone offsets and configured reminder times. It is designed to be called every minute. Vercel Hobby Cron Jobs are limited to once per day, so they cannot provide minute-level reminders on that plan; use a suitable external scheduler or a Vercel plan/scheduling feature that supports the required frequency. Do not add an every-minute `crons` schedule to a Hobby deployment because that can cause deployment failure.
-
-For a Vercel plan that supports per-minute Cron Jobs, you can add the following to the root `vercel.json` and set `CRON_SECRET` in Vercel to the same strong secret used for scheduler authentication:
-
-```json
-{
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "crons": [{ "path": "/api/notifications/dispatch", "schedule": "* * * * *" }]
-}
-```
-
-Vercel Cron invokes the route with GET and `Authorization: Bearer $CRON_SECRET`. The app accepts that header. This optional schedule is deliberately not enabled in this ZIP so a Hobby deployment does not fail. If you use an external scheduler, send POST with `X-Cron-Secret`.
+The notification permission and push-subscription flow is retained for future event-based app notifications. VAPID environment variables are not needed for the current daily-reminder-disabled release. If event-based closed-app push is implemented later, configure `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_CLAIMS_EMAIL`, and a scheduler secret at that time; never commit secrets to GitHub.
 
 ## Android app
 

@@ -87,8 +87,8 @@
   function resetFocus(){pauseFocus();focusPhase='focus';$('premiumFocusStart').textContent='Start focus';focusRemaining=Math.max(1,Number($('premiumFocusMinutes').value)||25)*60;fmtFocus();}
   async function toggleFocusFullscreen(){const card=document.querySelector('#view-focus .premium-focus');try{if(!document.fullscreenElement&&card?.requestFullscreen)await card.requestFullscreen();else if(document.exitFullscreen)await document.exitFullscreen();}catch(e){toast('Full-screen mode is unavailable on this device.');}}
   function renderFocusSubjects(){const subjectSelect=$('premiumFocusSubject');if(subjectSelect){const current=subjectSelect.value;subjectSelect.innerHTML='<option value="">No linked subject</option>'+(data.studySubjects||[]).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');subjectSelect.value=current;}}
-  function renderNotifications(){const host=$('premiumNotificationList');if(!host)return;const list=data.productivityNotifications||[];host.innerHTML=list.length?list.map(n=>`<div class="premium-notice ${n.read?'read':''}"><span class="notice-dot"></span><span><b>${esc(n.title)}</b><small>${esc(n.body)} · ${esc(n.date||'')}</small></span></div>`).join(''):'<div class="empty-state"><strong>No notifications</strong>Reminders and productivity updates will appear here.</div>';const count=list.filter(n=>!n.read).length;const badge=$('premiumNoticeCount');if(badge)badge.textContent=count?String(count):'';}
-  async function enableNotifications(){if(!('Notification'in window)){toast('Notifications are not supported in this browser.');return;}const permission=await Notification.requestPermission();if(permission==='granted'){notify('Notifications enabled','You can now receive reminders while the app is open.');toast('Notification permission enabled.');}else toast('Notification permission was not granted.');}
+  function renderNotifications(){const host=$('premiumNotificationList');if(!host)return;const list=data.productivityNotifications||[];host.innerHTML=list.length?list.map(n=>`<div class="premium-notice ${n.read?'read':''}"><span class="notice-dot"></span><span><b>${esc(n.title)}</b><small>${esc(n.body)} · ${esc(n.date||'')}</small></span></div>`).join(''):'<div class="empty-state"><strong>No notifications</strong>Important app updates will appear here.</div>';const count=list.filter(n=>!n.read).length;const badge=$('premiumNoticeCount');if(badge)badge.textContent=count?String(count):'';}
+  async function enableNotifications(){if(!('Notification'in window)){toast('Notifications are not supported in this browser.');return;}const permission=await Notification.requestPermission();if(permission==='granted'){notify('Notifications enabled','You can now receive app notifications while the app is open.');toast('Notification permission enabled.');}else toast('Notification permission was not granted.');}
   function decodeVapidKey(value){const pad='='.repeat((4-value.length%4)%4),base=(value+pad).replace(/-/g,'+').replace(/_/g,'/');const raw=atob(base);return Uint8Array.from(raw,c=>c.charCodeAt(0));}
   async function enablePush(){
     if(!('serviceWorker'in navigator)||!('PushManager'in window)){toast('Push notifications are not supported on this device.');return;}
@@ -106,8 +106,8 @@
       const response=await fetch('/api/notifications/subscribe',{method:'POST',headers:authHeaders(true),credentials:'same-origin',body:JSON.stringify(subscription.toJSON())});
       const result=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(result.error||`Could not save push subscription (HTTP ${response.status}).`);
-      notify('Push subscription saved','This device is registered. Scheduled delivery still requires VAPID server keys and a working minute-level scheduler.');
-      toast('Push subscription saved. Verify scheduled delivery configuration before relying on reminders.');
+      notify('Push subscription saved','This device is registered for future push-enabled app updates. Daily reminders are disabled.');
+      toast('Push subscription saved. Daily reminders remain disabled.');
 
     }catch(error){console.error('Push setup failed:',error);toast(error.message||'Could not enable push notifications.');}
   }
@@ -136,7 +136,7 @@
   }
   function init(){
     ensure();
-    if(premiumInitialized){applyTheme(data.preferences.theme);if($('premiumReminderEnabled'))$('premiumReminderEnabled').checked=data.preferences.dailyReminderEnabled===true;if($('premiumReminderTime'))$('premiumReminderTime').value=data.preferences.dailyReminderTime||'20:00';renderFocusSubjects();renderTasks();renderPlanner();renderReports();renderNotifications();fmtFocus();return;}
+    if(premiumInitialized){applyTheme(data.preferences.theme);renderFocusSubjects();renderTasks();renderPlanner();renderReports();renderNotifications();fmtFocus();return;}
     premiumInitialized=true;
     $('themeToggleBtn')?.addEventListener('click',()=>{applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');persist();});
     $('premiumTaskAdd')?.addEventListener('click',addTask);
@@ -148,20 +148,13 @@
     $('premiumFocusStart')?.addEventListener('click',startFocus);$('premiumFocusPause')?.addEventListener('click',pauseFocus);$('premiumFocusReset')?.addEventListener('click',resetFocus);$('premiumFocusFullscreen')?.addEventListener('click',toggleFocusFullscreen);$('premiumFocusMinutes')?.addEventListener('change',resetFocus);$('premiumFocusMode')?.addEventListener('change',()=>{if($('premiumFocusMode').value==='pomodoro')$('premiumFocusMinutes').value=25;else if($('premiumFocusMode').value==='deep')$('premiumFocusMinutes').value=50;resetFocus();});
     renderFocusSubjects();
     $('premiumEnableNotifications')?.addEventListener('click',enablePush);
-    $('premiumReminderEnabled').checked=data.preferences.dailyReminderEnabled===true;$('premiumReminderTime').value=data.preferences.dailyReminderTime||'20:00';
-    $('premiumSaveReminder')?.addEventListener('click',()=>{data.preferences.dailyReminderEnabled=$('premiumReminderEnabled').checked;data.preferences.dailyReminderTime=$('premiumReminderTime').value||'20:00';data.preferences.timezoneOffsetMinutes=-new Date().getTimezoneOffset();if($('reminderEnabled'))$('reminderEnabled').checked=data.preferences.dailyReminderEnabled;if($('reminderTime'))$('reminderTime').value=data.preferences.dailyReminderTime;localStorage.setItem('habitTrackerReminderEnabled',String(data.preferences.dailyReminderEnabled));localStorage.setItem('habitTrackerReminderTime',data.preferences.dailyReminderTime);persist();toast('Reminder preferences saved.');});$('premiumMarkRead')?.addEventListener('click',()=>{data.productivityNotifications=(data.productivityNotifications||[]).map(n=>({...n,read:true}));persist();renderNotifications();});$('insightMonthPicker')?.addEventListener('change',renderReports);$('premiumExportCsv')?.addEventListener('click',exportCsv);$('premiumExportPdf')?.addEventListener('click',exportReportPdf);
+$('premiumMarkRead')?.addEventListener('click',()=>{data.productivityNotifications=(data.productivityNotifications||[]).map(n=>({...n,read:true}));persist();renderNotifications();});$('insightMonthPicker')?.addEventListener('change',renderReports);$('premiumExportCsv')?.addEventListener('click',exportCsv);$('premiumExportPdf')?.addEventListener('click',exportReportPdf);
     $('profileImportBtn')?.addEventListener('click',()=>$('profileImportFile').click());$('profileImportFile')?.addEventListener('change',e=>{const file=e.target.files?.[0];importBackup(file).finally(()=>{e.target.value='';});});
     $('premiumQuickAddTask')?.addEventListener('click',()=>{activateView('tasks');$('premiumTaskTitle')?.focus();});
-    if(!data._premiumReminderBound){data._premiumReminderBound=true;}
     renderTasks();renderPlanner();renderReports();renderNotifications();fmtFocus();
   }
   window.initPremiumFeatures=init;
   window.stopPremiumFeatures=function(){clearInterval(focusInterval);focusRunning=false;focusPhase='focus';focusRemaining=25*60;};
   window.unsubscribePremiumPush=async function(){try{if(!('serviceWorker'in navigator))return;const headers=authHeaders(true),reg=await navigator.serviceWorker.getRegistration();if(!reg||!reg.pushManager)return;const sub=await reg.pushManager.getSubscription();if(sub){await fetch('/api/notifications/subscribe',{method:'DELETE',headers,body:JSON.stringify({endpoint:sub.endpoint})});}}catch(e){console.warn('Could not detach push subscription:',e);}};
   window.renderPremiumView=function(view){if(view==='tasks')renderTasks();if(view==='planner')renderPlanner();if(view==='focus')renderFocusSubjects();if(view==='reports')renderReports();if(view==='notifications')renderNotifications();};
-  window.premiumCheckReminder=function(){
-    if(!data||!data.preferences)return;
-    const enabled=data.preferences.dailyReminderEnabled===true,time=data.preferences.dailyReminderTime||'20:00',now=new Date(),key=`${today()}-${time}`,nowMinutes=now.getHours()*60+now.getMinutes(),targetMinutes=Number(time.slice(0,2))*60+Number(time.slice(3,5));
-    if(enabled&&nowMinutes>=targetMinutes&&localStorage.getItem('premiumReminderLast')!==key){localStorage.setItem('premiumReminderLast',key);notify('Daily check-in','Take a moment to update your habits and study progress.');}
-  };
 })();

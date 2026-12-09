@@ -9,7 +9,7 @@ A Flask + Supabase PostgreSQL habit tracker with a date-keyed daily task model, 
 - Per-task daily target, done and missed counts, reversible counter controls, and a daily completion score.
 - Days skipped between the last saved entry and the next login are backfilled as automatic uncompleted days: prior task definitions/targets/notes carry forward, counters reset, and each missed date counts as 0% in monthly/weekly reporting and streaks. Untouched dates before a user’s first saved entry remain neutral.
 - Weekly completion strip and summary, monthly graph and previous-month percentage-point comparison.
-- Friends leaderboard (aggregate statistics only), test log, PDF test export, JSON data export, long-term goals, reminders and countdown. My Profile replaces the ordinary Admin navigation item; administrator sign-in requires the separate `ADMIN_KEY` password and a time-limited server-side admin session.
+- Friends leaderboard (aggregate statistics only), test log, PDF test export, JSON data export, long-term goals and countdown. My Profile replaces the ordinary Admin navigation item; administrator sign-in requires the separate `ADMIN_KEY` password and a time-limited server-side admin session.
 - Per-task 🔥 completed / ❄️ missed streaks continue across copied daily task series; the old monthly per-habit streaks also remain visible in Insights as a read-only archive. Historical ❄️ values may include the previous app’s auto-filled misses, so they are kept separate from new daily metrics.
 - Existing Flask authentication, PIN/session handling, PostgreSQL JSONB storage, routes, PWA manifest and icon assets are retained.
 
@@ -35,25 +35,16 @@ The current release uses a focused navigation: Dashboard, Today, Insights, Study
 
 - Dashboard: daily habit progress, study time, test count, upcoming calendar events and long-term goal progress.
 - Today: create, edit and track daily habits directly; there is no separate Habit Library screen.
-- Insights: habit/study activity heatmaps begin at the first recorded activity, plus existing consistency analytics and month-scoped reports. Dates before the first saved activity are not rendered as historical activity.
+- Insights: calendar-style habit/study activity heatmaps use recorded activity only, plus month-scoped reports. The old per-habit percentage list has been removed. Dates before the first saved activity are not rendered as historical activity.
 - Study Time: the existing stopwatch remains intact; Pomodoro, Deep Work and custom focus intervals are integrated into the same section and write to Study Time history.
 - Planner: calendar events, daily habit summary and study sessions. The separate Task Manager interface is removed.
 - Notifications are available from the top-bar notification control and My Profile settings.
 
 The former Task Manager and Focus Centre screens are removed from navigation. Their old JSON data is retained in the user's existing data document; it is not automatically deleted. The separate Reports screen is folded into Insights. The original Study Time clock controls and IDs are preserved.
 
-### Background push notifications (optional deployment setup)
+### Notifications
 
-The app includes a Web Push subscription endpoint and service-worker push handlers. To enable delivery while the website/TWA is not open, configure these Vercel environment variables:
-
-- `VAPID_PUBLIC_KEY` — VAPID public key (also served to signed-in clients).
-- `VAPID_PRIVATE_KEY` — VAPID private key; keep secret.
-- `VAPID_CLAIMS_EMAIL` — contact address, e.g. `mailto:admin@your-domain.com`.
-- `NOTIFICATION_CRON_SECRET` — long random secret for the dispatcher endpoint.
-
-For minute-level closed-app reminders, use Vercel Cron on a plan that supports per-minute schedules, or an external scheduler. Vercel Hobby Cron is limited to one run per day, so it cannot deliver reminders at each user's configured minute. The dispatcher accepts a Vercel Cron `GET` with `Authorization: Bearer <CRON_SECRET>` or an external `POST` with `X-Cron-Secret: <NOTIFICATION_CRON_SECRET>`. Without VAPID keys and a sufficiently frequent scheduler, in-app and foreground browser notifications still work, but closed-app push delivery is not active. Android TWA push support depends on the installed browser/Android version and user permission.
-
-The database creates `push_subscriptions` and `notification_deliveries` tables idempotently. These tables do not replace or delete existing account/data tables.
+Daily check-in reminders are intentionally disabled in this release. Their controls have been removed, while existing notification history, device subscriptions, and database records are retained. No VAPID keys or scheduler are required for this release. The push-subscription flow remains available for future event-based app notifications; configure VAPID and a scheduler only when that feature is implemented and tested.
 
 ## Android APK
 
