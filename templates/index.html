@@ -153,7 +153,7 @@
   margin-bottom: 18px;
 }
 
-/* Simple digital clock digits (no flip or transition animation) */
+/* Mechanical split-flap clock digits */
 .study-flap-clock {
   display:flex;
   align-items:center;
@@ -179,7 +179,11 @@
   overflow:hidden;
   font-family:Manrope,Arial,sans-serif;
   font-variant-numeric:lining-nums tabular-nums;
+  transform-style:preserve-3d;
+  backface-visibility:hidden;
 }
+.study-flap-digit.is-flipping { animation:study-flip .34s cubic-bezier(.2,.75,.25,1); }
+@keyframes study-flip { 0%{transform:rotateX(0)} 45%{transform:rotateX(-88deg)} 100%{transform:rotateX(0)} }
 .study-flap-digit::after {
   content:'';
   position:absolute;
@@ -513,14 +517,13 @@
 </style>
 <script>
 document.addEventListener('DOMContentLoaded',()=>{
- const focus=document.querySelector('#view-focus .premium-focus');const study=document.querySelector('#view-study');if(focus&&study){const wrap=document.createElement('div');wrap.className='card';wrap.style.marginTop='18px';const h=document.createElement('div');h.className='section-head';h.innerHTML='<div><h2>Focus modes</h2><p>Pomodoro and Deep Work use the same study history as the stopwatch.</p></div>';wrap.append(h,focus);study.append(wrap);document.getElementById('view-focus')?.remove();}
  const goals=document.getElementById('goalsPanel');const dashGoals=document.getElementById('dashGoalsList');if(goals&&dashGoals){dashGoals.append(goals);goals.classList.remove('hidden');const oldToggle=document.getElementById('toggleGoalsBtn');oldToggle?.closest('.card')?.remove();const add=document.getElementById('addGoalBtn');const dashAdd=document.getElementById('dashAddGoalBtn');dashAdd?.addEventListener('click',()=>add?.click());}
  const notify=document.getElementById('openNotificationsBtn');notify?.addEventListener('click',()=>{document.getElementById('view-notifications')?.classList.add('active');document.querySelectorAll('.view').forEach(v=>{if(v.id!=='view-notifications')v.classList.remove('active')});document.getElementById('greetingTitle').textContent='Notifications';document.getElementById('greetingSub').textContent='Reminders and recent updates';window.renderPremiumView?.('notifications');});
 });
 </script>
 
 <script>try{const savedTheme=localStorage.getItem("habitTrackerTheme");if(savedTheme==="dark")document.documentElement.dataset.theme="dark";}catch(e){}</script>
-<style>.heatmap-grid-panels{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}.heatmap-scroll{overflow-x:auto}.heatmap-month-label{font-size:10px;color:var(--muted);margin-bottom:9px}.heatmap-cells{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,11px);grid-auto-columns:11px;gap:3px;width:max-content;min-width:100%}.hm-day,.heatmap-legend i{display:block;width:11px;height:11px;border-radius:3px;background:var(--surface-2)}.hm-1,.heatmap-legend .hm-1{background:#bbf7d0}.hm-2,.heatmap-legend .hm-2{background:#4ade80}.hm-3,.heatmap-legend .hm-3{background:#16a34a}.hm-4,.heatmap-legend .hm-4{background:#14532d}.heatmap-legend{display:flex;align-items:center;justify-content:flex-end;gap:4px;color:var(--muted);font-size:10px;margin-top:12px}.heatmap-legend span:first-child{margin-right:4px}.heatmap-legend span:last-child{margin-left:4px}@media(max-width:850px){.heatmap-grid-panels{grid-template-columns:1fr}}</style></head>
+<style>.heatmap-grid-panels{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}.heatmap-scroll{overflow-x:auto;padding-bottom:2px}.heatmap-month-label{font-size:10px;color:var(--muted);margin-bottom:9px}.heatmap-calendar{display:flex;gap:7px;align-items:start}.heatmap-weekdays{display:grid;grid-template-rows:repeat(7,11px);gap:3px;font-size:8px;line-height:11px;color:var(--muted);flex:0 0 22px}.heatmap-cells{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,11px);grid-auto-columns:11px;gap:3px;width:max-content;min-width:0}.hm-day,.heatmap-legend i{display:block;width:11px;height:11px;border-radius:3px;background:var(--surface-2)}.hm-1,.heatmap-legend .hm-1{background:#bbf7d0}.hm-2,.heatmap-legend .hm-2{background:#4ade80}.hm-3,.heatmap-legend .hm-3{background:#16a34a}.hm-4,.heatmap-legend .hm-4{background:#14532d}.heatmap-legend{display:flex;align-items:center;justify-content:flex-end;gap:4px;color:var(--muted);font-size:10px;margin-top:12px}.heatmap-legend span:first-child{margin-right:4px}.heatmap-legend span:last-child{margin-left:4px}@media(max-width:850px){.heatmap-grid-panels{grid-template-columns:1fr}}.study-history-quick-filters{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 10px}@media(max-width:850px){.study-history-quick-filters{gap:6px}.study-history-quick-filters .btn{flex:1 1 auto}}</style></head>
 <body>
 <div id="loginScreen" class="login-screen"><div class="login-card"><div class="brand"><div class="brand-mark">D</div><div><div class="brand-name">Habit Tracker</div><div class="brand-sub">A little better, every day</div></div></div><h1>Welcome back</h1><p>Sign in with your name and PIN. New names will create an account automatically.</p><input id="loginName" autocomplete="username" placeholder="Your name" maxlength="40"><input id="loginPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="4–8 digit PIN" maxlength="8"><button class="btn" id="loginBtn">Continue</button><div id="loginMessage" class="message"></div><a class="btn secondary" style="display:block;text-align:center;text-decoration:none;margin-top:14px" href="/static/downloads/habit-tracker.apk">Download Android app</a></div></div>
 <div id="appShell" class="app-shell hidden">
@@ -537,17 +540,8 @@ document.addEventListener('DOMContentLoaded',()=>{
 <div class="card countdown-card"><div class="section-head"><div><h2>Countdown</h2><p id="countdownSummary">Add an important date to count down to.</p></div><button class="btn secondary small" id="editCountdownBtn">Edit</button></div><div id="countdownDisplay" style="font:800 18px Manrope;color:var(--accent)">—</div></div></aside></div></section>
 <section class="view" id="view-insights"><div class="insights-toolbar" style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-bottom:16px"><label for="insightMonthPicker" style="font-weight:700;color:var(--muted)">Report month</label><input type="month" id="insightMonthPicker" class="btn" style="background:var(--accent);color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:700;color-scheme:dark"></div><div class="insights-kpis"><div class="card kpi"><div class="kpi-label">This month</div><div class="kpi-value" id="insightMonthPct">—</div><div class="kpi-note">completion rate</div></div><div class="card kpi"><div class="kpi-label">Occurrences done</div><div class="kpi-value" id="insightDone">0</div><div class="kpi-note">completed task counts</div></div><div class="card kpi"><div class="kpi-label">Days logged</div><div class="kpi-value" id="insightDays">0</div><div class="kpi-note">days with activity</div></div><div class="card kpi"><div class="kpi-label">Best day</div><div class="kpi-value" id="insightBest">—</div><div class="kpi-note" id="insightBestNote">no data yet</div></div></div>
 <div class="insight-grid"><div class="card"><div class="section-head"><div><h2>Monthly progress</h2><p>Daily completion percentage for the selected month.</p></div></div><svg class="chart-area" id="monthChart" viewBox="0 0 720 250" preserveAspectRatio="none" role="img" aria-label="Daily completion chart"></svg><div class="chart-legend"><span><i class="chart-key" style="background:var(--accent)"></i>This month</span><span class="compare-note" id="monthCompareText"></span></div></div><div class="card"><div class="section-head"><div><h2>Week summary</h2><p>Average completion by weekday across the selected month.</p></div></div><div class="week-detail" id="insightWeekDetail"></div><div id="insightWeekGrid" class="hidden" aria-hidden="true"></div><div class="compare-note" id="weekSummaryText" style="margin-top:14px"></div></div></div>
-<div class="card">
-  <div class="section-head">
-    <div>
-      <h2>Monthly habit consistency</h2>
-      <p>Completion percentage for each habit during the selected month.</p>
-    </div>
-  </div>
-  <div id="insightHabitConsistency"></div>
-</div>
 <div class="card" id="legacyStreakCard"><div class="section-head"><div><h2>Original habit streak history</h2><p>Old monthly 🔥 completed and ❄️ missed streaks are retained as an archive. Old ❄️ values may include auto-filled misses; new daily task streaks are shown beside each task.</p></div></div><div id="legacyStreakList" class="legacy-streak-list"></div></div>
-<div class="heatmap-grid-panels"><div class="card"><div class="section-head"><div><h2>Habit activity</h2><p>Each square represents a calendar day since your first recorded habit activity.</p></div></div><div id="habitHeatmap" class="activity-heatmap"></div><div class="heatmap-legend"><span>Less</span><i class="hm-0"></i><i class="hm-1"></i><i class="hm-2"></i><i class="hm-3"></i><i class="hm-4"></i><span>More</span></div></div><div class="card"><div class="section-head"><div><h2>Study activity</h2><p>Daily study time, starting with your first saved session.</p></div></div><div id="studyHeatmap" class="activity-heatmap"></div><div class="heatmap-legend"><span>Less</span><i class="hm-0"></i><i class="hm-1"></i><i class="hm-2"></i><i class="hm-3"></i><i class="hm-4"></i><span>More</span></div></div></div>
+<div class="heatmap-grid-panels"><div class="card"><div class="section-head"><div><h2>Habit consistency calendar</h2><p>Each square is one day. Green intensity reflects completed occurrences against scheduled habits; grey means no recorded habit activity.</p></div></div><div id="habitHeatmap" class="activity-heatmap"></div><div class="heatmap-legend"><span>No record</span><i class="hm-0" title="No recorded activity"></i><i class="hm-1" title="Low activity"></i><i class="hm-2" title="Moderate activity"></i><i class="hm-3" title="High activity"></i><i class="hm-4" title="Very high activity"></i><span>More</span></div></div><div class="card"><div class="section-head"><div><h2>Study activity</h2><p>Each square is one calendar day. Green intensity reflects the total study time saved that day.</p></div></div><div id="studyHeatmap" class="activity-heatmap"></div><div class="heatmap-legend"><span>Less</span><i class="hm-0" title="No recorded activity"></i><i class="hm-1" title="Low activity"></i><i class="hm-2" title="Moderate activity"></i><i class="hm-3" title="High activity"></i><i class="hm-4" title="Very high activity"></i><span>More</span></div></div></div>
 <div id="integratedReports" class="integrated-reports"><div class="premium-heading"><div><h2>Productivity Reports</h2><p>A combined view of your existing habit, study and task records.</p></div><div class="premium-form"><button class="btn secondary" id="premiumExportCsv">Export study CSV</button><button class="btn secondary" id="premiumExportPdf">Export report PDF</button></div></div>
   <div id="premiumReportSummary"></div><div class="card" style="margin-top:16px"><div class="section-head"><div><h2>Study time by subject</h2><p>Based on recorded Study Time sessions.</p></div></div><div id="premiumSubjectReport"></div></div>
 </div>
@@ -635,7 +629,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     <div class="section-head">
       <div>
         <h2>Study Clock</h2>
-        <p>Choose a subject and start your focused session.</p>
+        <p>One clock for stopwatch, Pomodoro, Deep Work and custom sessions.</p>
       </div>
       <button class="btn secondary" id="studyClockFullscreenBtn" type="button">⛶ Full Screen</button>
     </div>
@@ -647,13 +641,15 @@ document.addEventListener('DOMContentLoaded',()=>{
           <option value="">Select a subject</option>
         </select>
       </div>
-      <div class="study-mode-switch">
-        <button type="button" class="btn btn-primary" id="studyStopwatchMode" data-study-mode="stopwatch">Stopwatch</button>
-        <button type="button" class="btn" id="studyCountdownMode" data-study-mode="countdown">Countdown</button>
+      <div class="study-mode-switch" role="group" aria-label="Study clock mode">
+        <button type="button" class="btn btn-primary" id="studyStopwatchMode" data-study-mode="stopwatch" aria-pressed="true">Stopwatch</button>
+        <button type="button" class="btn" id="studyPomodoroMode" data-study-mode="pomodoro" aria-pressed="false">Pomodoro</button>
+        <button type="button" class="btn" id="studyDeepMode" data-study-mode="deep" aria-pressed="false">Deep Work</button>
+        <button type="button" class="btn" id="studyCountdownMode" data-study-mode="custom" aria-pressed="false">Custom</button>
       </div>
       <div id="studyCountdownSettings" class="hidden">
-        <label for="studyClockDuration">Target duration (minutes)</label>
-        <input type="number" id="studyClockDuration" class="btn" min="1" value="60">
+        <label for="studyClockDuration">Study duration (minutes)</label>
+        <input type="number" id="studyClockDuration" class="btn" min="1" max="720" value="60">
       </div>
     </div>
 
@@ -668,13 +664,13 @@ document.addEventListener('DOMContentLoaded',()=>{
           <span class="study-flap-separator">:</span>
           <span class="study-flap-digit">0</span><span class="study-flap-digit">0</span>
         </div>
-        <div class="study-clock-status" id="studyClockStatus">Ready to begin</div>
+        <div class="study-clock-status" id="studyClockStatus">Ready to begin</div><div class="study-clock-status">Pomodoro and Deep Work breaks are excluded from saved study time.</div>
       </div>
       <div class="study-clock-actions">
         <button class="btn btn-primary" id="studyClockStartBtn" type="button">Start</button>
         <button class="btn" id="studyClockPauseBtn" type="button">Pause</button>
         <button class="btn" id="studyClockResumeBtn" type="button">Resume</button>
-        <button class="btn" id="studyClockFinishBtn" type="button">Finish &amp; Save</button>
+        <button class="btn" id="studyClockFinishBtn" type="button">Save &amp; Exit</button>
         <button class="btn danger" id="studyClockResetBtn" type="button">Reset</button>
       </div>
     </div>
@@ -754,6 +750,13 @@ document.addEventListener('DOMContentLoaded',()=>{
         <p>Your previously recorded study sessions.</p>
       </div>
     </div>
+    <div class="study-history-quick-filters" role="group" aria-label="Study history date shortcuts">
+      <button class="btn secondary small" type="button" data-study-range="today">Today</button>
+      <button class="btn secondary small" type="button" data-study-range="yesterday">Yesterday</button>
+      <button class="btn secondary small" type="button" data-study-range="7">Last 7 days</button>
+      <button class="btn secondary small" type="button" data-study-range="30">Last 30 days</button>
+      <button class="btn secondary small" type="button" data-study-range="all">All time</button>
+    </div>
     <div class="study-history-filters">
       <input type="search" id="studyHistorySearch" placeholder="Search subject…" aria-label="Search study history">
       <select id="studyHistorySubject" aria-label="Filter by subject"><option value="">All subjects</option></select>
@@ -775,10 +778,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   <div class="premium-two-col"><div class="card"><div class="section-head"><div><h2>Calendar</h2><p>Choose a date to review its agenda.</p></div></div><div class="premium-calendar-toolbar"><button class="btn secondary small" id="premiumCalendarPrev">‹</button><strong id="premiumCalendarMonth"></strong><button class="btn secondary small" id="premiumCalendarNext">›</button></div><div id="premiumCalendarGrid" class="premium-calendar-grid"></div><div class="premium-form" style="margin-top:12px"><input id="premiumCalendarDate" type="date" class="grow"></div><div id="premiumCalendarList" style="margin-top:12px"></div></div>
   <div class="card"><div class="section-head"><div><h2>Add calendar event</h2><p>Keep appointments and important dates in one place.</p></div></div><div class="field"><label for="premiumEventTitle">Event title</label><input id="premiumEventTitle" placeholder="e.g. Revision test"></div><div class="field"><label for="premiumEventTime">Time</label><input id="premiumEventTime" type="time"></div><div class="field"><label for="premiumEventNote">Notes</label><textarea id="premiumEventNote" rows="3" placeholder="Optional details"></textarea></div><button class="btn" id="premiumEventAdd">Save event</button></div></div>
 </section>
-<section class="view premium-view" id="view-focus">
-  <div class="premium-heading"><div><h2>Focus Centre</h2><p>A simple distraction-free interval timer. Your existing Study Time clock is unchanged.</p></div></div>
-  <div class="card premium-focus"><div class="muted">FOCUS SESSION</div><div id="premiumFocusClock" class="premium-focus-clock">25:00</div><div class="premium-form premium-focus-settings"><select id="premiumFocusMode"><option value="custom">Custom focus</option><option value="pomodoro">Pomodoro (25/5)</option><option value="deep">Deep work (50/10)</option></select><input id="premiumFocusMinutes" type="number" min="1" max="180" value="25" aria-label="Session length in minutes"><select id="premiumFocusSubject"><option value="">No linked subject</option></select></div><div class="premium-focus-actions"><button class="btn" id="premiumFocusStart">Start focus</button><button class="btn secondary" id="premiumFocusPause" disabled>Pause</button><button class="btn secondary" id="premiumFocusReset">Reset</button><button class="btn secondary" id="premiumFocusFullscreen">Full screen</button></div><p class="muted" style="margin-top:18px;font-size:12px">When the timer finishes, the app will show a completion notification if permission is enabled.</p></div>
-</section>
+
 <section class="view premium-view" id="view-notifications">
   <div class="premium-heading"><div><h2>Notifications</h2><p>Manage local reminders and review recent productivity updates.</p></div></div>
   <div class="card"><div class="section-head"><div><h2>Notification preferences</h2><p>Browser and Android notification permission is controlled by your device.</p></div></div><div class="premium-form"><button class="btn" id="premiumEnableNotifications">Enable notifications</button><button class="btn secondary" id="premiumMarkRead">Mark all as read</button></div><div class="premium-form" style="margin-top:14px"><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="premiumReminderEnabled"> Daily reminder</label><input type="time" id="premiumReminderTime" value="20:00"><button class="btn secondary" id="premiumSaveReminder">Save reminder</button></div><p class="muted" style="font-size:11px;margin-top:12px">Notifications generated while the app is active are supported. Background push delivery while the app is fully closed requires server push credentials and a scheduled dispatcher.</p></div>
@@ -799,7 +799,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 const USER_KEY='habitTrackerCurrentUser', TOKEN_KEY='habitTrackerAuthToken';
 let currentUser=localStorage.getItem(USER_KEY)||'', authToken=localStorage.getItem(TOKEN_KEY)||'', adminToken=sessionStorage.getItem('habitTrackerAdminToken')||'';
 let data={dailyEntries:{},tests:[],goals:[]}, selectedDate=localDateString(new Date()), saveTimer=null, toastTimer=null, editingGoalId=null, reminderInterval=null;
-let studyInsightPeriod='daily', studyInsightAnchor=localDateString(new Date()), studyHistoryLimit=30;
+let studyInsightPeriod='daily', studyInsightAnchor=localDateString(new Date()), studyHistoryLimit=30, studyHistoryAllTime=false;
 const $=id=>document.getElementById(id);
 function localDateString(d){const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`}
 function parseDate(s){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)}
@@ -1055,8 +1055,61 @@ while(day<=daysInMonth){
     : '<p class="muted">No habits found for this month yet.</p>';
 }
 function renderActivityHeatmaps(){
- const today=localDateString(new Date());const render=(hostId,records,kind)=>{const host=$(hostId);if(!host)return;const valid=records.filter(x=>x.date&&x.date<=today);if(!valid.length){host.innerHTML='<div class="empty-state"><strong>No activity recorded yet</strong>Your heatmap will begin when you record your first session.</div>';return;}const first=valid.map(x=>x.date).sort()[0];const start=parseDate(first);start.setDate(start.getDate()-start.getDay());const end=parseDate(today);const days=[];for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){const key=localDateString(d);let amount=0;if(kind==='habit'){const e=data.dailyEntries?.[key];if(e){(e.tasks||[]).forEach(t=>{amount+=Math.max(0,Number(t.done)||0);});}}else amount=valid.filter(x=>x.date===key).reduce((n,x)=>n+(Number(x.seconds)||0),0);const level=kind==='habit'?(amount===0?0:amount===1?1:amount<=3?2:amount<=5?3:4):(amount===0?0:amount<1800?1:amount<3600?2:amount<7200?3:4);days.push(`<span class="hm-day hm-${level}" title="${key}: ${kind==='habit'?amount+' completed occurrences':Math.round(amount/60)+' study minutes'}" aria-label="${key}"></span>`);}host.innerHTML=`<div class="heatmap-scroll"><div class="heatmap-month-label">${esc(first)} – ${today}</div><div class="heatmap-cells">${days.join('')}</div></div>`;};
- const habitRecords=Object.entries(data.dailyEntries||{}).filter(([date,e])=>date<=today&&e&&(e.tasks||[]).some(t=>(Number(t.done)||0)+(Number(t.missed)||0)>0)).map(([date])=>({date}));const studyRecords=(data.studySessions||[]).filter(x=>Number(x.seconds)>0);render('habitHeatmap',habitRecords,'habit');render('studyHeatmap',studyRecords,'study');
+  const today=localDateString(new Date());
+  const render=(hostId,records,kind)=>{
+    const host=$(hostId);if(!host)return;
+    const valid=records.filter(x=>x.date&&/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&x.date<=today);
+    if(!valid.length){
+      host.innerHTML='<div class="empty-state"><strong>No activity recorded yet</strong>Your heatmap begins with your first saved record.</div>';
+      return;
+    }
+    const first=valid.map(x=>x.date).sort()[0];
+    const start=parseDate(first);start.setDate(start.getDate()-start.getDay());
+    const end=parseDate(today);
+    const dayCells=[];
+    const totalsByDate=new Map();
+    if(kind==='study'){
+      valid.forEach(x=>totalsByDate.set(x.date,(totalsByDate.get(x.date)||0)+Math.max(0,Number(x.seconds)||0)));
+    }
+    const habitByDate=new Map();
+    if(kind==='habit'){
+      valid.forEach(x=>{
+        const entry=data.dailyEntries?.[x.date];
+        const tasks=Array.isArray(entry?.tasks)?entry.tasks:[];
+        const completed=tasks.reduce((n,t)=>n+Math.max(0,Number(t.done)||0),0);
+        const scheduled=tasks.reduce((n,t)=>n+Math.max(0,Number(t.target)||1),0);
+        const missed=tasks.reduce((n,t)=>n+Math.max(0,Number(t.missed)||0),0);
+        habitByDate.set(x.date,{completed,scheduled,missed});
+      });
+    }
+    for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){
+      const key=localDateString(d);
+      let level=0,tip='';
+      if(kind==='habit'){
+        const stats=habitByDate.get(key);
+        if(stats){
+          const pct=stats.scheduled?Math.min(100,Math.round(stats.completed/stats.scheduled*100)):0;
+          level=stats.completed===0?0:pct<25?1:pct<50?2:pct<80?3:4;
+          tip=`${key}: ${stats.completed}/${stats.scheduled} scheduled habit occurrences completed${stats.missed?`; ${stats.missed} marked missed`:''}`;
+        }else tip=`${key}: No habit activity recorded`;
+      }else{
+        const seconds=totalsByDate.get(key)||0;
+        level=seconds===0?0:seconds<1800?1:seconds<3600?2:seconds<7200?3:4;
+        const mins=Math.floor(seconds/60);
+        tip=`${key}: ${mins>=60?`${Math.floor(mins/60)}h ${mins%60}m`:`${mins}m`} study time recorded`;
+      }
+      dayCells.push(`<span class="hm-day hm-${level}" data-date="${key}" title="${esc(tip)}" aria-label="${esc(tip)}" role="img"></span>`);
+    }
+    const weekdayLabels=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const label=`${first} – ${today}`;
+    host.innerHTML=`<div class="heatmap-scroll"><div class="heatmap-month-label">${esc(label)}</div><div class="heatmap-calendar"><div class="heatmap-weekdays" aria-hidden="true">${weekdayLabels.map(x=>`<span>${x}</span>`).join('')}</div><div class="heatmap-cells">${dayCells.join('')}</div></div></div>`;
+  };
+  const habitRecords=Object.entries(data.dailyEntries||{})
+    .filter(([date,e])=>date<=today&&e&&Array.isArray(e.tasks)&&e.tasks.some(t=>(Number(t.done)||0)+(Number(t.missed)||0)>0))
+    .map(([date])=>({date}));
+  const studyRecords=(data.studySessions||[]).filter(x=>x.date&&Number(x.seconds)>0);
+  render('habitHeatmap',habitRecords,'habit');
+  render('studyHeatmap',studyRecords,'study');
 }
 function renderDashboard(){
  const today=localDateString(new Date());const entry=data.dailyEntries?.[today]||{};const habits=Array.isArray(entry.tasks)?entry.tasks:[];let done=0,total=0;habits.forEach(t=>{const target=Math.max(0,Number(t.target)||1);total+=target;done+=Math.min(target,Math.max(0,Number(t.done)||0));});const rate=total?Math.round(done/total*100):null;
@@ -1254,13 +1307,15 @@ function saveStudySubject(){
 
   renderStudySubjects();
   renderStudyClock();
+  if($('studyHistoryFrom')&&!$('studyHistoryFrom').value)$('studyHistoryFrom').value=localDateString(new Date());
+  if($('studyHistoryTo')&&!$('studyHistoryTo').value)$('studyHistoryTo').value=localDateString(new Date());
   renderStudyHistory();
   renderStudyInsights();
 }
 
 function resetStudyClock(){
   const timer=data.studyActiveTimer;
-  if(timer && getStudyElapsedSeconds()>0){
+  if(timer && (getStudyElapsedSeconds()>0 || getStudyPhaseElapsedSeconds()>0)){
     if(!confirm('Reset the clock and discard this unfinished study session?'))return;
   }
   data.studyActiveTimer=null;
@@ -1269,8 +1324,7 @@ function resetStudyClock(){
   toast('Study clock reset.');
   exitStudyClockFullscreen();
 }
-function getStudyElapsedSeconds(){
-  const timer=data.studyActiveTimer;
+function getStudyPhaseElapsedSeconds(timer=data.studyActiveTimer){
   if(!timer)return 0;
   const saved=Math.max(0,Number(timer.elapsedBeforePause)||0);
   if(timer.status!=='running'||!timer.startedAt)return saved;
@@ -1278,25 +1332,32 @@ function getStudyElapsedSeconds(){
   if(!Number.isFinite(startedAt)||startedAt<=0)return saved;
   return saved+Math.max(0,Math.floor((Date.now()-startedAt)/1000));
 }
-
-// Older saved countdown sessions may not contain targetSeconds. Recover their
-// configured duration rather than rendering 00:00:00 or immediately finishing.
+function getStudyElapsedSeconds(){
+  const timer=data.studyActiveTimer;
+  if(!timer)return 0;
+  // New interval modes count study phases only; breaks never enter the study total.
+  if(timer.phase){
+    return Math.max(0,Number(timer.totalStudySeconds)||0)+(timer.phase==='study'?getStudyPhaseElapsedSeconds(timer):0);
+  }
+  return getStudyPhaseElapsedSeconds(timer);
+}
 function getStudyCountdownTargetSeconds(timer=data.studyActiveTimer){
-  if(!timer||timer.mode!=='countdown')return 0;
-  const stored=Number(timer.targetSeconds);
+  if(!timer)return 0;
+  const stored=Number(timer.phaseTargetSeconds||timer.targetSeconds);
   if(Number.isFinite(stored)&&stored>0)return stored;
   const legacyMinutes=Number(timer.targetMinutes||timer.durationMinutes);
   if(Number.isFinite(legacyMinutes)&&legacyMinutes>0)return Math.round(legacyMinutes*60);
   const inputMinutes=Number($('studyClockDuration')?.value);
   return Math.max(1,Number.isFinite(inputMinutes)&&inputMinutes>0?inputMinutes:60)*60;
 }
-
 function renderStudyClock(){
   const timer=data.studyActiveTimer;
   const mode=timer?.mode||studyClockMode||'stopwatch';
-  const elapsed=getStudyElapsedSeconds();
-  const target=mode==='countdown'?(timer?getStudyCountdownTargetSeconds(timer):Math.max(1,Number($('studyClockDuration')?.value)||60)*60):0;
-  const shown=timer&&mode==='countdown'?Math.max(0,target-elapsed):elapsed;
+  const phaseElapsed=getStudyPhaseElapsedSeconds(timer);
+  const target=timer&&(timer.phase||mode==='countdown')?getStudyCountdownTargetSeconds(timer):Math.max(1,Number($('studyClockDuration')?.value)||60)*60;
+  const isInterval=!!timer?.phase;
+  const isCountdown=mode==='countdown'||mode==='custom'||mode==='pomodoro'||mode==='deep';
+  const shown=timer&&isCountdown?Math.max(0,target-phaseElapsed):phaseElapsed;
   const hh=String(Math.floor(shown/3600)).padStart(2,'0');
   const mm=String(Math.floor((shown%3600)/60)).padStart(2,'0');
   const ss=String(shown%60).padStart(2,'0');
@@ -1309,23 +1370,33 @@ function renderStudyClock(){
       digitNodes=[...display.querySelectorAll('.study-flap-digit')];
     }
     digits.forEach((digit,i)=>{
-      if(digitNodes[i] && digitNodes[i].textContent!==digit) digitNodes[i].textContent=digit;
+      if(digitNodes[i] && digitNodes[i].textContent!==digit){
+        digitNodes[i].textContent=digit;
+        digitNodes[i].classList.remove('is-flipping');
+        void digitNodes[i].offsetWidth;
+        digitNodes[i].classList.add('is-flipping');
+      }
     });
   }
+  const modeNames={stopwatch:'STOPWATCH',pomodoro:'POMODORO',deep:'DEEP WORK',custom:'CUSTOM SESSION',countdown:'CUSTOM SESSION'};
+  const activeMode=timer?.mode==='countdown'?'custom':(timer?.mode||studyClockMode);
+  const modeButtons={stopwatch:'studyStopwatchMode',pomodoro:'studyPomodoroMode',deep:'studyDeepMode',custom:'studyCountdownMode'};
+  Object.entries(modeButtons).forEach(([key,id])=>{
+    const button=$(id);if(button){const active=key===activeMode;button.classList.toggle('btn-primary',active);button.classList.toggle('secondary',!active);button.setAttribute('aria-pressed',String(active));}
+  });
   const label=$('studyClockLabel');
-  if(label)label.textContent=mode==='countdown'?'COUNTDOWN':'STOPWATCH';
+  if(label)label.textContent=timer?.phase==='break'?'BREAK TIME':modeNames[mode]||'STOPWATCH';
   const subjectLabel=$('studyFullscreenSubject');
   if(subjectLabel){
     const selected=$('studyClockSubject');
-    const selectedName=selected && selected.value
-      ? (selected.options[selected.selectedIndex]?.textContent||'')
-      : '';
+    const selectedName=selected&&selected.value?(selected.options[selected.selectedIndex]?.textContent||''):'';
     subjectLabel.textContent=timer?.subjectName||selectedName||'Select a subject';
   }
   const status=$('studyClockStatus');
   if(status){
     if(!timer)status.textContent='Ready to begin';
     else if(timer.status==='paused')status.textContent='Paused · '+(timer.subjectName||'Study session');
+    else if(timer.phase==='break')status.textContent='Break in progress · study time is not being counted';
     else status.textContent='Studying '+(timer.subjectName||'');
   }
   const running=!!timer&&timer.status==='running';
@@ -1335,54 +1406,58 @@ function renderStudyClock(){
   if($('studyClockResumeBtn'))$('studyClockResumeBtn').disabled=!paused;
   if($('studyClockFinishBtn'))$('studyClockFinishBtn').disabled=!timer;
   if($('studyClockSubject'))$('studyClockSubject').disabled=!!timer;
-  if($('studyStopwatchMode'))$('studyStopwatchMode').disabled=!!timer;
-  if($('studyCountdownMode'))$('studyCountdownMode').disabled=!!timer;
+  ['studyStopwatchMode','studyPomodoroMode','studyDeepMode','studyCountdownMode'].forEach(id=>{const b=$(id);if(b)b.disabled=!!timer;});
 }
-
 function startStudyClock(){
   if(data.studyActiveTimer){toast('A study session is already active.');return;}
   const subjectId=$('studyClockSubject').value;
   const subject=(data.studySubjects||[]).find(s=>String(s.id)===String(subjectId));
   if(!subject){toast('Please select a subject first.');$('studyClockSubject').focus();return;}
   const mode=studyClockMode||'stopwatch';
-  const targetSeconds=mode==='countdown'?Math.max(1,Number($('studyClockDuration').value)||60)*60:0;
-  data.studyActiveTimer={mode,subjectId:subject.id,subjectName:subject.name,date:localDateString(new Date()),status:'running',startedAt:Date.now(),elapsedBeforePause:0,targetSeconds};
+  const targetMinutes=mode==='pomodoro'?25:mode==='deep'?50:Math.max(1,Math.min(720,Number($('studyClockDuration').value)||60));
+  const breakMinutes=mode==='pomodoro'?5:mode==='deep'?10:0;
+  const intervalMode=mode==='pomodoro'||mode==='deep';
+  data.studyActiveTimer={
+    mode:mode==='custom'?'custom':mode,
+    subjectId:subject.id,subjectName:subject.name,date:localDateString(new Date()),
+    status:'running',startedAt:Date.now(),elapsedBeforePause:0,
+    targetSeconds:mode==='stopwatch'?0:targetMinutes*60,
+    phaseTargetSeconds:mode==='stopwatch'?0:targetMinutes*60,
+    breakSeconds:breakMinutes*60,phase:intervalMode?'study':null,totalStudySeconds:0
+  };
   saveData();renderStudyClock();
 }
-
 function pauseStudyClock(){
   const timer=data.studyActiveTimer;
   if(!timer||timer.status!=='running')return;
-  timer.elapsedBeforePause=getStudyElapsedSeconds();
-  timer.startedAt=null;
-  timer.status='paused';
+  timer.elapsedBeforePause=getStudyPhaseElapsedSeconds(timer);
+  timer.startedAt=null;timer.status='paused';
   saveData();renderStudyClock();
 }
-
 function resumeStudyClock(){
   const timer=data.studyActiveTimer;
   if(!timer||timer.status!=='paused')return;
-  timer.startedAt=Date.now();
-  timer.status='running';
+  timer.startedAt=Date.now();timer.status='running';
   saveData();renderStudyClock();
 }
-
 function finishStudyClock(){
   const timer=data.studyActiveTimer;
   if(!timer)return;
   let seconds=getStudyElapsedSeconds();
-  if(timer.mode==='countdown')seconds=Math.min(seconds,getStudyCountdownTargetSeconds(timer));
+  if(!timer.phase&&(timer.mode==='countdown'||timer.mode==='custom'))seconds=Math.min(seconds,getStudyCountdownTargetSeconds(timer));
   if(seconds>0){
     if(!Array.isArray(data.studySessions))data.studySessions=[];
-    data.studySessions.push({id:'study-session-'+Date.now(),subjectId:timer.subjectId,subjectName:timer.subjectName||'Study',date:timer.date||localDateString(new Date()),seconds:Math.floor(seconds),source:'timer',mode:timer.mode,createdAt:new Date().toISOString()});
+    data.studySessions.push({
+      id:'study-session-'+Date.now(),subjectId:timer.subjectId,subjectName:timer.subjectName||'Study',
+      date:timer.date||localDateString(new Date()),seconds:Math.floor(seconds),source:'timer',
+      mode:timer.mode==='countdown'?'custom':timer.mode,createdAt:new Date().toISOString()
+    });
   }
-  data.studyActiveTimer=null;
-  saveData();
-  renderStudySubjects();renderStudyClock();renderStudyHistory();renderStudyInsights();
+  data.studyActiveTimer=null;saveData();
+  renderStudySubjects();renderStudyClock();renderStudyHistory();renderStudyInsights();renderActivityHeatmaps();renderDashboard();
   toast(seconds>0?'Study session saved.':'No study time to save.');
   exitStudyClockFullscreen();
 }
-
 function getStudyInsightRange(){
   const anchor=parseDate(studyInsightAnchor);
   let start=new Date(anchor),end=new Date(anchor),label='';
@@ -1453,7 +1528,7 @@ function renderStudyHistory(){
   const subjectFilter=$('studyHistorySubject')?.value||'';
   const sourceFilter=$('studyHistorySource')?.value||'';
   const search=($('studyHistorySearch')?.value||'').trim().toLowerCase();
-  const from=$('studyHistoryFrom')?.value||'',to=$('studyHistoryTo')?.value||'';
+  const todayKey=localDateString(new Date());const from=$('studyHistoryFrom')?.value||(studyHistoryAllTime?'':todayKey),to=$('studyHistoryTo')?.value||todayKey;
   const filtered=all.filter(s=>{
     const name=String(s.subjectName||'Study').toLowerCase();
     return (!subjectFilter||String(s.subjectId)===subjectFilter) &&
@@ -1465,7 +1540,7 @@ function renderStudyHistory(){
   else{
     el.innerHTML=visible.map(s=>{
       const id=esc(s.id||'');
-      const mode=s.mode==='manual'?'Manual entry':(s.mode==='countdown'?'Timer · Countdown':'Timer · Stopwatch');
+      const mode=s.mode==='manual'?'Manual entry':s.mode==='pomodoro'?'Pomodoro':s.mode==='deep'?'Deep Work':s.mode==='custom'||s.mode==='countdown'?'Custom timer':'Stopwatch';
       return `<div class="study-history-item">
         <div class="study-history-item-main"><strong>${esc(s.subjectName||'Study')}</strong><small>${esc(s.date||'')} · ${mode}</small></div>
         <div class="study-history-item-side"><b>${formatStudyDuration(s.seconds)}</b><div class="study-history-actions">
@@ -1602,19 +1677,36 @@ function renderStudyInsights(){
 
 function updateStudyClock(){
   const timer=data.studyActiveTimer;
-
-  if(timer&&timer.status==='running'){
-    const elapsed=getStudyElapsedSeconds();
-
-    if(timer.mode==='countdown'&&elapsed>=getStudyCountdownTargetSeconds(timer)){
-      finishStudyClock();
-      return;
+  if(timer&&timer.status==='running'&&timer.phase){
+    let transitions=0;
+    // Carry any timer delay into the next phase so background-tab throttling
+    // does not silently lose elapsed break/study time.
+    while(timer.phase&&getStudyPhaseElapsedSeconds(timer)>=getStudyCountdownTargetSeconds(timer)&&transitions<1000){
+      const completedTarget=getStudyCountdownTargetSeconds(timer);
+      const overflow=getStudyPhaseElapsedSeconds(timer)-completedTarget;
+      if(timer.phase==='study'){
+        timer.totalStudySeconds=Math.max(0,Number(timer.totalStudySeconds)||0)+completedTarget;
+        timer.phase='break';
+        timer.phaseTargetSeconds=Math.max(1,Number(timer.breakSeconds)||5*60);
+      }else{
+        timer.phase='study';
+        timer.phaseTargetSeconds=Math.max(1,Number(timer.targetSeconds)||25*60);
+      }
+      timer.elapsedBeforePause=overflow;
+      timer.startedAt=Date.now();
+      transitions++;
+    }
+    if(transitions){
+      saveData();
+      toast(timer.phase==='break'?'Study block complete. Break time started.':'Break finished. Back to studying.');
+    }
+  }else if(timer&&timer.status==='running'&&(timer.mode==='custom'||timer.mode==='countdown')){
+    if(getStudyPhaseElapsedSeconds(timer)>=getStudyCountdownTargetSeconds(timer)){
+      finishStudyClock();return;
     }
   }
-
   renderStudyClock();
 }
-
 function startStudyClockRefresh(){
   if(studyClockInterval)clearInterval(studyClockInterval);
 
@@ -1623,25 +1715,18 @@ function startStudyClockRefresh(){
 let studyClockMode='stopwatch';
 let studyClockInterval=null;
 function setStudyClockMode(mode){
-  if(data.studyActiveTimer){
-    toast('Finish or pause your current session first.');
-    return;
-  }
-
+  if(data.studyActiveTimer){toast('Save & exit or reset your current session first.');return;}
+  if(!['stopwatch','pomodoro','deep','custom'].includes(mode))mode='stopwatch';
   studyClockMode=mode;
-
-  $('studyStopwatchMode').classList.toggle(
-    'btn-primary',mode==='stopwatch'
-  );
-
-  $('studyCountdownMode').classList.toggle(
-    'btn-primary',mode==='countdown'
-  );
-
-  $('studyCountdownSettings').classList.toggle(
-    'hidden',mode!=='countdown'
-  );
-
+  const ids={stopwatch:'studyStopwatchMode',pomodoro:'studyPomodoroMode',deep:'studyDeepMode',custom:'studyCountdownMode'};
+  Object.entries(ids).forEach(([key,id])=>{
+    const button=$(id);if(!button)return;
+    const active=key===mode;
+    button.classList.toggle('btn-primary',active);
+    button.classList.toggle('secondary',!active);
+    button.setAttribute('aria-pressed',String(active));
+  });
+  $('studyCountdownSettings').classList.toggle('hidden',mode!=='custom');
   renderStudyClock();
 }
 async function toggleStudyClockFullscreen(){
@@ -1822,17 +1907,26 @@ function startApp(){
   };
   ['studyHistorySearch','studyHistorySubject','studyHistorySource','studyHistoryFrom','studyHistoryTo'].forEach(id=>{
     const control=$(id);if(!control)return;
-    control.addEventListener(id==='studyHistorySearch'?'input':'change',()=>{studyHistoryLimit=30;renderStudyHistory();});
+    control.addEventListener(id==='studyHistorySearch'?'input':'change',()=>{if(id==='studyHistoryFrom'||id==='studyHistoryTo')studyHistoryAllTime=false;studyHistoryLimit=30;renderStudyHistory();});
   });
+  document.querySelectorAll('[data-study-range]').forEach(button=>button.addEventListener('click',()=>{
+    const range=button.dataset.studyRange,today=new Date(),end=localDateString(today);
+    studyHistoryAllTime=range==='all';
+    if(range==='all'){$('studyHistoryFrom').value='';$('studyHistoryTo').value='';}
+    else {const start=new Date(today);if(range==='yesterday')start.setDate(start.getDate()-1);else if(range==='7')start.setDate(start.getDate()-6);else if(range==='30')start.setDate(start.getDate()-29);$('studyHistoryFrom').value=localDateString(start);$('studyHistoryTo').value=range==='yesterday'?localDateString(start):end;}
+    studyHistoryLimit=30;renderStudyHistory();
+  }));
   $('studyHistoryClear').onclick=()=>{
-    $('studyHistorySearch').value='';$('studyHistorySubject').value='';$('studyHistorySource').value='';$('studyHistoryFrom').value='';$('studyHistoryTo').value='';studyHistoryLimit=30;renderStudyHistory();
+    $('studyHistorySearch').value='';$('studyHistorySubject').value='';$('studyHistorySource').value='';$('studyHistoryFrom').value=localDateString(new Date());$('studyHistoryTo').value=localDateString(new Date());studyHistoryAllTime=false;studyHistoryLimit=30;renderStudyHistory();
   };
   $('studyHistoryMore').onclick=()=>{studyHistoryLimit+=30;renderStudyHistory();};
 
   $('studyClockFullscreenBtn').onclick=toggleStudyClockFullscreen;
   // Study Clock controls
   $('studyStopwatchMode').onclick=()=>setStudyClockMode('stopwatch');
-  $('studyCountdownMode').onclick=()=>setStudyClockMode('countdown');
+  $('studyPomodoroMode').onclick=()=>setStudyClockMode('pomodoro');
+  $('studyDeepMode').onclick=()=>setStudyClockMode('deep');
+  $('studyCountdownMode').onclick=()=>setStudyClockMode('custom');
 
   $('studyClockStartBtn').onclick=startStudyClock;
   $('studyClockPauseBtn').onclick=pauseStudyClock;
@@ -1861,6 +1955,8 @@ function startApp(){
   renderCountdown();
   renderStudySubjects();
   renderStudyClock();
+  if($('studyHistoryFrom')&&!$('studyHistoryFrom').value)$('studyHistoryFrom').value=localDateString(new Date());
+  if($('studyHistoryTo')&&!$('studyHistoryTo').value)$('studyHistoryTo').value=localDateString(new Date());
   renderStudyHistory();
   renderStudyInsights();
   renderActivityHeatmaps();

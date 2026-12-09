@@ -43,7 +43,7 @@ Never commit secrets to the repository. If your Supabase connection string conta
 2. Push to the production branch used by Vercel.
 3. Wait for the production deployment to finish successfully.
 4. Open `https://studytracker001.vercel.app` and sign in with an existing account.
-5. Verify Dashboard, Today, Insights, Study Time, Planner, Friends, Tests and My Profile. Long-term Goals should appear on Dashboard; focus modes should appear inside Study Time; reports should appear inside Insights; Notifications should open from the top-bar control. Confirm old habits and study sessions are still present.
+5. Verify Dashboard, Today, Insights, Study Time, Planner, Friends, Tests and My Profile. Long-term Goals should appear on Dashboard; the single Study Time clock should offer Stopwatch, Pomodoro (25/5), Deep Work (50/10) and Custom modes; reports should appear inside Insights; Notifications should open from the top-bar control. Confirm old habits and study sessions are still present.
 6. Check `https://studytracker001.vercel.app/static/premium.css`, `https://studytracker001.vercel.app/static/premium.js`, `https://studytracker001.vercel.app/sw.js`, and `https://studytracker001.vercel.app/.well-known/assetlinks.json` load successfully.
 
 ## Database safety
@@ -54,7 +54,7 @@ The app's user records remain in the existing `user_data.data` JSONB column. The
 
 ## Notifications and scheduling
 
-In-app and foreground browser notifications work without a scheduler. Closed-app Web Push requires the VAPID environment variables above, user permission, and a scheduler that calls `/api/notifications/dispatch` with either `Authorization: Bearer <secret>` (Vercel Cron) or `X-Cron-Secret: <secret>` (external scheduler). The endpoint accepts GET and POST and checks the secret.
+In-app and foreground browser notifications work without a scheduler. Closed-app Web Push requires all three VAPID environment variables above, a saved device subscription, user permission, and a scheduler that calls `/api/notifications/dispatch` with either `Authorization: Bearer <secret>` (Vercel Cron) or `X-Cron-Secret: <secret>` (external scheduler). The Enable notifications button now reports missing VAPID configuration instead of claiming background push is enabled. A successful subscription alone does not send reminders. The endpoint accepts GET and POST and checks the secret.
 
 The reminder dispatcher checks users' saved local timezone offsets and configured reminder times. It is designed to be called every minute. Vercel Hobby Cron Jobs are limited to once per day, so they cannot provide minute-level reminders on that plan; use a suitable external scheduler or a Vercel plan/scheduling feature that supports the required frequency. Do not add an every-minute `crons` schedule to a Hobby deployment because that can cause deployment failure.
 

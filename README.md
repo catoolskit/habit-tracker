@@ -87,6 +87,7 @@ Run the available static checks with:
 python -m unittest discover -s tests -v
 node tests/check_frontend.js
 node tests/check_premium.js
+node tests/check_study_clock.js
 node tests/check_vercel.js
 node --check static/sw.js
 python -m py_compile app.py

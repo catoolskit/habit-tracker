@@ -94,9 +94,21 @@
     if(!('serviceWorker'in navigator)||!('PushManager'in window)){toast('Push notifications are not supported on this device.');return;}
     if(!('Notification'in window)){toast('Notifications are not supported in this browser.');return;}
     const permission=await Notification.requestPermission();if(permission!=='granted'){toast('Notification permission was not granted.');return;}
-    try{const keyResponse=await fetch('/api/notifications/public-key',{cache:'no-store'}),keyData=await keyResponse.json();if(!keyData.publicKey){notify('Notifications enabled','Local notifications are enabled. Configure VAPID keys for background delivery.');toast('Permission enabled; background push needs server VAPID setup.');return;}
-      const registration=await navigator.serviceWorker.ready;let subscription=await registration.pushManager.getSubscription();if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeVapidKey(keyData.publicKey)});
-      const response=await fetch('/api/notifications/subscribe',{method:'POST',headers:authHeaders(true),body:JSON.stringify(subscription.toJSON())});if(!response.ok)throw new Error('Could not save push subscription.');notify('Notifications enabled','Background reminders are registered for this device.');toast('Push notifications enabled on this device.');
+    try{
+      const keyResponse=await fetch('/api/notifications/public-key',{cache:'no-store',credentials:'same-origin'});
+      if(!keyResponse.ok)throw new Error(`Could not load push configuration (HTTP ${keyResponse.status}).`);
+      const keyData=await keyResponse.json();
+      if(!keyData.publicKey)throw new Error('Background push is not configured on the server. Add VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY in Vercel before enabling notifications.');
+      const registration=await navigator.serviceWorker.ready;
+      if(!registration||!registration.pushManager)throw new Error('The Habit Tracker service worker is not ready for push notifications.');
+      let subscription=await registration.pushManager.getSubscription();
+      if(!subscription)subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decodeVapidKey(keyData.publicKey)});
+      const response=await fetch('/api/notifications/subscribe',{method:'POST',headers:authHeaders(true),credentials:'same-origin',body:JSON.stringify(subscription.toJSON())});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(result.error||`Could not save push subscription (HTTP ${response.status}).`);
+      notify('Push subscription saved','This device is registered. Scheduled delivery still requires VAPID server keys and a working minute-level scheduler.');
+      toast('Push subscription saved. Verify scheduled delivery configuration before relying on reminders.');
+
     }catch(error){console.error('Push setup failed:',error);toast(error.message||'Could not enable push notifications.');}
   }
   function exportReportPdf(){

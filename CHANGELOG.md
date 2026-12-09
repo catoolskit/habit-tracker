@@ -59,3 +59,14 @@ Legacy dates with only old `missed` values are intentionally not imported becaus
 - Added habit and study activity heatmaps that begin with the first recorded activity and stop at today.
 - Scoped combined reports to the selected month and labelled occurrence denominators and reporting dates.
 - Preserved historical user data, including legacy Task Manager records, without deleting them.
+
+
+## December 2026 — Unified Study Time and activity heatmaps
+
+- Consolidated stopwatch, Pomodoro, Deep Work and Custom sessions into the existing Study Time clock.
+- Retained the mechanical split-flap clock presentation and the existing subject selector.
+- Added pause, resume, reset and Save & Exit behaviour to the unified clock.
+- Pomodoro and Deep Work automatically alternate study and break phases; break time is excluded from recorded study totals.
+- Removed the duplicate Focus Centre screen while retaining existing historical focus data for backward compatibility.
+- Improved heatmap weekday alignment and tooltips. Habit intensity is based on completion against scheduled occurrences; study intensity is based on saved study duration.
+- Heatmaps begin at the first actual recorded activity and do not invent earlier activity.

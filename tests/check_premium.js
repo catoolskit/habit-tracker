@@ -52,4 +52,4 @@ for(let i=0;i<60;i++) intervalCallbacks[intervalCallbacks.length-1]();
 if(context.data.studySessions.length!==1 || context.data.studySessions[0].subjectId!=='fr' || context.data.studySessions[0].seconds!==60) throw new Error('Focus session was not linked to the selected Study Time subject');
 context.renderPremiumView('reports');
 context.renderPremiumView('notifications');
-console.log('Premium module initialization, themes, recurring tasks, calendar events, focus logging and reports passed.');
+console.log('Premium module initialization, themes, recurring tasks, calendar events, legacy focus helper compatibility and reports passed.');
