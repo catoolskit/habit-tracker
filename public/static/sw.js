@@ -1,5 +1,5 @@
-const CACHE_NAME = 'habit-tracker-shell-v9';
-const SHELL_URLS = ['/','/sw.js','/static/manifest.json','/static/icon-192.png','/static/icon-512.png','/static/premium.css','/static/premium.js'];
+const CACHE_NAME = 'habit-tracker-shell-v10-startupfix1';
+const SHELL_URLS = ['/','/sw.js','/static/manifest.json','/static/icon-192.png','/static/icon-512.png','/static/premium.css','/static/premium.js?v=20261209-startupfix1'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(SHELL_URLS)));
   self.skipWaiting();
