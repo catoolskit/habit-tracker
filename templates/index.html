@@ -931,6 +931,10 @@ function carryForwardTasks(entry,previous){
     if(!target){const name=normalizeName(source.name);if(name)target=entry.tasks.find(task=>normalizeName(task.name)===name);}
     if(target){
       // Habit definition follows the previous day; today's completion counters remain untouched.
+      // But an edit made on this day (newer updatedAt) must not be overwritten by the earlier copy.
+      const keepOwnEdit=(Number(target.updatedAt)||0)>(Number(source.updatedAt)||0);
+      if(!target.id&&id){target.id=id;changed=true;}
+      if(keepOwnEdit)return;
       ['name','target','detail','linkedGoalId'].forEach(key=>{
         if(source[key]!==undefined&&target[key]!==source[key]){target[key]=source[key];changed=true;}
       });
