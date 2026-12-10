@@ -431,6 +431,63 @@ def auth_logout():
 
 
 
+def merge_daily_entries(existing_data, incoming_data):
+    """Merge date-keyed habit history so a stale APK/browser snapshot cannot erase other days."""
+    existing_data = existing_data if isinstance(existing_data, dict) else {}
+    incoming_data = incoming_data if isinstance(incoming_data, dict) else {}
+    old_entries = existing_data.get('dailyEntries') if isinstance(existing_data.get('dailyEntries'), dict) else {}
+    new_entries = incoming_data.get('dailyEntries') if isinstance(incoming_data.get('dailyEntries'), dict) else {}
+    merged = dict(old_entries)
+
+    for day, new_entry in new_entries.items():
+        if not isinstance(new_entry, dict):
+            merged[day] = new_entry
+            continue
+        old_entry = old_entries.get(day) if isinstance(old_entries.get(day), dict) else {}
+        combined = {**old_entry, **new_entry}
+        old_excluded = old_entry.get('excludedTaskIds') if isinstance(old_entry.get('excludedTaskIds'), list) else []
+        new_excluded = new_entry.get('excludedTaskIds') if isinstance(new_entry.get('excludedTaskIds'), list) else []
+        excluded = {str(x) for x in old_excluded + new_excluded}
+        combined['excludedTaskIds'] = sorted(excluded)
+        tasks = []
+        positions = {}
+
+        # Incoming task data wins unless the stored copy has a newer edit timestamp.
+        for source in (new_entry.get('tasks') or [], old_entry.get('tasks') or []):
+            if not isinstance(source, list):
+                continue
+            for task in source:
+                if not isinstance(task, dict):
+                    continue
+                task_id = str(task.get('id') or '')
+                if task_id and task_id in excluded:
+                    continue
+                name_key = 'name:' + ' '.join(str(task.get('name') or '').lower().split())
+                key = 'id:' + task_id if task_id else name_key
+                if key in positions:
+                    index = positions[key]
+                    current = tasks[index]
+                    try:
+                        current_stamp = int(current.get('updatedAt') or 0)
+                    except (TypeError, ValueError):
+                        current_stamp = 0
+                    try:
+                        candidate_stamp = int(task.get('updatedAt') or 0)
+                    except (TypeError, ValueError):
+                        candidate_stamp = 0
+                    if candidate_stamp > current_stamp:
+                        tasks[index] = dict(task)
+                else:
+                    positions[key] = len(tasks)
+                    tasks.append(dict(task))
+        combined['tasks'] = tasks
+        merged[day] = combined
+
+    result = dict(incoming_data)
+    result['dailyEntries'] = merged
+    return result
+
+
 @app.route('/api/data', methods=['GET', 'POST'])
 def user_data():
     if request.method == 'GET':
@@ -465,6 +522,16 @@ def user_data():
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict):
         return jsonify({'error': 'Invalid data payload'}), 400
+
+    # Merge date-based habit history with the stored account snapshot. This prevents
+    # a browser or TWA holding an older snapshot from deleting days/tasks written by
+    # the other device. Per-task updatedAt resolves concurrent edits when available.
+    stored = query('SELECT data FROM user_data WHERE name=%s', (name,), fetch='one')
+    if stored and stored.get('data') is not None:
+        try:
+            payload = merge_daily_entries(load_json(stored['data']), payload)
+        except (ValueError, TypeError):
+            pass
 
     query(
         'INSERT INTO user_data (name, data) VALUES (%s, %s) '

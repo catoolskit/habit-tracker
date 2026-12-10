@@ -663,7 +663,7 @@ document.addEventListener('DOMContentLoaded',()=>{
           <span class="study-flap-separator">:</span>
           <span class="study-flap-digit">0</span><span class="study-flap-digit">0</span>
         </div>
-        <div class="study-clock-status" id="studyClockStatus">Ready to begin</div><div class="study-clock-status">Pomodoro and Deep Work breaks are excluded from saved study time.</div>
+        <div class="study-clock-status" id="studyClockStatus">Ready to begin</div><div class="study-clock-status">Pomodoro: 25 min focus / 5 min break. Deep Work: 50 min focus / 10 min break. Cycles repeat until Save &amp; Exit; break time is never included in saved study time.</div>
       </div>
       <div class="study-clock-actions">
         <button class="btn btn-primary" id="studyClockStartBtn" type="button">Start</button>
@@ -829,7 +829,7 @@ function normalizeData(d){
   if(!Array.isArray(d.goals))d.goals=[];
   if(!d.dailyEntries||typeof d.dailyEntries!=='object'||Array.isArray(d.dailyEntries))d.dailyEntries={};
   if(Number(d._dailyMigrationVersion||0)<1){migrateLegacyData(d);d._dailyMigrationVersion=1;d._dailyMigrationPending=true;}
-  Object.values(d.dailyEntries).forEach(entry=>{if(!entry||typeof entry!=='object')return;if(!Array.isArray(entry.tasks))entry.tasks=[];entry.tasks=entry.tasks.filter(t=>t&&typeof t==='object').map(t=>{const target=Math.max(1,Math.min(99,Number.parseInt(t.target,10)||1));const done=Math.max(0,Math.min(target,Number.parseInt(t.done,10)||0));const missed=Math.max(0,Math.min(target-done,Number.parseInt(t.missed,10)||0));return {...t,target,done,missed,name:String(t.name||''),detail:String(t.detail||'')};});});
+  Object.values(d.dailyEntries).forEach(entry=>{if(!entry||typeof entry!=='object')return;if(!Array.isArray(entry.tasks))entry.tasks=[];if(!Array.isArray(entry.excludedTaskIds))entry.excludedTaskIds=[];entry.excludedTaskIds=entry.excludedTaskIds.map(String);entry.tasks=entry.tasks.filter(t=>t&&typeof t==='object').map(t=>{const target=Math.max(1,Math.min(99,Number.parseInt(t.target,10)||1));const done=Math.max(0,Math.min(target,Number.parseInt(t.done,10)||0));const missed=Math.max(0,Math.min(target-done,Number.parseInt(t.missed,10)||0));return {...t,target,done,missed,name:String(t.name||''),detail:String(t.detail||'')};});});
   // Study Time data
   if(!Array.isArray(d.studySubjects))d.studySubjects=[];
   if(!Array.isArray(d.studySessions))d.studySessions=[];
@@ -879,10 +879,52 @@ function saveData(){
   },250);
 }
 async function logout(remote=true){if(window.stopPremiumFeatures)window.stopPremiumFeatures();if(window.unsubscribePremiumPush)await window.unsubscribePremiumPush();const token=authToken,admin=adminToken;if(remote&&admin){try{await fetch('/api/admin/logout',{method:'POST',headers:{'X-Admin-Token':admin}})}catch(e){}}currentUser='';authToken='';localStorage.removeItem(USER_KEY);localStorage.removeItem(TOKEN_KEY);sessionStorage.removeItem('habitTrackerAdminToken');adminToken='';if(remote&&token){try{await fetch('/api/auth/logout',{method:'POST',headers:{Authorization:'Bearer '+token}})}catch(e){}}showLogin('You have signed out.')}
-function blankTask(name='New task',target=1){return{id:'task-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),name,target:Math.max(1,Math.min(99,Number.parseInt(target,10)||1)),done:0,missed:0,detail:''}}
-function latestPriorEntry(date){const keys=Object.keys(data.dailyEntries).filter(k=>k<date).sort();return keys.length?data.dailyEntries[keys[keys.length-1]]:null}
-function ensureDailyEntry(date){if(data.dailyEntries[date])return data.dailyEntries[date];const prev=latestPriorEntry(date);const tasks=prev&&Array.isArray(prev.tasks)?prev.tasks.map(t=>({...t,id:String(t.id||('task-'+Date.now()+'-'+Math.random().toString(36).slice(2,6))),done:0,missed:0})):[];const automatic=date<localDateString(new Date());data.dailyEntries[date]={tasks,createdAt:new Date().toISOString(),...(automatic?{autoMissed:true}: {})};saveData();return data.dailyEntries[date]}
-function backfillDailyEntries(today=localDateString(new Date())){const keys=Object.keys(data.dailyEntries).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).sort();if(!keys.length)return;let cursor=addDays(habitStartDate(),1),changed=false;while(cursor<today){if(!data.dailyEntries[cursor]){const prev=latestPriorEntry(cursor);const tasks=prev&&Array.isArray(prev.tasks)?prev.tasks.map(t=>({...t,id:String(t.id||('task-'+cursor+'-'+Math.random().toString(36).slice(2,7))),done:0,missed:0})):[];data.dailyEntries[cursor]={tasks,createdAt:new Date().toISOString(),autoMissed:true};changed=true;}cursor=addDays(cursor,1)}if(changed)saveData();}
+function blankTask(name='New task',target=1){return{id:'task-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),name,target:Math.max(1,Math.min(99,Number.parseInt(target,10)||1)),done:0,missed:0,detail:'',updatedAt:Date.now()}}
+function latestPriorEntry(date){const keys=Object.keys(data.dailyEntries).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&k<date).sort();return keys.length?data.dailyEntries[keys[keys.length-1]]:null}
+function carryForwardTasks(entry,previous){
+  if(!entry||!previous||!Array.isArray(previous.tasks))return false;
+  if(!Array.isArray(entry.tasks))entry.tasks=[];
+  if(!Array.isArray(entry.excludedTaskIds))entry.excludedTaskIds=[];
+  const excluded=new Set(entry.excludedTaskIds.map(String));
+  const normalizeName=value=>String(value||'').trim().replace(/\s+/g,' ').toLocaleLowerCase();
+  let changed=false;
+  previous.tasks.forEach(source=>{
+    if(!source||typeof source!=='object')return;
+    const id=String(source.id||'');
+    let target=id?entry.tasks.find(task=>String(task.id||'')===id):null;
+    if(!target){const name=normalizeName(source.name);if(name)target=entry.tasks.find(task=>normalizeName(task.name)===name);}
+    if(target){
+      // Habit definition follows the previous day; today's completion counters remain untouched.
+      ['name','target','detail','linkedGoalId'].forEach(key=>{
+        if(source[key]!==undefined&&target[key]!==source[key]){target[key]=source[key];changed=true;}
+      });
+      if(!target.id&&id){target.id=id;changed=true;}
+      return;
+    }
+    if(id&&excluded.has(id))return;
+    const copy={...source,id:id||('task-'+Date.now()+'-'+Math.random().toString(36).slice(2,7)),done:0,missed:0};
+    entry.tasks.push(copy);changed=true;
+  });
+  return changed;
+}
+function ensureDailyEntry(date){
+  let entry=data.dailyEntries[date];
+  if(!entry){const prev=latestPriorEntry(date);const tasks=prev&&Array.isArray(prev.tasks)?prev.tasks.map(t=>({...t,id:String(t.id||('task-'+Date.now()+'-'+Math.random().toString(36).slice(2,6))),done:0,missed:0})):[];const automatic=date<localDateString(new Date());entry=data.dailyEntries[date]={tasks,excludedTaskIds:[],createdAt:new Date().toISOString(),...(automatic?{autoMissed:true}: {})};saveData();return entry;}
+  const prev=latestPriorEntry(date);
+  if(carryForwardTasks(entry,prev))saveData();
+  return entry;
+}
+function backfillDailyEntries(today=localDateString(new Date())){
+  const keys=Object.keys(data.dailyEntries).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)).sort();
+  if(!keys.length)return;
+  let cursor=addDays(habitStartDate(),1),changed=false;
+  while(cursor<today){
+    if(!data.dailyEntries[cursor]){const prev=latestPriorEntry(cursor);const tasks=prev&&Array.isArray(prev.tasks)?prev.tasks.map(t=>({...t,id:String(t.id||('task-'+cursor+'-'+Math.random().toString(36).slice(2,7))),done:0,missed:0})):[];data.dailyEntries[cursor]={tasks,excludedTaskIds:[],createdAt:new Date().toISOString(),autoMissed:true};changed=true;}
+    else if(carryForwardTasks(data.dailyEntries[cursor],latestPriorEntry(cursor)))changed=true;
+    cursor=addDays(cursor,1);
+  }
+  if(changed)saveData();
+}
 // First day the user really used the tracker. Days auto-created for the past don't count.
 function habitStartDate(){return Object.keys(data.dailyEntries||{}).reduce((first,k)=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&!data.dailyEntries[k].autoMissed&&k<first?k:first,localDateString(new Date()))}
 function firstStudyDate(){return (data.studySessions||[]).reduce((first,x)=>x.date&&Number(x.seconds)>0&&x.date<first?x.date:first,localDateString(new Date()))}
@@ -1315,7 +1357,8 @@ function renderStudyClock(){
   const target=timer&&(timer.phase||mode==='countdown')?getStudyCountdownTargetSeconds(timer):Math.max(1,Number($('studyClockDuration')?.value)||60)*60;
   const isInterval=!!timer?.phase;
   const isCountdown=mode==='countdown'||mode==='custom'||mode==='pomodoro'||mode==='deep';
-  const shown=timer&&isCountdown?Math.max(0,target-phaseElapsed):phaseElapsed;
+  const previewTarget=!timer?(mode==='pomodoro'?25*60:mode==='deep'?50*60:mode==='custom'?Math.max(1,Number($('studyClockDuration')?.value)||60)*60:0):0;
+  const shown=timer?(isCountdown?Math.max(0,target-phaseElapsed):phaseElapsed):(isCountdown?previewTarget:0);
   const hh=String(Math.floor(shown/3600)).padStart(2,'0');
   const mm=String(Math.floor((shown%3600)/60)).padStart(2,'0');
   const ss=String(shown%60).padStart(2,'0');
@@ -1352,7 +1395,9 @@ function renderStudyClock(){
   }
   const status=$('studyClockStatus');
   if(status){
-    if(!timer)status.textContent='Ready to begin';
+    if(!timer){
+      status.textContent=mode==='pomodoro'?'Ready · 25 min focus, then 5 min break (repeats)':mode==='deep'?'Ready · 50 min focus, then 10 min break (repeats)':mode==='custom'?'Ready · Custom countdown':'Ready to begin';
+    }
     else if(timer.status==='paused')status.textContent='Paused · '+(timer.subjectName||'Study session');
     else if(timer.phase==='break')status.textContent='Break in progress · study time is not being counted';
     else status.textContent='Studying '+(timer.subjectName||'');
@@ -1919,8 +1964,8 @@ function startApp(){
 }
 function changeDate(n){const next=addDays(selectedDate,n);if(next>localDateString(new Date())||next<habitStartDate())return;selectedDate=next;ensureDailyEntry(selectedDate);renderToday()}
 function addTask(){if(selectedDate<localDateString(new Date())){toast('Past dates are read-only.');return}const name=$('newTaskName').value.trim(),target=Number($('newTaskTarget').value)||1;if(!name){$('newTaskName').focus();return}currentEntry().tasks.push(blankTask(name,target));$('newTaskName').value='';$('addTaskRow').classList.add('hidden');saveData();renderToday()}
-function taskClick(e){if(selectedDate<localDateString(new Date())){toast('Past dates are read-only.');return}const b=e.target.closest('[data-action]');if(!b)return;const i=Number(b.dataset.index),task=currentEntry().tasks[i];if(!task)return;const target=Math.max(1,Number(task.target)||1),accounted=(Number(task.done)||0)+(Number(task.missed)||0);if(b.dataset.action==='done'&&accounted<target)task.done=(Number(task.done)||0)+1;else if(b.dataset.action==='missed'&&accounted<target)task.missed=(Number(task.missed)||0)+1;else if(b.dataset.action==='undo-done')task.done=Math.max(0,(Number(task.done)||0)-1);else if(b.dataset.action==='undo-missed')task.missed=Math.max(0,(Number(task.missed)||0)-1);else if(b.dataset.action==='delete'){if(!confirm(`Remove “${task.name}” from ${dateLabel(selectedDate,{day:'numeric',month:'short'})}?`))return;currentEntry().tasks.splice(i,1)}saveData();renderToday()}
-function taskChange(e){if(selectedDate<localDateString(new Date())){toast('Past dates are read-only.');return}const el=e.target;if(!el.dataset.field)return;const task=currentEntry().tasks[Number(el.dataset.index)];if(!task)return;if(el.dataset.field==='target'){task.target=Math.max(1,Math.min(99,Number.parseInt(el.value,10)||1));const st=taskStats(task);task.done=st.done;task.missed=st.missed;}else task[el.dataset.field]=el.value;saveData();renderToday()}
+function taskClick(e){if(selectedDate<localDateString(new Date())){toast('Past dates are read-only.');return}const b=e.target.closest('[data-action]');if(!b)return;const i=Number(b.dataset.index),task=currentEntry().tasks[i];if(!task)return;const target=Math.max(1,Number(task.target)||1),accounted=(Number(task.done)||0)+(Number(task.missed)||0);if(b.dataset.action==='done'&&accounted<target)task.done=(Number(task.done)||0)+1;else if(b.dataset.action==='missed'&&accounted<target)task.missed=(Number(task.missed)||0)+1;else if(b.dataset.action==='undo-done')task.done=Math.max(0,(Number(task.done)||0)-1);else if(b.dataset.action==='undo-missed')task.missed=Math.max(0,(Number(task.missed)||0)-1);if(b.dataset.action!=='delete')task.updatedAt=Date.now();else if(b.dataset.action==='delete'){if(!confirm(`Remove “${task.name}” from ${dateLabel(selectedDate,{day:'numeric',month:'short'})}?`))return;const entry=currentEntry();if(!Array.isArray(entry.excludedTaskIds))entry.excludedTaskIds=[];if(task.id&&!entry.excludedTaskIds.includes(String(task.id)))entry.excludedTaskIds.push(String(task.id));entry.tasks.splice(i,1)}saveData();renderToday()}
+function taskChange(e){if(selectedDate<localDateString(new Date())){toast('Past dates are read-only.');return}const el=e.target;if(!el.dataset.field)return;const task=currentEntry().tasks[Number(el.dataset.index)];if(!task)return;if(el.dataset.field==='target'){task.target=Math.max(1,Math.min(99,Number.parseInt(el.value,10)||1));const st=taskStats(task);task.done=st.done;task.missed=st.missed;}else task[el.dataset.field]=el.value;task.updatedAt=Date.now();saveData();renderToday()}
 async function changePin(){const oldPin=$('pinOld').value.trim(),newPin=$('pinNew').value.trim(),confirmPin=$('pinNew2').value.trim(),msg=$('pinModalMsg');if(!/^\d{4,8}$/.test(oldPin)){msg.textContent='Enter your current 4–8 digit PIN.';return}if(!/^\d{4,8}$/.test(newPin)){msg.textContent='New PIN must contain 4–8 digits.';return}if(newPin!==confirmPin){msg.textContent='New PINs do not match.';return}msg.textContent='';$('savePinBtn').disabled=true;try{const r=await fetch('/api/auth/change-pin',{method:'POST',headers:authHeaders(true),body:JSON.stringify({old_pin:oldPin,new_pin:newPin})}),out=await r.json().catch(()=>({}));if(!r.ok)throw new Error(out.error||'Could not change PIN.');closeModal('pinModal');toast('PIN changed successfully.')}catch(e){msg.textContent=e.message||'Could not change PIN.'}finally{$('savePinBtn').disabled=false}}
 function openModal(id){$(id).classList.add('open')}function closeModal(id){$(id).classList.remove('open')}document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)closeModal(m.id)}));
 

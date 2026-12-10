@@ -55,6 +55,21 @@ const next = context.ensureDailyEntry('2026-12-04');
 if (next.tasks.length !== 1 || next.tasks[0].done !== 0 || next.tasks[0].missed !== 0 || next.tasks[0].detail !== 'AFM' || next.tasks[0].id !== 'a') throw new Error('Copy-forward did not reset counts/preserve task details and stable task identity');
 if (context.data.dailyEntries[context.selectedDate].tasks[0].done !== 1) throw new Error('Copy-forward mutated the prior day');
 
+// Existing next-day entries must be reconciled when a habit was added/updated on another device.
+context.data = { dailyEntries: {
+  '2026-12-03': { tasks: [
+    { id: 'a', name: 'Study', target: 1, done: 1, missed: 0, detail: 'Old note' },
+    { id: 'b', name: 'Phone timing', target: 1, done: 1, missed: 0, detail: '' }
+  ] },
+  '2026-12-04': { tasks: [{ id: 'a', name: 'Study', target: 1, done: 0, missed: 0, detail: '' }] }
+} };
+const reconciled = context.ensureDailyEntry('2026-12-04');
+if (reconciled.tasks.length !== 2 || reconciled.tasks[1].name !== 'Phone timing' || reconciled.tasks[1].done !== 0) throw new Error('A missing habit was not carried into an already-existing next-day entry');
+context.data.dailyEntries['2026-12-04'].excludedTaskIds = ['b'];
+context.data.dailyEntries['2026-12-04'].tasks = context.data.dailyEntries['2026-12-04'].tasks.filter(t => t.id !== 'b');
+context.ensureDailyEntry('2026-12-04');
+if (context.data.dailyEntries['2026-12-04'].tasks.some(t => t.id === 'b')) throw new Error('An intentionally removed habit was incorrectly restored');
+
 context.data = { dailyEntries: { '2026-12-03': { tasks: [{ id: 'x', name: 'Read', target: 2, done: 1, missed: 0, detail: '' }] } } };
 context.backfillDailyEntries('2026-12-06');
 for (const day of ['2026-12-04','2026-12-05']) {

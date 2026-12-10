@@ -5,7 +5,7 @@ from pathlib import Path
 
 APP_PATH = Path(__file__).resolve().parents[1] / 'app.py'
 TREE = ast.parse(APP_PATH.read_text(encoding='utf-8'))
-WANTED = {'day_entry_stats', 'compute_streak', 'compute_test_average', 'monthly_stats'}
+WANTED = {'day_entry_stats', 'compute_streak', 'compute_test_average', 'monthly_stats', 'merge_daily_entries'}
 NODES = [node for node in TREE.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in WANTED]
 NAMESPACE = {'date': date, 'timedelta': timedelta}
 for node in NODES:
@@ -61,6 +61,36 @@ class BackendHelperTests(unittest.TestCase):
     def test_test_average_ignores_invalid_records(self):
         data = {'tests': [{'marks': 8, 'total': 10}, {'marks': 5, 'total': 0}, {'marks': 'bad', 'total': 10}]}
         self.assertEqual(NAMESPACE['compute_test_average'](data), 80)
+
+    def test_sync_merge_preserves_missing_dates_and_habits_across_devices(self):
+        old = {'dailyEntries': {
+            '2026-12-09': {'tasks': [{'id': 'a', 'name': 'Study', 'done': 1}]},
+            '2026-12-10': {'tasks': [
+                {'id': 'a', 'name': 'Study', 'done': 0, 'updatedAt': 100},
+                {'id': 'b', 'name': 'Phone timing', 'done': 1, 'updatedAt': 200},
+            ]},
+        }}
+        incoming = {'dailyEntries': {
+            '2026-12-10': {'tasks': [
+                {'id': 'a', 'name': 'Study', 'done': 1, 'updatedAt': 300},
+            ]}
+        }}
+        merged = NAMESPACE['merge_daily_entries'](old, incoming)
+        self.assertIn('2026-12-09', merged['dailyEntries'])
+        tasks = merged['dailyEntries']['2026-12-10']['tasks']
+        self.assertEqual({task['id'] for task in tasks}, {'a', 'b'})
+        self.assertEqual(next(task for task in tasks if task['id'] == 'a')['done'], 1)
+
+    def test_sync_merge_respects_deleted_habit_tombstones(self):
+        old = {'dailyEntries': {'2026-12-10': {
+            'tasks': [{'id': 'a', 'name': 'Study'}, {'id': 'b', 'name': 'Phone timing'}],
+            'excludedTaskIds': ['b'],
+        }}}
+        incoming = {'dailyEntries': {'2026-12-10': {
+            'tasks': [{'id': 'a', 'name': 'Study'}, {'id': 'b', 'name': 'Phone timing'}],
+        }}}
+        merged = NAMESPACE['merge_daily_entries'](old, incoming)
+        self.assertEqual([task['id'] for task in merged['dailyEntries']['2026-12-10']['tasks']], ['a'])
 
 if __name__ == '__main__':
     unittest.main()

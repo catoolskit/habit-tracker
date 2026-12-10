@@ -41,6 +41,13 @@ const updateEnd=html.indexOf('\nfunction startStudyClockRefresh()',updateStart);
 vm.runInContext(html.slice(updateStart,updateEnd),context);
 
 context.studyClockMode='pomodoro';
+context.data.studyActiveTimer=null;
+context.renderStudyClock();
+if(!elements.studyClockDisplay.innerHTML.includes('>2</span>') || !elements.studyClockDisplay.innerHTML.includes('>5</span>') || !elements.studyClockStatus.textContent.includes('25 min focus')) throw new Error('Pomodoro preview must visibly show 25:00 and explain its 5-minute break before starting');
+context.studyClockMode='deep';
+context.renderStudyClock();
+if(!elements.studyClockDisplay.innerHTML.includes('>5</span>') || !elements.studyClockStatus.textContent.includes('50 min focus')) throw new Error('Deep Work preview must visibly show 50:00 and explain its 10-minute break before starting');
+context.studyClockMode='pomodoro';
 context.startStudyClock();
 let timer=context.data.studyActiveTimer;
 if(timer.mode!=='pomodoro'||timer.phase!=='study'||timer.targetSeconds!==1500||timer.breakSeconds!==300) throw new Error('Pomodoro did not initialise as a 25/5 interval');
