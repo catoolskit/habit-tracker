@@ -23,34 +23,28 @@
 
 #view-focus .premium-focus:fullscreen{min-height:100vh;display:flex;flex-direction:column;justify-content:center;border:0;border-radius:0;background:var(--bg);}
 
-/* Stronger dark-mode contrast for Today > This week percentage cells. */
-:root[data-theme="dark"] #weekGrid .week-cell {
-  background: #27364b !important;
-  color: #e1eaf8 !important;
-  border: 1px solid #40536d !important;
-  font-weight: 900 !important;
-  text-shadow: 0 1px 1px rgba(0,0,0,.35);
+
+/* Today tab: restore clear status colours for weekly percentage cells in dark mode. */
+:root[data-theme="dark"] .week-cell.good {
+  background: #174b3a !important;
+  color: #8ff0c5 !important;
+  border-color: #28785b !important;
 }
-:root[data-theme="dark"] #weekGrid .week-cell.good {
-  background: #123d32 !important;
-  color: #9af2ce !important;
-  border-color: #28745d !important;
+:root[data-theme="dark"] .week-cell.mid {
+  background: #59451d !important;
+  color: #ffe08a !important;
+  border-color: #8a6b2d !important;
 }
-:root[data-theme="dark"] #weekGrid .week-cell.mid {
-  background: #493713 !important;
-  color: #ffe49a !important;
-  border-color: #8a6925 !important;
+:root[data-theme="dark"] .week-cell.low {
+  background: #592d3b !important;
+  color: #ffb3c1 !important;
+  border-color: #91495d !important;
 }
-:root[data-theme="dark"] #weekGrid .week-cell.low {
-  background: #512b3a !important;
-  color: #ffb6c8 !important;
-  border-color: #8d4a62 !important;
+:root[data-theme="dark"] .week-cell:not(.good):not(.mid):not(.low) {
+  background: #26364a !important;
+  color: #dce7f5 !important;
+  border-color: #344a63 !important;
 }
-:root[data-theme="dark"] #weekGrid .week-cell.today {
-  outline: 2px solid #9aabff !important;
-  outline-offset: 2px;
-}
-:root[data-theme="dark"] #weekGrid .week-cell:not(.good):not(.mid):not(.low) {
-  background: #27364b !important;
-  color: #c8d5e8 !important;
+:root[data-theme="dark"] .week-day.selected .week-cell {
+  box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 1px rgba(141,162,255,.22);
 }
