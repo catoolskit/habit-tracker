@@ -22,9 +22,35 @@
 .premium-calendar-grid button.today-day{box-shadow:inset 0 0 0 1px var(--accent);}
 
 #view-focus .premium-focus:fullscreen{min-height:100vh;display:flex;flex-direction:column;justify-content:center;border:0;border-radius:0;background:var(--bg);}
-/* Dark-mode contrast fix for the Today tab weekly percentage cells. */
-:root[data-theme="dark"] .week-cell{background:#273448;color:#b7c5d8;border-color:#34465d}
-:root[data-theme="dark"] .week-cell.good{background:#173b34;color:#68d6ad;border-color:#28594d}
-:root[data-theme="dark"] .week-cell.mid{background:#433720;color:#ffd27b;border-color:#6a5528}
-:root[data-theme="dark"] .week-cell.low{background:#442a36;color:#ff9aaa;border-color:#6a3d4b}
-:root[data-theme="dark"] .week-cell.today{outline-color:var(--accent)}
+
+/* Stronger dark-mode contrast for Today > This week percentage cells. */
+:root[data-theme="dark"] #weekGrid .week-cell {
+  background: #27364b !important;
+  color: #e1eaf8 !important;
+  border: 1px solid #40536d !important;
+  font-weight: 900 !important;
+  text-shadow: 0 1px 1px rgba(0,0,0,.35);
+}
+:root[data-theme="dark"] #weekGrid .week-cell.good {
+  background: #123d32 !important;
+  color: #9af2ce !important;
+  border-color: #28745d !important;
+}
+:root[data-theme="dark"] #weekGrid .week-cell.mid {
+  background: #493713 !important;
+  color: #ffe49a !important;
+  border-color: #8a6925 !important;
+}
+:root[data-theme="dark"] #weekGrid .week-cell.low {
+  background: #512b3a !important;
+  color: #ffb6c8 !important;
+  border-color: #8d4a62 !important;
+}
+:root[data-theme="dark"] #weekGrid .week-cell.today {
+  outline: 2px solid #9aabff !important;
+  outline-offset: 2px;
+}
+:root[data-theme="dark"] #weekGrid .week-cell:not(.good):not(.mid):not(.low) {
+  background: #27364b !important;
+  color: #c8d5e8 !important;
+}
