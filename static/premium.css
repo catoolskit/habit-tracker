@@ -22,3 +22,9 @@
 .premium-calendar-grid button.today-day{box-shadow:inset 0 0 0 1px var(--accent);}
 
 #view-focus .premium-focus:fullscreen{min-height:100vh;display:flex;flex-direction:column;justify-content:center;border:0;border-radius:0;background:var(--bg);}
+/* Dark-mode contrast fix for the Today tab weekly percentage cells. */
+:root[data-theme="dark"] .week-cell{background:#273448;color:#b7c5d8;border-color:#34465d}
+:root[data-theme="dark"] .week-cell.good{background:#173b34;color:#68d6ad;border-color:#28594d}
+:root[data-theme="dark"] .week-cell.mid{background:#433720;color:#ffd27b;border-color:#6a5528}
+:root[data-theme="dark"] .week-cell.low{background:#442a36;color:#ff9aaa;border-color:#6a3d4b}
+:root[data-theme="dark"] .week-cell.today{outline-color:var(--accent)}
