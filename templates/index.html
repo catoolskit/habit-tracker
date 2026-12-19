@@ -560,10 +560,17 @@ document.addEventListener('DOMContentLoaded',()=>{
 
 <script>try{const savedTheme=localStorage.getItem("habitTrackerTheme");if(savedTheme==="dark")document.documentElement.dataset.theme="dark";}catch(e){}</script>
 <style>.heatmap-grid-panels{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}.heatmap-scroll{overflow-x:auto;padding-bottom:2px}.heatmap-month-label{font-size:10px;color:var(--muted);margin-bottom:9px}.heatmap-calendar{display:flex;gap:7px;align-items:start}.heatmap-weekdays{display:grid;grid-template-rows:repeat(7,11px);gap:3px;font-size:8px;line-height:11px;color:var(--muted);flex:0 0 22px}.heatmap-cells{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,11px);grid-auto-columns:11px;gap:3px;width:max-content;min-width:0}.hm-day,.heatmap-legend i{display:block;width:11px;height:11px;border-radius:3px;background:var(--surface-2)}.hm-1,.heatmap-legend .hm-1{background:#bbf7d0}.hm-2,.heatmap-legend .hm-2{background:#4ade80}.hm-3,.heatmap-legend .hm-3{background:#16a34a}.hm-4,.heatmap-legend .hm-4{background:#14532d}.heatmap-legend{display:flex;align-items:center;justify-content:flex-end;gap:4px;color:var(--muted);font-size:10px;margin-top:12px}.heatmap-legend span:first-child{margin-right:4px}.heatmap-legend span:last-child{margin-left:4px}@media(max-width:850px){.heatmap-grid-panels{grid-template-columns:1fr}}.study-history-quick-filters{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 10px}@media(max-width:850px){.study-history-quick-filters{gap:6px}.study-history-quick-filters .btn{flex:1 1 auto}}</style><style id="tone-fix">
-.week-cell.good,html[data-theme="dark"] .week-cell.good{background:#DCFCE7!important;color:#166534!important}
-.week-cell.mid,html[data-theme="dark"] .week-cell.mid{background:#FEF3C7!important;color:#92400E!important}
-.week-cell.low,html[data-theme="dark"] .week-cell.low{background:#FEE2E2!important;color:#991B1B!important}
+/* Today > This week tiles: same pastel palette as the Insights month view, in both themes.
+   Selectors mirror the dark-mode block in premium.css (same specificity, loaded later) so this wins even if that file is stale. */
+.week-cell.good{background:#DCFCE7!important;color:#166534!important}
+.week-cell.mid{background:#FEF3C7!important;color:#92400E!important}
+.week-cell.low{background:#FEE2E2!important;color:#991B1B!important}
 .week-cell{font-size:11px}
+html[data-theme="dark"] #weekGrid .week-day .week-cell.good{background:#DCFCE7!important;color:#166534!important;border:1px solid #86EFAC!important}
+html[data-theme="dark"] #weekGrid .week-day .week-cell.mid{background:#FEF3C7!important;color:#92400E!important;border:1px solid #FCD34D!important}
+html[data-theme="dark"] #weekGrid .week-day .week-cell.low{background:#FEE2E2!important;color:#991B1B!important;border:1px solid #FCA5A5!important}
+html[data-theme="dark"] #weekGrid .week-day .week-cell:not(.good):not(.mid):not(.low){background:var(--surface-2)!important;color:var(--muted)!important;border:1px solid var(--line)!important}
+html[data-theme="dark"] #weekGrid .week-day.selected .week-cell{outline:2px solid #8da2ff;outline-offset:2px}
 </style>
 </head>
 <body>
